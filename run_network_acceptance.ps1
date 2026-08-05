@@ -4,7 +4,8 @@
 #
 # Usage:  powershell -ExecutionPolicy Bypass -File run_network_acceptance.ps1
 
-$godot = "C:\Users\joshu\OneDrive\Desktop\Godot game\godot.exe.exe"
+# Auto-detect the Godot binary; fall back to the known install location.
+$godot = if (Test-Path "C:\godot\godot.exe.exe") { "C:\godot\godot.exe.exe" } else { "C:\Users\joshu\OneDrive\Desktop\Godot game\godot.exe.exe" }
 $project = $PSScriptRoot
 $port = if ($env:NET_PORT) { $env:NET_PORT } else { "19140" }
 $test = "res://tests/test_network_foundation.gd"

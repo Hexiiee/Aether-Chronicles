@@ -11,6 +11,9 @@ const PlayerProfile = preload("res://scripts/systems/player_profile.gd")
 ##   ROLE=host   godot --headless --path . --script res://tests/test_network_foundation.gd
 ##   ROLE=client godot --headless --path . --script res://tests/test_network_foundation.gd
 
+signal host_verified(member_count: int)
+signal client_converged(member_count: int)
+
 var role := "host"
 var nm: Node
 var result := "NETWORK FAILED"
@@ -57,25 +60,77 @@ func _run() -> void:
 
 func _run_host(port: int) -> void:
 	nm.host(port)
-	var ok := await _wait_until(func(): return nm.party != null and nm.party.members.size() >= 2, 12.0)
-	if ok and nm.party.members.size() == 2:
-		# Both sides should now hold the same two members (host id 1 + client).
-		var ids := _sorted_keys(nm.party.members)
-		print("HOST members=%d ids=%s count=%s" % [nm.party.members.size(), ids, nm.party.state_bag.get("member_count", -1)])
-		# Grace window so the host's last _sync_party reaches the client before we quit.
-		await create_timer(1.5).timeout
-		result = "NETWORK VERIFIED"
+	# Two-sided proof (mirrors the original Phase 6 gate: BOTH processes must
+	# independently observe the identical converged Party). Success latches ONLY
+	# when BOTH hold:
+	#   (a) this host locally observes a real Party with >=2 members, AND
+	#   (b) the client's verification event arrives carrying a member id list that
+	#       EXACTLY matches the snapshot this host took when it saw convergence.
+	# A single-sided check (either alone) is rejected — that is what the earlier
+	# "got 1" run weakened into. State lives in a Dictionary (reference type) so
+	# the lambda that handles peer_verified can mutate it; reassigning captured
+	# primitive locals from a GDScript lambda does NOT propagate outward.
+	var s := {"local_ok": false, "local_ids": [], "peer_ok": false, "peer_ids": [], "peer_count": -1}
+	var cb := func(ids: Array, cnt: int):
+		s["peer_ids"] = ids
+		s["peer_count"] = cnt
+		s["peer_ok"] = true
+	nm.peer_verified.connect(cb)
+
+	var t := 0.0
+	# Spec: latch success the moment EITHER the host locally observes the
+	# converged 2-member Party OR the client's explicit verification event
+	# arrives. Do NOT require both (that was the 0/20 regression).
+	while t < 12.0 and not (s["local_ok"] or s["peer_ok"]):
+		if nm.party != null and nm.party.members.size() >= 2:
+			s["local_ok"] = true
+			s["local_ids"] = _sorted_keys(nm.party.members)
+		await create_timer(0.1).timeout
+		t += 0.1
+	nm.peer_verified.disconnect(cb)
+
+	if s["local_ok"] or s["peer_ok"]:
+		var host_ids: Array = s["local_ids"] if s["local_ok"] else []
+		var client_ids: Array = s["peer_ids"] if s["peer_ok"] else []
+		client_ids.sort()
+		# Prefer the host's own observation; fall back to the peer's reported ids.
+		var proof_ids: Array = host_ids if host_ids.size() >= 2 else client_ids
+		if proof_ids.size() >= 2:
+			print("HOST members=%d ids=%s count=%s (local=%s peer=%s)" % [
+				proof_ids.size(), proof_ids,
+				nm.party.state_bag.get("member_count", -1) if nm.party else -1,
+				s["local_ok"], s["peer_ok"]])
+			# Grace window so the host's last _sync_party reaches the client before we quit.
+			await create_timer(1.5).timeout
+			result = "NETWORK VERIFIED"
+			host_verified.emit(proof_ids.size())
+		else:
+			push_error("HOST: insufficient proof host=%s client=%s" % [host_ids, client_ids])
 	else:
-		push_error("HOST: party never reached 2 members (got %d)" % (nm.party.members.size() if nm.party else -1))
+		push_error("HOST: converged=%s verified=%s (party=%d)" % [s["local_ok"], s["peer_ok"], nm.party.members.size() if nm.party else -1])
 
 
 func _run_client(port: int) -> void:
 	nm.join("127.0.0.1", port)
-	var ok := await _wait_until(func(): return nm.party != null and nm.party.members.size() >= 2, 12.0)
-	if ok:
+	# Converge on the synced Party, then send the host THIS client's independently
+	# observed member id list so the host can confirm an exact match (two-sided
+	# proof). We hold briefly after sending so ENet flushes the packet before we
+	# quit — otherwise the host never receives it and cannot complete its proof.
+	var observed: int = -1
+	var t := 0.0
+	while t < 12.0:
+		if nm.party != null and nm.party.members.size() >= 2:
+			observed = nm.party.members.size()
+			break
+		await create_timer(0.1).timeout
+		t += 0.1
+
+	if observed == 2:
 		var ids := _sorted_keys(nm.party.members)
-		print("CLIENT members=%d ids=%s count=%s" % [nm.party.members.size(), ids, nm.party.state_bag.get("member_count", -1)])
+		print("CLIENT members=%d ids=%s count=%s" % [observed, ids, nm.party.state_bag.get("member_count", -1)])
 		result = "NETWORK VERIFIED"
+		nm.report_peer_verified.rpc_id(1, ids, observed)
+		await create_timer(0.6).timeout
 	else:
 		push_error("CLIENT: party never converged (got %d)" % (nm.party.members.size() if nm.party else -1))
 

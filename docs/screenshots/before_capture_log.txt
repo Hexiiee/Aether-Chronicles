@@ -1,0 +1,314 @@
+===== before/delve_surface =====
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+D3D12 11_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 750 Ti
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+godot.exe.exe : ERROR: Node not found: "HUD/ControlsPanel/MaleBtn" (relative to 
+"/root/ScreenshotRunner/AetherlingDelveDemo").
+At C:\Users\joshu\3D game\new-game-project\tools\take_25d_screenshots.ps1:40 char:12
++     $raw = & $Godot --path $ProjectDir --resolution 1280x720 "res://t ...
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Node not...ingDelveDemo").:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/aetherling_delve_demo.gd:9)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "HUD/ControlsPanel/FemaleBtn" (relative to "/root/ScreenshotRunner/AetherlingDelveDemo").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/aetherling_delve_demo.gd:10)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "HUD/ControlsPanel/DelveBtn" (relative to "/root/ScreenshotRunner/AetherlingDelveDemo").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/aetherling_delve_demo.gd:11)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+SHOT OK label=before/delve_surface scene=res://scenes/world/aetherling_delve_demo.tscn action= size=1280x720 out=C:/Users/joshu/3D game/new-game-project/docs/screenshots/before_delve_surface.png
+SHOT PROBE node=AetherlingProtagonist25D class=CharacterBody3D sprite=Sprite3D pixel_size=0.008000 tex_h=410 world_h=3.280 alpha_cut=0 billboard=2 mat_override=false
+
+===== before/delve_burrowed =====
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+D3D12 11_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 750 Ti
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+godot.exe.exe : ERROR: Node not found: "HUD/ControlsPanel/MaleBtn" (relative to 
+"/root/ScreenshotRunner/AetherlingDelveDemo").
+At C:\Users\joshu\3D game\new-game-project\tools\take_25d_screenshots.ps1:40 char:12
++     $raw = & $Godot --path $ProjectDir --resolution 1280x720 "res://t ...
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Node not...ingDelveDemo").:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/aetherling_delve_demo.gd:9)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "HUD/ControlsPanel/FemaleBtn" (relative to "/root/ScreenshotRunner/AetherlingDelveDemo").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/aetherling_delve_demo.gd:10)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "HUD/ControlsPanel/DelveBtn" (relative to "/root/ScreenshotRunner/AetherlingDelveDemo").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/aetherling_delve_demo.gd:11)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+SHOT OK label=before/delve_burrowed scene=res://scenes/world/aetherling_delve_demo.tscn action=delve size=1280x720 out=C:/Users/joshu/3D game/new-game-project/docs/screenshots/before_delve_burrowed.png
+SHOT PROBE node=AetherlingProtagonist25D class=CharacterBody3D sprite=Sprite3D pixel_size=0.008000 tex_h=310 world_h=2.480 alpha_cut=0 billboard=2 mat_override=false
+
+===== before/delve_angled =====
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+D3D12 11_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 750 Ti
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+godot.exe.exe : ERROR: Node not found: "HUD/ControlsPanel/MaleBtn" (relative to 
+"/root/ScreenshotRunner/AetherlingDelveDemo").
+At C:\Users\joshu\3D game\new-game-project\tools\take_25d_screenshots.ps1:40 char:12
++     $raw = & $Godot --path $ProjectDir --resolution 1280x720 "res://t ...
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Node not...ingDelveDemo").:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/aetherling_delve_demo.gd:9)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "HUD/ControlsPanel/FemaleBtn" (relative to "/root/ScreenshotRunner/AetherlingDelveDemo").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/aetherling_delve_demo.gd:10)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "HUD/ControlsPanel/DelveBtn" (relative to "/root/ScreenshotRunner/AetherlingDelveDemo").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/aetherling_delve_demo.gd:11)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+SHOT OK label=before/delve_angled scene=res://scenes/world/aetherling_delve_demo.tscn action=spin size=1280x720 out=C:/Users/joshu/3D game/new-game-project/docs/screenshots/before_delve_angled.png
+SHOT PROBE node=AetherlingProtagonist25D class=CharacterBody3D sprite=Sprite3D pixel_size=0.008000 tex_h=410 world_h=3.280 alpha_cut=0 billboard=2 mat_override=false
+
+===== before/arena_wide =====
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+D3D12 11_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 750 Ti
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+godot.exe.exe : SCRIPT ERROR: Parse Error: Cannot infer the type of "edge_dist" variable because the value doesn't 
+have a set type.
+At C:\Users\joshu\3D game\new-game-project\tools\take_25d_screenshots.ps1:40 char:12
++     $raw = & $Godot --path $ProjectDir --resolution 1280x720 "res://t ...
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (SCRIPT ERROR: P...ave a set type.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: GDScript::reload (res://scripts/ui/placeholder_sprite_generator.gd:50)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://tools/screenshot_runner.gd:57)
+SCRIPT ERROR: Parse Error: The variable type is being inferred from a Variant value, so it will be typed as Variant. 
+(Warning treated as error.)
+   at: GDScript::reload (res://scripts/ui/placeholder_sprite_generator.gd:48)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://tools/screenshot_runner.gd:57)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://scripts/entities/unit_25d.gd:0)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://tools/screenshot_runner.gd:57)
+ERROR: Failed to load script "res://scripts/entities/unit_25d.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://tools/screenshot_runner.gd:57)
+ERROR: Node not found: "../PlayerGrid" (relative to "/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:8)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../EnemyGrid" (relative to "/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:9)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../TopPanel/TurnOrderContainer" (relative to 
+"/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:10)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../BottomPanel/EndTurnButton" (relative to 
+"/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:13)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid access to property or key 'pressed' on a base object of type 'null instance'.
+   at: CombatUI._ready (res://scripts/ui/combat_ui.gd:21)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scripts/ui/combat_ui.gd:21)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_hero_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:43)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:43)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:50)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_hero_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:43)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:43)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:50)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_hero_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:43)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:43)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:50)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_monster_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:41)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:41)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:64)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_monster_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:41)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:41)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:64)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_monster_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:41)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:41)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:64)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SHOT OK label=before/arena_wide scene=res://scenes/combat/combat_arena_25d.tscn action= size=1280x720 out=C:/Users/joshu/3D game/new-game-project/docs/screenshots/before_arena_wide.png
+SHOT PROBE node=@CharacterBody3D@6 class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+SHOT PROBE node=@CharacterBody3D@5 class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+SHOT PROBE node=@CharacterBody3D@4 class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+SHOT PROBE node=@CharacterBody3D@3 class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+SHOT PROBE node=@CharacterBody3D@2 class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+SHOT PROBE node=Unit25D class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+
+===== before/arena_overlap =====
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+D3D12 11_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 750 Ti
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+godot.exe.exe : SCRIPT ERROR: Parse Error: Cannot infer the type of "edge_dist" variable because the value doesn't 
+have a set type.
+At C:\Users\joshu\3D game\new-game-project\tools\take_25d_screenshots.ps1:40 char:12
++     $raw = & $Godot --path $ProjectDir --resolution 1280x720 "res://t ...
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (SCRIPT ERROR: P...ave a set type.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: GDScript::reload (res://scripts/ui/placeholder_sprite_generator.gd:50)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://tools/screenshot_runner.gd:57)
+SCRIPT ERROR: Parse Error: The variable type is being inferred from a Variant value, so it will be typed as Variant. 
+(Warning treated as error.)
+   at: GDScript::reload (res://scripts/ui/placeholder_sprite_generator.gd:48)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://tools/screenshot_runner.gd:57)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+   at: GDScript::reload (res://scripts/entities/unit_25d.gd:0)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://tools/screenshot_runner.gd:57)
+ERROR: Failed to load script "res://scripts/entities/unit_25d.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://tools/screenshot_runner.gd:57)
+ERROR: Node not found: "../PlayerGrid" (relative to "/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:8)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../EnemyGrid" (relative to "/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:9)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../TopPanel/TurnOrderContainer" (relative to 
+"/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:10)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../BottomPanel/EndTurnButton" (relative to 
+"/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:13)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid access to property or key 'pressed' on a base object of type 'null instance'.
+   at: CombatUI._ready (res://scripts/ui/combat_ui.gd:21)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scripts/ui/combat_ui.gd:21)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_hero_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:43)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:43)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:50)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_hero_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:43)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:43)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:50)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_hero_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:43)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:43)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:50)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_monster_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:41)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:41)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:64)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_monster_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:41)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:41)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:64)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SCRIPT ERROR: Invalid call. Nonexistent function 'create_monster_texture' in base 'GDScript'.
+   at: Unit25D.setup_visuals (res://scripts/entities/unit_25d.gd:41)
+   GDScript backtrace (most recent call first):
+       [0] setup_visuals (res://scripts/entities/unit_25d.gd:41)
+       [1] _ready (res://scripts/entities/unit_25d.gd:26)
+       [2] setup_demo_25d_battle (res://scripts/ui/combat_arena_25d.gd:64)
+       [3] _ready (res://scripts/ui/combat_arena_25d.gd:25)
+       [4] _ready (res://tools/screenshot_runner.gd:59)
+SHOT OK label=before/arena_overlap scene=res://scenes/combat/combat_arena_25d.tscn action=overlap size=1280x720 out=C:/Users/joshu/3D game/new-game-project/docs/screenshots/before_arena_overlap.png
+SHOT PROBE node=@CharacterBody3D@6 class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+SHOT PROBE node=@CharacterBody3D@5 class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+SHOT PROBE node=@CharacterBody3D@4 class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+SHOT PROBE node=@CharacterBody3D@3 class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+SHOT PROBE node=@CharacterBody3D@2 class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+SHOT PROBE node=Unit25D class=CharacterBody3D sprite=Sprite3D pixel_size=0.015000 tex_h=0 world_h=0.000 alpha_cut=0 billboard=2 mat_override=false
+

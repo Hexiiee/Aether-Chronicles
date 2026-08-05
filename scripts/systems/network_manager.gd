@@ -29,6 +29,12 @@ signal raid_reward_received(drop: Dictionary)
 ## Section 21.3 — host broadcasts authoritative guild state (local+merge model) so
 ## connected peers can reconcile their own persisted copy.
 signal guild_state_updated(state: Dictionary)
+## Host-only: emitted when an explicit peer-verification RPC is received, i.e. a
+## peer has locally observed the converged Party and reports the exact member id
+## list it independently saw. The host uses this for a two-sided proof: it must
+## BOTH locally observe >=2 real members AND confirm the peer's reported list
+## matches its own converged member list before latching success.
+signal peer_verified(member_ids: Array, member_count: int)
 
 const DEFAULT_PORT := 19140
 
@@ -212,6 +218,10 @@ func send_emote(emote_id: int) -> void:
 
 
 # --- RPCs (node lives at /root/NetworkManager on every peer) ----------------
+@rpc("any_peer", "call_remote", "reliable")
+func report_peer_verified(member_ids: Array, member_count: int) -> void:
+	peer_verified.emit(member_ids, member_count)
+
 @rpc("any_peer", "call_remote", "reliable")
 func _receive_client_profile(p: Dictionary) -> void:
 	if not is_hosting:

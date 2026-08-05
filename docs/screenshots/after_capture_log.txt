@@ -1,0 +1,170 @@
+
+===== after/delve_surface =====
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+D3D12 11_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 750 Ti
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+godot.exe.exe : WARNING: Character25D: 'res://data/assets/aetherling/moplet_male_idle.png' is VRAM-compressed; falling 
+back to full-canvas bounds.
+At line:17 char:10
++   $raw = & $godot --path $proj --resolution 1280x720 "res://tools/scr ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: Charac...-canvas bounds.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _opaque_bounds (res://scripts/entities/character_25d.gd:407)
+       [1] _opaque_height_px (res://scripts/entities/character_25d.gd:387)
+       [2] refresh_scale (res://scripts/entities/character_25d.gd:223)
+       [3] _on_sprite_animation_changed (res://scripts/entities/character_25d.gd:422)
+       [4] set_sprite_frames (res://scripts/entities/character_25d.gd:181)
+       [5] apply_gender_frames (res://scripts/entities/aetherling_protagonist_25d.gd:58)
+       [6] _ready (res://scripts/entities/aetherling_protagonist_25d.gd:49)
+       [7] _ready (res://tools/screenshot_runner.gd:59)
+WARNING: Character25D: 'res://data/assets/aetherling/moplet_male_front.png' is VRAM-compressed; falling back to 
+full-canvas bounds.
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _opaque_bounds (res://scripts/entities/character_25d.gd:407)
+       [1] _opaque_height_px (res://scripts/entities/character_25d.gd:387)
+       [2] refresh_scale (res://scripts/entities/character_25d.gd:223)
+       [3] _on_sprite_animation_changed (res://scripts/entities/character_25d.gd:422)
+       [4] play_animation (res://scripts/entities/character_25d.gd:200)
+       [5] _physics_process (res://scripts/entities/aetherling_protagonist_25d.gd:132)
+SHOT OK label=after/delve_surface scene=res://scenes/world/aetherling_delve_demo.tscn action= size=1280x720 out=C:/Users/joshu/3D game/new-game-project/docs/screenshots/after_delve_surface.png
+SHOT PROBE node=AetherlingProtagonist25D class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.002683 tex_h=410 world_h=1.100 alpha_cut=1 billboard=2 mat_override=true
+
+===== after/delve_burrowed =====
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+D3D12 11_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 750 Ti
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+godot.exe.exe : WARNING: Character25D: 'res://data/assets/aetherling/moplet_male_idle.png' is VRAM-compressed; falling 
+back to full-canvas bounds.
+At line:17 char:10
++   $raw = & $godot --path $proj --resolution 1280x720 "res://tools/scr ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: Charac...-canvas bounds.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _opaque_bounds (res://scripts/entities/character_25d.gd:407)
+       [1] _opaque_height_px (res://scripts/entities/character_25d.gd:387)
+       [2] refresh_scale (res://scripts/entities/character_25d.gd:223)
+       [3] _on_sprite_animation_changed (res://scripts/entities/character_25d.gd:422)
+       [4] set_sprite_frames (res://scripts/entities/character_25d.gd:181)
+       [5] apply_gender_frames (res://scripts/entities/aetherling_protagonist_25d.gd:58)
+       [6] _ready (res://scripts/entities/aetherling_protagonist_25d.gd:49)
+       [7] _ready (res://tools/screenshot_runner.gd:59)
+WARNING: Character25D: 'res://data/assets/aetherling/moplet_male_front.png' is VRAM-compressed; falling back to 
+full-canvas bounds.
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _opaque_bounds (res://scripts/entities/character_25d.gd:407)
+       [1] _opaque_height_px (res://scripts/entities/character_25d.gd:387)
+       [2] refresh_scale (res://scripts/entities/character_25d.gd:223)
+       [3] _on_sprite_animation_changed (res://scripts/entities/character_25d.gd:422)
+       [4] play_animation (res://scripts/entities/character_25d.gd:200)
+       [5] _physics_process (res://scripts/entities/aetherling_protagonist_25d.gd:132)
+WARNING: Character25D: 'res://data/assets/aetherling/moplet_male_delve.png' is VRAM-compressed; falling back to 
+full-canvas bounds.
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _opaque_bounds (res://scripts/entities/character_25d.gd:407)
+       [1] _opaque_height_px (res://scripts/entities/character_25d.gd:387)
+       [2] refresh_scale (res://scripts/entities/character_25d.gd:223)
+       [3] _on_sprite_animation_changed (res://scripts/entities/character_25d.gd:422)
+       [4] play_animation (res://scripts/entities/character_25d.gd:200)
+       [5] update_visuals (res://scripts/entities/aetherling_protagonist_25d.gd:79)
+       [6] toggle_delve (res://scripts/entities/aetherling_protagonist_25d.gd:70)
+       [7] _apply_action (res://tools/screenshot_runner.gd:115)
+       [8] _ready (res://tools/screenshot_runner.gd:66)
+SHOT OK label=after/delve_burrowed scene=res://scenes/world/aetherling_delve_demo.tscn action=delve size=1280x720 out=C:/Users/joshu/3D game/new-game-project/docs/screenshots/after_delve_burrowed.png
+SHOT PROBE node=AetherlingProtagonist25D class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.002742 tex_h=310 world_h=0.850 alpha_cut=1 billboard=2 mat_override=true
+
+===== after/arena_wide =====
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+D3D12 11_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 750 Ti
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+godot.exe.exe : ERROR: Node not found: "../PlayerGrid" (relative to 
+"/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+At line:17 char:10
++   $raw = & $godot --path $proj --resolution 1280x720 "res://tools/scr ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Node not...HUD/CombatUI").:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:8)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../EnemyGrid" (relative to "/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:9)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../TopPanel/TurnOrderContainer" (relative to 
+"/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:10)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../BottomPanel/EndTurnButton" (relative to 
+"/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:13)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+SHOT OK label=after/arena_wide scene=res://scenes/combat/combat_arena_25d.tscn action= size=1280x720 out=C:/Users/joshu/3D game/new-game-project/docs/screenshots/after_arena_wide.png
+SHOT PROBE node=@CharacterBody3D@6 class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.018919 tex_h=128 world_h=2.422 alpha_cut=1 billboard=2 mat_override=true
+SHOT PROBE node=@CharacterBody3D@5 class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.018919 tex_h=128 world_h=2.422 alpha_cut=1 billboard=2 mat_override=true
+SHOT PROBE node=@CharacterBody3D@4 class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.018919 tex_h=128 world_h=2.422 alpha_cut=1 billboard=2 mat_override=true
+SHOT PROBE node=@CharacterBody3D@3 class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.016667 tex_h=128 world_h=2.133 alpha_cut=1 billboard=2 mat_override=true
+SHOT PROBE node=@CharacterBody3D@2 class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.016667 tex_h=128 world_h=2.133 alpha_cut=1 billboard=2 mat_override=true
+SHOT PROBE node=Unit25D class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.016667 tex_h=128 world_h=2.133 alpha_cut=1 billboard=2 mat_override=true
+
+===== after/arena_overlap =====
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+D3D12 11_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce GTX 750 Ti
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+godot.exe.exe : ERROR: Node not found: "../PlayerGrid" (relative to 
+"/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+At line:17 char:10
++   $raw = & $godot --path $proj --resolution 1280x720 "res://tools/scr ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR: Node not...HUD/CombatUI").:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:8)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../EnemyGrid" (relative to "/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:9)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../TopPanel/TurnOrderContainer" (relative to 
+"/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:10)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+ERROR: Node not found: "../BottomPanel/EndTurnButton" (relative to 
+"/root/ScreenshotRunner/CombatArena25D/HUD/CombatUI").
+   at: get_node (scene/main/node.cpp:1975)
+   GDScript backtrace (most recent call first):
+       [0] @implicit_ready (res://scripts/ui/combat_ui.gd:13)
+       [1] _ready (res://tools/screenshot_runner.gd:59)
+SHOT OK label=after/arena_overlap scene=res://scenes/combat/combat_arena_25d.tscn action=overlap size=1280x720 out=C:/Users/joshu/3D game/new-game-project/docs/screenshots/after_arena_overlap.png
+SHOT PROBE node=@CharacterBody3D@6 class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.018919 tex_h=128 world_h=2.422 alpha_cut=1 billboard=2 mat_override=true
+SHOT PROBE node=@CharacterBody3D@5 class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.018919 tex_h=128 world_h=2.422 alpha_cut=1 billboard=2 mat_override=true
+SHOT PROBE node=@CharacterBody3D@4 class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.018919 tex_h=128 world_h=2.422 alpha_cut=1 billboard=2 mat_override=true
+SHOT PROBE node=@CharacterBody3D@3 class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.016667 tex_h=128 world_h=2.133 alpha_cut=1 billboard=2 mat_override=true
+SHOT PROBE node=@CharacterBody3D@2 class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.016667 tex_h=128 world_h=2.133 alpha_cut=1 billboard=2 mat_override=true
+SHOT PROBE node=Unit25D class=CharacterBody3D sprite=AnimatedSprite3D pixel_size=0.016667 tex_h=128 world_h=2.133 alpha_cut=1 billboard=2 mat_override=true
+

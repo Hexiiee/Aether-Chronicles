@@ -1,0 +1,56 @@
+[gd_scene load_steps=6 format=3 uid="uid://unit_25d_scene"]
+
+[ext_resource type="Script" path="res://scripts/entities/unit_25d.gd" id="1_unit"]
+[ext_resource type="Script" path="res://scripts/entities/character_25d.gd" id="2_char"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_unit"]
+radius = 0.4
+height = 1.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_shadow"]
+top_radius = 0.5
+bottom_radius = 0.5
+height = 0.02
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shadow"]
+transparency = 1
+albedo_color = Color(0, 0, 0, 0.4)
+
+[node name="Unit25D" type="CharacterBody3D"]
+script = ExtResource("1_unit")
+
+[node name="Sprite" type="AnimatedSprite3D" parent="."]
+position = Vector3(0, 0, 0)
+billboard = 2
+shaded = true
+double_sided = true
+pixel_size = 0.02
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CapsuleShape3D_unit")
+
+[node name="ShadowMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+mesh = SubResource("CylinderMesh_shadow")
+surface_material_override/0 = SubResource("StandardMaterial3D_shadow")
+
+[node name="NameLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+billboard = 1
+double_sided = false
+no_depth_test = true
+text = "Unit Name"
+font_size = 32
+outline_size = 8
+pixel_size = 0.004
+
+[node name="HPLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+billboard = 1
+double_sided = false
+no_depth_test = true
+text = "HP: 100 / 100"
+font_size = 28
+outline_size = 6
+pixel_size = 0.004

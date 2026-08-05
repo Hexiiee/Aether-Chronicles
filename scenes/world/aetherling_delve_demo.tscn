@@ -1,0 +1,92 @@
+[gd_scene load_steps=5 format=3 uid="uid://aetherling_delve_demo_scene"]
+
+[ext_resource type="Script" path="res://scripts/ui/aetherling_delve_demo.gd" id="1_demo"]
+
+[ext_resource type="PackedScene" uid="uid://world_3d_stage_scene" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
+
+[ext_resource type="PackedScene" uid="uid://aetherling_protagonist_25d_scene" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_protagonist"]
+
+[node name="AetherlingDelveDemo" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+offset_right = 1920.0
+offset_bottom = 1080.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_demo")
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer"]
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="World3DStage" parent="SubViewportContainer/SubViewport" instance=ExtResource("2_stage")]
+
+[node name="AetherlingProtagonist25D" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("3_protagonist")]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 1900.0
+offset_bottom = 80.0
+
+[node name="TitleLabel" type="Label" parent="HUD/TopPanel"]
+layout_mode = 2
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 1000.0
+offset_bottom = 50.0
+text = "Aetherling Protagonist (Moplet) — 2.5D Delve Burrowing Demo"
+
+[node name="StatusPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 890.0
+offset_right = 1900.0
+offset_bottom = 950.0
+
+[node name="StatusLabel" type="Label" parent="HUD/StatusPanel"]
+layout_mode = 2
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 1800.0
+offset_bottom = 50.0
+text = "Protagonist: Male Moplet  |  Stance: SURFACE (Normal Walk)  |  Controls: WASD / Arrow Keys to Move, SPACEBAR to Delve"
+
+[node name="ControlsPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 960.0
+offset_right = 1900.0
+offset_bottom = 1060.0
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/ControlsPanel"]
+layout_mode = 2
+alignment = 1
+
+[node name="MaleBtn" type="Button" parent="HUD/ControlsPanel/HBoxContainer"]
+custom_minimum_size = Vector2(250, 60)
+layout_mode = 2
+text = "Male Moplet"
+
+[node name="FemaleBtn" type="Button" parent="HUD/ControlsPanel/HBoxContainer"]
+custom_minimum_size = Vector2(250, 60)
+layout_mode = 2
+text = "Female Moplet"
+
+[node name="DelveBtn" type="Button" parent="HUD/ControlsPanel/HBoxContainer"]
+custom_minimum_size = Vector2(350, 60)
+layout_mode = 2
+text = "Toggle Delve Stance (SPACEBAR)"

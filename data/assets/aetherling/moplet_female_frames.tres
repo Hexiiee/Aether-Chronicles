@@ -1,0 +1,33 @@
+[gd_resource type="SpriteFrames" script_class="SpriteFrames" load_steps=9 format=3 uid="uid://bounty25d_female_frames"]
+
+[ext_resource type="Texture2D" path="res://data/assets/aetherling/moplet_female_idle.png" id="1_idle"]
+[ext_resource type="Texture2D" path="res://data/assets/aetherling/moplet_female_front.png" id="2_walk"]
+[ext_resource type="Texture2D" path="res://data/assets/aetherling/moplet_female_delve.png" id="3_delve"]
+[ext_resource type="Texture2D" path="res://data/assets/aetherling/moplet_female_scared.png" id="4_scared"]
+
+[resource]
+animations = [{
+"name": &"idle",
+"speed": 1.0,
+"frame": 0,
+"loop": true,
+"frames": [ExtResource("1_idle")],
+}, {
+"name": &"walk",
+"speed": 8.0,
+"frame": 0,
+"loop": true,
+"frames": [ExtResource("2_walk")],
+}, {
+"name": &"delve",
+"speed": 6.0,
+"frame": 0,
+"loop": true,
+"frames": [ExtResource("3_delve")],
+}, {
+"name": &"scared",
+"speed": 1.0,
+"frame": 0,
+"loop": true,
+"frames": [ExtResource("4_scared")],
+}]

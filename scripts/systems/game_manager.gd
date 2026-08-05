@@ -1,0 +1,144 @@
+extends Node
+
+signal player_flags_updated
+signal combat_state_changed(active: bool)
+
+var player_flags: Dictionary = {}
+var team: Array[HeroData] = []
+var equipped_heroes: Array[HeroData] = []
+
+# Section 22 (Movement Abilities): true while a battle/raid is in progress.
+# Fast travel is blocked while this is true. Set via set_combat_active().
+var combat_active: bool = false
+
+var element_discovery: ElementDiscoveryManager
+var quest_progression: Node
+var world_manager: WorldManager
+var dungeon_manager: DungeonManager
+const QUEST_PROGRESSION_SCRIPT := preload("res://scripts/systems/quest_progression.gd")
+
+func _ready() -> void:
+	element_discovery = ElementDiscoveryManager.new()
+	element_discovery.name = "ElementDiscoveryManager"
+	add_child(element_discovery)
+	element_discovery.element_discovered.connect(_on_element_discovered)
+	quest_progression = QUEST_PROGRESSION_SCRIPT.new()
+	quest_progression.name = "QuestProgression"
+	quest_progression.game_manager_ref = self
+	add_child(quest_progression)
+
+	# Phase 4 — World & Dungeon Integration
+	world_manager = WorldManager.new()
+	world_manager.name = "WorldManager"
+	add_child(world_manager)
+	world_manager.region_entered.connect(_on_region_entered)
+
+	dungeon_manager = DungeonManager.new()
+	dungeon_manager.name = "DungeonManager"
+	dungeon_manager.discovery = element_discovery
+	add_child(dungeon_manager)
+	dungeon_manager.dungeon_cleared.connect(_on_dungeon_cleared)
+
+func _on_element_discovered(element: ElementData.Element) -> void:
+	player_flags_updated.emit()
+	_show_discovery_notification(element)
+
+# -----------------------------------------------------------------------------
+# PHASE 4 — WORLD / DUNGEON EVENT FORWARDING
+# WorldManager and DungeonManager stay decoupled from progression: GameManager
+# forwards their events into QuestProgression, which owns the unlock conditions.
+# -----------------------------------------------------------------------------
+
+func _on_region_entered(region_id: String, _previous_region_id: String) -> void:
+	if quest_progression and quest_progression.has_method("on_location_visited"):
+		quest_progression.on_location_visited(region_id)
+
+func _on_dungeon_cleared(dungeon_id: String) -> void:
+	if quest_progression and quest_progression.has_method("on_dungeon_cleared"):
+		quest_progression.on_dungeon_cleared(dungeon_id)
+
+## Travel to a region. Returns false for an unknown region id.
+func travel_to(region_id: String) -> bool:
+	if not world_manager:
+		return false
+	return world_manager.enter_region(region_id)
+
+func get_current_region_id() -> String:
+	return world_manager.current_region_id if world_manager else ""
+
+## Stat multiplier an element receives in the current region (1.10 or 1.0).
+func get_region_stat_multiplier(element: int, region_id: String = "") -> float:
+	if not world_manager:
+		return RegionData.NEUTRAL_MULTIPLIER
+	return world_manager.get_stat_multiplier(element, region_id)
+
+func get_region_buff_summary(region_id: String = "") -> Dictionary:
+	if not world_manager:
+		return {}
+	return world_manager.get_buff_summary(region_id)
+
+func _show_discovery_notification(element: ElementData.Element) -> void:
+	var notif_node = preload("res://scenes/ui/element_discovery_notification.tscn").instantiate()
+	var tree := get_tree()
+	if tree.current_scene != null:
+		tree.current_scene.add_child(notif_node)
+	else:
+		tree.root.add_child(notif_node)
+	if notif_node.has_method("show_notification"):
+		notif_node.show_notification(element)
+
+func add_to_team(hero: HeroData) -> void:
+	if team.size() < 7:
+		team.append(hero)
+		_save_team()
+
+func remove_from_team(hero: HeroData) -> void:
+	team.erase(hero)
+	_save_team()
+
+func get_team_elements() -> Array[ElementData.Element]:
+	var elements: Array[ElementData.Element] = []
+	for hero in team:
+		elements.append(hero.primary_element)
+	return elements
+
+func _save_team() -> void:
+	var save_data = {
+		"team_ids": team.map(func(h): return h.id)
+	}
+	var file = FileAccess.open("user://team.save", FileAccess.WRITE)
+	if file:
+		file.store_var(save_data)
+		file.close()
+
+func _load_team() -> void:
+	if not FileAccess.file_exists("user://team.save"):
+		return
+	var file = FileAccess.open("user://team.save", FileAccess.READ)
+	if file:
+		var save_data = file.get_var()
+		file.close()
+		if save_data is Dictionary:
+			var ids = save_data.get("team_ids", [])
+			for id in ids:
+				# TODO: Load hero from database by ID
+				pass
+
+func get_player_flag(flag_name: String, default: bool = false) -> bool:
+	if element_discovery:
+		return element_discovery.get_flag(flag_name, default)
+	return player_flags.get(flag_name, default)
+
+func set_player_flag(flag_name: String, value: bool) -> void:
+	if element_discovery:
+		element_discovery.set_flag(flag_name, value)
+	else:
+		player_flags[flag_name] = value
+	player_flags_updated.emit()
+
+## Section 22 (Movement Abilities): toggle the in-combat gate used by FastTravel.
+func set_combat_active(value: bool) -> void:
+	if combat_active == value:
+		return
+	combat_active = value
+	combat_state_changed.emit(combat_active)

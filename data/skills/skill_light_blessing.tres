@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_light_blessing"
+display_name = "Light Blessing"
+description = "Bathes allies in purifying light, reducing damage taken."
+skill_type = 0
+target_type = 5
+element = 5
+coefficient = 0.0
+cooldown = 3
+charges = 1
+icon_texture = null
+vfx_scene = null

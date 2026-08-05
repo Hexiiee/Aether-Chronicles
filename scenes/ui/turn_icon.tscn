@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://turn_icon"]
+
+[ext_resource type="Script" path="res://scripts/ui/turn_icon.gd" id="1_icon"]
+
+[node name="TurnIcon" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("1_icon")
+
+[node name="Icon" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+expand_mode = 1
+stretch_mode = 5

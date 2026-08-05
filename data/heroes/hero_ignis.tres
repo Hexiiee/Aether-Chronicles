@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HeroData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
+
+[resource]
+script = ExtResource("1_hero")
+id = "hero_ignis"
+display_name = "Ignis the Bold"
+primary_element = 0
+secondary_element = 0
+base_hp = 85
+base_atk = 110
+base_def = 70
+base_spd = 95
+base_eva = 75
+base_crt = 100
+base_lck = 80
+hidden_unlock_flag = ""
+skills = []
+portrait_texture = null
+card_art_texture = null

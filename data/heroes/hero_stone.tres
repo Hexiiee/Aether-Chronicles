@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HeroData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
+
+[resource]
+script = ExtResource("1_hero")
+id = "hero_stone"
+display_name = "Stonewarden"
+primary_element = 2
+secondary_element = 2
+base_hp = 130
+base_atk = 60
+base_def = 115
+base_spd = 55
+base_eva = 45
+base_crt = 55
+base_lck = 80
+hidden_unlock_flag = ""
+skills = []
+portrait_texture = null
+card_art_texture = null

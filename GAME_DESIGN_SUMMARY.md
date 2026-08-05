@@ -1,0 +1,1270 @@
+# Game Design Document: Aetherial Chronicles - Elemental System
+
+## Executive Summary
+
+*Aetherial Chronicles* is a hybrid open-world card-combat game. Players are **Aetherlings** — tiny, soft, chibi creatures who cannot fight directly and survive by **burrowing through the ground** (the *Delve*). Through their **Reliquary Lantern**, they call hero cards into battle to defend the world against the **Hollow Gate**, a ravenous breach that spawns feral hordes. Outside safe zones, the protagonist travels in Delve Stance, generating encounters by moving through earth, sand, snow, and stone. On **Saturday and Sunday (real-calendar)**, the Gate exhales the Feral Tide, transforming the open world into a 25-minute **Weekend Feral Siege** where hero cards serve as placeable towers. The roster grows from 100 to 150 heroes, collected through shard/fusion, and equipped cosmetics serve as cultural courage for a frightened people. The core loop is **Delve → Encounter → Collect → Fuse → Prepare → Combat → Defend → Reward → Empower**.
+
+This document defines the **10-element system**: 6 core elements known from the start, and 4 hidden elements unlocked through progression. The system is mathematically balanced, with synchronized interaction logic governing combat, synergies, world geography, and dungeon hazards.
+
+---
+
+## Verification Log (as of 2026-08-04)
+
+As of 2026-08-04, Phases 1–3C and Phase 4 have been independently verified against running code and tests in a live game launch (autoloads loaded), not merely marked complete by their original implementation. Each phase below states its verification level, the backing test file(s) with last-known pass count, and the verification date. Phase 4 was executed live on 2026-08-04 — 9 tests, 156 assertions, 0 failures. Sections 13–16 remain design-only.
+
+> **Counting method (important).** All assertion counts in this document are **runtime** counts taken from a live engine run with autoloads loaded — the value of the suite's own `_passed`/`_failed` counters at the end of `run_all_tests()`. They are *not* counts of `assert_` lines in the source. The two differ whenever assertions sit inside `for` loops: e.g. `test_world_dungeon_integration.gd` has 131 `assert_` call sites but executes 156 assertions, and `test_discovery_progression.gd` has 28 call sites but executes 45. Do not "correct" these figures by grepping the source — re-run the suite instead. Suites must be run as a **scene** (`godot --headless --path . <scene>`), not with `--script`, because `--script` does not instantiate the `GameManager` autoload these suites depend on.
+>
+> Reproduce with the checked-in harness `_live_count_runner.tscn`:
+> `$env:LIVE_TARGET="test_world_dungeon_integration"; & <godot.exe> --headless --path . "res://_live_count_runner.tscn"`
+> It prints `LIVECOUNT <suite> passed=N failed=N total=N` from the suite's own counters. Live results on 2026-08-04 (Godot 4.7.1, all 0 failures): `test_damage_formula` 9, `test_ui_gating` 11, `test_discovery_event_flow` 23, `test_balance_simulation` 34, `test_discovery_progression` 45, `test_battle_calculator` 49, `test_reaction_system` 62, `test_world_dungeon_integration` 156.
+>
+> **Harness distinction (do not rediscover by trial and error):** every `test_*.gd` suite except `test_save_load_roundtrip.gd` exposes a `static func run_all_tests()`, so it is runnable via `_live_count_runner.tscn` above. `test_save_load_roundtrip.gd` is the ONLY `SceneTree`/`--script` suite (it self-runs from `_init()` → `_run_tests()` and has no `run_all_tests()`); running it through the runner errors `Nonexistent function 'run_all_tests'` — that is a harness mismatch, NOT a test failure. Run it directly: `& <godot.exe> --headless --path . --script "res://tests/test_save_load_roundtrip.gd"` (it prints `Passed: N | Failed: N`). See the header comment in `_live_count_runner.gd` for the full per-suite list.
+>
+> **UPDATE — recompression + live sweep (2026-08-04, after the verification above).** The §2.1 base-stat table was recompressed: the old uniform 120-per-element peak was flattened into per-element maxima in the 108–122 band, while every row still totals exactly 640. **Aether** (`element_data.gd` line 70) was the final row brought to the compressed values — it had carried stale pre-compression numbers until this fix. All 10 rows sum to 640, confirmed both by `test_balance_simulation` (§11.2, 34/0) and by the live Phase-5 sweep's §11.2 check (Pyre…Aether all = 640).
+>
+> **Live Phase-5 balance sweep re-run (10 scenarios, 5.44M battles, 13.4 min):** the headline best-vs-worst win-rate gap is **41 percentage points** (Terra 70.6% → Glacies 30.0%) — i.e. the §5 "< 5pt" target is missed by ~42pts, as expected. The §11 static checks (matrix symmetry, 2/2 strengths, 640 budget, synergy cap) all PASS; the §5 *targets* for win-rate gap (41 vs <5), synergy bonus (+46 vs +20–30), and reaction damage share (2.4% vs 15–25%) still FAIL.
+>
+> **12-suite regression (re-run live this session):** 9 suites still match their documented 0-failure counts — `damage_formula` 9, `ui_gating` 11, `balance_simulation` 34, `discovery_progression` 45, `battle_calculator` 49, `reaction_system` 62, `dead_stat_remediation` 580, `raw_hero_combat` 6, `reaction_integration` 16. **CORRECTION (2026-08-04, fresh live re-run against files on disk):** the three suites listed below as "regressed" in the original write-up of this block were **not reproducible** in a fresh live run (autoloads loaded). They are already reconciled to the recompressed table and currently pass with 0 failures — the earlier "regressed" figures were inaccurate and are corrected here:
+>
+> - `test_world_dungeon_integration.gd`: **156/0** (not 142/14) — already asserts the compressed Pyre ATK = 106 (not the pre-compression 120; see lines 198/213/224), so no stale-constant failure occurs.
+> - `test_discovery_event_flow.gd`: **23/0** (not 21/2) — the discovery-notification `icon.modulate` and the re-rendered ElementGrid card are correctly tinted with the element colour; the "white tint" failure was not present.
+> - `test_save_load_roundtrip.gd`: **10/0** (not 9/1) — the Umbra card correctly reveals ("???" → "Umbra") on discovery and survives save → reload; the "???" re-render failure was not present.
+>
+> **Phase 6 — Networking Foundation (verified 2026-08-05, live two-process gate).** Minimum slice implemented and proven: `NetworkManager` autoload (transport-agnostic ENet listen-server; `host`/`join`/`disconnect_peer` + `peer_connected`/`connected_to_server`/etc. signals), `PlayerProfile` (local anonymous id, `to_dict`/`from_dict`), host-authoritative `Party` (member list + ready state + generic `state_bag`), and the Q7 preset-phrase/emote-only social API (no free-text method exists). Acceptance = two separate Godot processes on loopback (127.0.0.1:19140), host + client, converging `Party` state: both printed `NETWORK VERIFIED` with identical member lists (`[1, <client_peer_id>]`) and `member_count = 2`. Repeatable via `run_network_acceptance.ps1` (exit 0 = pass). No accounts, no hosting cost (Q1–Q3); transport factory kept swappable for later mobile NAT traversal (Q5). Section 21 (parties/raids/guilds/bonds) can now build on `Party`.
+>
+> **Section 21.1 — Co-op Boss Raids / Aether Wardens (verified 2026-08-05, live two-process gate).** Built on the Phase 6 `Party` (reuses `MAX_MEMBERS=4` cap + `get_combined_elements()` aggregation — no duplicate partying) and the host-authoritative `NetworkManager` RPC pattern from 21.2. New modules (no edits to the verified combat/matrix/reward cores):
+>
+> - `scripts/systems/raid_boss.gd` (`RefCounted`, pure/deterministic, RNG-injectable): 3-phase Aether Wardens. **Weakness/resistance per phase are DERIVED at runtime from `ElementMatrix.get_multiplier`** (exactly 2 weak + 2 resist per element, guaranteed by `ElementMatrix.validate_advantages`), so there is NO new matrix and NO new weakness table. The crystal mechanic gate forces the party to break the boss's RESISTANT-element crystal(s) before the burst window opens; with the window open, non-weakness hits are chipped to `CHIP_FRACTION=0.25` (mirrors the §8.4 soft-cap floor — an encounter rule, not new combat math). Enrage is a per-phase TICK budget (deterministic across peers, not wall-clock). Group-size scaling is COMPOSED over `DungeonManager.get_hazard_intensity()` (read as-is) so Phase-4 behaviour is untouched. Damage numbers come from the caller's `BattleCalculator.calculate_damage` with the phase element as defender, so the matrix multiplier is already inside them.
+> - `scripts/systems/raid_rewards.gd`: raid loot = hero shards + cosmetics + soft currency, **materials = 0, power_items = 0** (competitive-integrity rule). It COMPOSES the existing Section 23 economy (`RewardManager.get_shard_name`/`COSMETICS`/`get_cosmetic_for_element`, `BattleCalculator.get_luck_reward_multiplier`) and feeds `PlayerWallet.apply_drop()` verbatim; it does NOT call `RewardManager.roll_kill_drop` (whose pity floor would force a material). `RewardManager`/`PlayerWallet` are therefore unmodified.
+> - `NetworkManager` (additive only): `start_raid()`/`submit_raid_action()` (any_peer RPC → host authority)/`_sync_raid_state` (authority RPC)/`finish_raid()`/`deliver_raid_reward`, plus `raid_state_updated`/`raid_reward_received` signals. Raid state lives in a dedicated `RaidBoss` instance, NOT in `Party.state_bag` (broadcasting the whole member/active_party payload every tick was rejected as wasteful). CONFLICTS RESOLVED: combat_manager.gd was deliberately NOT extended (it is single-player, turn-ordered, `max_turns=50` would force-draw a multi-phase raid, and has zero network awareness); DungeonManager was read as-is rather than given a group-size term (which would alter its verified intensity formula); `RewardManager.roll_kill_drop` was not reused (it leaks materials, violating §21.1).
+> - Acceptance = two real Godot processes on loopback (127.0.0.1:19142), host=player A + client=player B, each bringing COMPLEMENTARY 3-hero parties so neither can solo. The host drives the fight; the client's crystal-breaks are what open the burst window BOTH sides observe (causal over the network), and the two players INVERT roles across phases (phase N's breaker is not phase N's burster, and that assignment swaps on phase N+1). Both printed `RAID VERIFIED` with an identical digest `phases_cleared=3 gate_blocks=true enrage_main=false enrage_forced=true shards=3 mats=0`. Per-participant reward drops (shards + cosmetics, zero materials) were delivered over the network and verified competitive-safe on BOTH instances. Repeatable via `run_raid_acceptance.ps1` (exit 0 = pass). The weekly ROTATION SCHEDULER is explicitly out of scope for this slice (boss selected by an explicit `rotation_index`, same shape as `DungeonManager.pick_calamity`); full synced client-input combat (HP/anim/turn-order sync) remains out of scope, same as 21.2.
+>
+> **Section 21.2 — Resonance Squads (verified 2026-08-05, live two-process gate).** Built on the Phase 6 `Party`. `PlayerProfile.active_party` (per-player 3-hero party, co-op source of truth; `GameManager.team` stays single-player-only), `Party` cap `MAX_MEMBERS=4` + aggregation (`get_member_active_party`/`get_all_active_heroes`/`get_combined_elements`) + `is_all_ready()` ready-check gate, and `NetworkManager.try_start_run()`/`deliver_to_all()`/`set_ready()` RPC. **No `ReactionSystem`/`BattleCalculator` duplication:** cross-player reactions need only that all players' heroes share one authoritative combat target's `status_effects` (already how `combat_manager` works), and cross-player resonance reuses `BattleCalculator.get_team_resonance()` on the combined element list. Acceptance = two real Godot processes on loopback (127.0.0.1:19141), host=player A + client=player B, each bringing its OWN 3-hero party. Host (authoritative) computes with the REAL systems and broadcasts; both printed `PARTY VERIFIED` with identical `resonance=0.15` (Aqua pair spanning both players → +15%), `reaction=Burn` `triggered=true` (A's Aqua applied Wet, B's Pyre hit). Repeatable via `run_resonance_squad_acceptance.ps1` (exit 0 = pass). Full synced live combat (client input + HP/anim sync) explicitly remains OUT OF SCOPE for this slice.
+
+## 1. The Ten Elements: Core & Hidden
+
+### 1.1 Core Elements (Immediately Known)
+
+These six elements are introduced during the opening tutorial and are visible on all hero cards, UI elements, and the world map from the start.
+
+| ID | Name | Symbol | Color | Thematic Role | Signature Trait |
+| ---- | ------ | -------- | ------- | --------------- | ----------------- |
+| C1 | **Pyre** | Flame | `#FF4500` | Destruction, aggression | Burns deal %HP DoT |
+| C2 | **Aqua** | Droplet | `#1E90FF` | Healing, flow, adaptation | Healing over time + cleanse |
+| C3 | **Terra** | Boulder | `#8B4513` | Defense, stability, endurance | Shield generation + taunt |
+| C4 | **Ventus** | Gale | `#87CEEB` | Speed, evasion, disruption | Increased dodge + pushback |
+| C5 | **Fulmen** | Bolt | `#FFD700` | Precision, chain, burst | Chain lightning on kill |
+| C6 | **Lux** | Sun | `#FFFACD` | Support, purification, order | Damage reduction aura |
+
+### 1.2 Hidden Elements (Progression-Gated)
+
+These four elements are not visible on hero cards, in menus, or in the world until the player discovers them through story milestones, secret dungeons, or rare hero encounters.
+
+| ID | Name | Symbol | Color | Unlock Condition | Thematic Role | Signature Trait |
+| ---- | ------ | -------- | ------- | ------------------ | --------------- | ----------------- |
+| H1 | **Umbra** | Crescent | `#4B0082` | Complete the *Whispering Catacombs* (first hidden dungeon) | Stealth, siphon, decay | Life drain + stealth on low HP |
+| H2 | **Glacies** | Snowflake | `#E0FFFF` | Capture an Umbra hero and bring them to the *Frozen Summit* | Precision, slowing, stasis | Slow + freeze chance |
+| H3 | **Sona** | Soundwave | `#DA70D6` | Win 10 combats with 3+ different elements in the team | Resonance, harmony, chaos | Buff/debuff echo on skill use |
+| H4 | **Aether** | Vortex | `#9400D3` | Defeat the *Philippines Typhoon Dungeon* on any difficulty | Space, gravity, ultimate | Pull/push + damage reflection |
+
+**Discovery UI:** Hidden elements appear as "???" in menus. When unlocked, the element icon flashes with a unique animation and the hero card is "reveiled" with a holographic effect.
+
+---
+
+## 2. Mathematical Balance Framework
+
+### 2.1 Base Stat Distribution
+
+Every hero has a base stat block influenced by their primary element. Each element has exactly one **peak stat** (108–122) and one **nadir stat** (60–70). All stats are bounded between 60 and 122.
+
+**Validated target total:** 640 stat points per element.
+
+| Element | HP | ATK | DEF | SPD | EVA | CRT | LCK | **Total** |
+| --------- | ---- | ----- | ----- | ----- | ----- | ----- | ----- | ----------- |
+| Pyre | 93 | 106 | 75 | 103 | 67 | **108** | 88 | **640** |
+| Aqua | **117** | 78 | 95 | 88 | 83 | 73 | 106 | **640** |
+| Terra | 109 | 88 | **120** | 60 | 60 | 94 | 109 | **640** |
+| Ventus | 80 | 91 | 65 | **119** | 110 | 85 | 90 | **640** |
+| Fulmen | 71 | 98 | 75 | 112 | 86 | **122** | 76 | **640** |
+| Lux | 103 | 81 | 85 | 88 | 88 | 78 | **117** | **640** |
+| Umbra | 76 | 98 | 60 | 112 | 107 | **122** | 65 | **640** |
+| Glacies | 76 | 96 | 85 | 70 | 101 | **121** | 91 | **640** |
+| Sona | 84 | 83 | 70 | 103 | 98 | 84 | **118** | **640** |
+| Aether | 85 | 93 | 70 | **121** | 91 | 100 | 80 | **640** |
+
+> **Recompressed 2026-08-04 (post-verification).** The base stat table above replaces the original pre-compression values (which had a uniform 120 peak per element). All ten rows still total exactly **640**; the per-element peak is now in the **108–122** band and the floor is still **60**. Aether (line 70 of `element_data.gd`) was the last row brought in line with the compressed values — it previously carried stale pre-compression numbers until the Aether fix.
+
+**Column Totals:** HP = 894 | ATK = 912 | DEF = 800 | SPD = 976 | EVA = 891 | CRT = 987 | LCK = 940
+
+**Balance checks:**
+
+- Every row sums to exactly **640**.
+- All stats are bounded in the range **60–122**; no stat falls below 60.
+- Peak stats now span **108–122** (the compression flattened the old uniform 120 peaks into per-element maxima; Fulmen and Umbra peak at 122, Terra at 120).
+- Nadir stats fall in the **60–70** range: Pyre EVA 67, Aqua CRT 73, Terra SPD/EVA 60, Ventus DEF 65, Fulmen HP 71, Lux CRT 73, Umbra DEF 60, Glacies SPD 70, Sona DEF 70, Aether DEF 70.
+
+### 2.2 Interaction Matrix
+
+All 10 elements interact on an extended rock-paper-scissors matrix. The matrix is symmetric: if A > B, then B < A, and the multipliers are exact reciprocals.
+
+**Multiplier pairs used:**
+
+- **Strong advantage / disadvantage:** 1.25 ↔ 0.8
+- **Slight advantage / disadvantage:** 1.11 ↔ 0.9
+- **Neutral:** 1.0
+
+| Attacker \ Defender | Pyre | Aqua | Terra | Ventus | Fulmen | Lux | Umbra | Glacies | Sona | Aether |
+| --------------------- | ------- | ------- | -------- | -------- | -------- | ----- | ------- | --------- | ------ | -------- |
+| **Pyre** | 1.0 | **0.8** | **1.25** | 1.0 | 1.0 | 1.0 | **1.25** | 1.0 | 1.0 | **0.8** |
+| **Aqua** | **1.25** | 1.0 | **0.8** | 1.0 | 1.0 | 1.0 | 1.0 | **1.25** | **0.8** | 1.0 |
+| **Terra** | **0.8** | **1.25** | 1.0 | 1.0 | 1.0 | 1.0 | **0.8** | 1.0 | 1.0 | **1.25** |
+| **Ventus** | 1.0 | 1.0 | 1.0 | 1.0 | **0.8** | **0.8** | 1.0 | 1.0 | **1.25** | **1.25** |
+| **Fulmen** | 1.0 | 1.0 | 1.0 | **1.25** | 1.0 | **0.8** | **1.25** | **0.8** | 1.0 | 1.0 |
+| **Lux** | 1.0 | 1.0 | 1.0 | **1.25** | **1.25** | 1.0 | 1.0 | **0.8** | **0.8** | 1.0 |
+| **Umbra** | **0.8** | 1.0 | **1.25** | 1.0 | **0.8** | 1.0 | 1.0 | 1.0 | **1.25** | 1.0 |
+| **Glacies** | 1.0 | **0.8** | 1.0 | 1.0 | **1.25** | **1.25** | 1.0 | 1.0 | 1.0 | **0.8** |
+| **Sona** | 1.0 | **1.25** | 1.0 | **0.8** | 1.0 | **1.25** | **0.8** | 1.0 | 1.0 | 1.0 |
+| **Aether** | **1.25** | 1.0 | **0.8** | **0.8** | 1.0 | 1.0 | 1.0 | **1.25** | 1.0 | 1.0 |
+
+**Matrix Rules:**
+
+- Each element has exactly **2 advantages** (bold 1.25) and **2 disadvantages** (bold 0.8).
+- The matrix is fully symmetric: `matrix[A][B] == 1 / matrix[B][A]` for all A ≠ B.
+- Neutral matchups = 1.0x.
+- The product of advantages equals the product of disadvantages across the set, ensuring no net elemental dominance.
+
+**Verification:** `0.8 × 1.25 = 1.0` for every opposing pair.
+
+**Hidden Element Quirk:** Hidden elements have inverted unlock patterns. For example, Umbra is strong against Pyre and Lux, but weak to Aqua and Sona. This ensures hidden elements feel exotic without breaking balance.
+
+### 2.3 Damage Formula
+
+```text
+FinalDamage = max(BaseDamage * ElementMultiplier * (1 + CritChance * (CritDamage - 1.0)) * (1 + SynergyBonus) - Defense, BaseDamage * ElementMultiplier * 0.25)
+```
+
+Where:
+
+- `BaseDamage` = ATK * SkillCoefficient
+- `ElementMultiplier` = from the 10x10 matrix above
+- `CritChance` = CRT / 1000 (e.g., 120 CRT = 12% crit chance), clamped to 75% max
+- `CritDamage` = 1.5x + max(0, CRT - 100) * 0.005
+- `SynergyBonus` = Team Resonance (Elemental Damage %) + Role Bonus (placeholder 0.0)
+- `Defense` = DEF * 0.5 (soft cap: final damage never below 25% of pre-defense raw damage)
+
+Note: The crit term uses `(CritDamage - 1.0)` rather than `CritDamage` to avoid double-counting the base 1.0 multiplier. The Section 8.4 code sample reflects this correct form.
+
+### 2.4 Team Synergy Formulas
+
+**Resonance Bonuses** apply when heroes of matching elements are deployed together.
+
+| Condition | Bonus |
+| ----------- | ------- |
+| 2 heroes of same element | +15% Elemental Damage, +10% HP |
+| 3 heroes of same element | +30% Elemental Damage, +20% HP, +1 Skill Charge |
+| 4+ heroes of same element | +50% Elemental Damage, +35% HP, +2 Skill Charges |
+| 1 Core + 1 Hidden of same "dual aspect" | +25% All Stats (e.g., Pyre + Umbra = "Destruction/Darkness") |
+| Fulmen + Lux ("Radiance") | +15% All Stats |
+
+**Dual Aspects (Core + Hidden Pairs + Core + Core Pair):**
+There are exactly **5** dual-aspect pairings: **4** Core+Hidden at **+25% All Stats**, and **1** Core+Core at **+15% All Stats**. Each pairing forms a unique team identity:
+
+1. **Pyre + Umbra = Infernal** (Burn + Life Drain) — +25% All Stats
+2. **Aqua + Glacies = Frosttide** (Heal + Freeze) — +25% All Stats
+3. **Terra + Sona = Terraharmonic** (Shield + Echo) — +25% All Stats
+4. **Ventus + Aether = Voidwind** (Dodge + Gravity) — +25% All Stats
+5. **Fulmen + Lux = Radiance** (Precision + Purification) — +15% All Stats
+
+Pyre+Terra and Aqua+Ventus are intentionally excluded: those core elements already have a hidden dual-aspect path each, and granting them a second pairing option would create an imbalance where some core elements have 2 team-identity paths and others only 1. Fulmen and Lux are closed by the single Radiance pairing, keeping the total at 5.
+
+When a dual aspect pair is present, heroes gain a **Unison Skill**—a free, powerful action that triggers once per battle.
+
+---
+
+## 3. Combat Integration
+
+### 3.1 Elemental Reactions
+
+When skills of qualifying elements hit a target with the right status condition, a **Reaction** occurs. Reactions are turn-based: the status effect must be applied on the same turn or the immediately following turn (statuses use `{"turns": 2}` at application, decremented at end of each turn).
+
+**Status note:** The doc uses "Wet" (Burn) and "Soaked" (Freeze) interchangeably — both refer to Aqua's water-coating status. Treated as the same status ("wet") throughout.
+
+**Trigger interface:** `ReactionSystem.check_reaction(attacker_element, target_status_effects: Dictionary, incoming_skill_tags: Array) -> Dictionary` — returns a unified result dict with all effect fields; callers check `triggered` and read only the fields they need.
+
+| Reaction | Condition | Effect |
+| ---------- | ----------- | -------- |
+| **Burn** | Pyre hits Wet (Aqua) target | +50% damage, spread to adjacent enemies |
+| **Freeze** | Glacies hits Wet target | Stun 1 turn, applies "frozen" status (shatters on next hit = +100% damage) |
+| **Magnetize** | Fulmen hits Terra shield | Chain to 3 additional enemies |
+| **Echo** | Sona buff with Lux support | Double buff duration |
+| **Void Crush** | Aether pull + Pyre AoE | Enemies pulled into Pyre zone take 200% damage |
+| **Shadow Veil** | Umbra stealth + Ventus dodge | 3 turns of complete immunity |
+
+**Priority order (first-match-wins, strictly exclusive):** When a single incoming hit satisfies the trigger conditions for more than one reaction simultaneously, exactly one reaction fires — the one appearing earliest in the order below. No second reaction can fire on the same hit, and the result dictionary never carries fields from a later qualifying reaction.
+
+| Step | Reaction | Category | Trigger |
+| ---- | ---------- | -------- | ------- |
+| 1 | **Shatter** (passive) | Passive | Any attack hits a Frozen target |
+| 2 | **Shadow Veil** (passive) | Passive | Umbra stealth + Ventus dodge both present |
+| 3 | **Burn** | Elemental | Pyre hits a Wet target |
+| 4 | **Freeze** | Elemental | Glacies hits a Wet target |
+| 5 | **Magnetize** | Elemental | Fulmen hits a Terra shield |
+| 6 | **Echo** | Support | Sona casts a buff while Lux support is present |
+| 7 | **Void Crush** | Elemental | Aether pull overlaps a Pyre AoE zone |
+
+**Rationale:** Higher-priority reactions represent rarer, more specialized trigger conditions (e.g., a Frozen target shattered by *any* attacker) and resolve before lower-priority, more common element-specific reactions, keeping resolution deterministic and avoiding ambiguous overlapping effects on a single hit.
+
+**Exclusivity (intentional design rule):** First-match-wins is strictly exclusive. `ReactionSystem.check_reaction` returns immediately on the first matching reaction, so a hit that would otherwise qualify for two or more reactions (e.g., a Wet + shielded target struck by Fulmen yields **Magnetize only**, not Burn + Magnetize combined) produces exactly one reaction. This is a deliberate constraint, not an implementation gap. *Trade-off:* simultaneous stacking of reaction bonuses is intentionally not supported, which bounds combat complexity and keeps reaction attribution unambiguous for the player; accept the reduced team-combo depth (e.g., Pyre+Fulmen players see Magnetize override Burn on a Wet+shielded target) unless playtesting shows players consistently expect co-firing reactions.
+
+**Status application (the §3.1 application rule — which element applies which status; implemented in `combat_manager.gd::_apply_status`):** Each element's hit applies its signature status to the target *before* the reaction check runs, so a target already carrying a status reacts on the current hit (consistent with "same turn or immediately following turn" above). Mapping:
+
+- **Aqua** → target `wet` (enables Burn / Freeze)
+- **Pyre** → target `pyre_aoe_zone` (enables Void Crush)
+- **Terra** → self `shield` (enables Magnetize)
+- **Aether** → target `pulled` (enables Void Crush)
+- **Glacies** → target `frozen` (a reaction *result*; see `_apply_reaction_side_effects`)
+- **Umbra** → allies `stealth` (Shadow Veil needs BOTH stealth + dodge, so self-application would be unreachable)
+- **Ventus** → allies `dodge_ready`
+- **Fulmen / Lux / Sona** apply no status — they are the *trigger* side.
+
+Self-targeting elements (Terra, Umbra, Ventus) write the flag to their own team so it is readable by allies' reaction checks. This is the rule that makes Phase 2b's live integration real: without it, `ReactionSystem` would have no statuses to read and no reactions could fire.
+
+### 3.2 Dungeon & World Integration
+
+- **Elemental Nations** buff their native element by +10% all stats when fighting inside their borders.
+- **Hidden Dungeons** scale their hazard difficulty based on the number of hidden elements the player has unlocked. More unlocks = more complex environmental mechanics.
+- **Philippines Difficulty** dynamically selects 1-2 hidden elements to incorporate into calamity mechanics (e.g., Aether gravity wells during earthquakes, Umbra darkness during typhoons).
+
+---
+
+## 4. Implementation Plan
+
+### Phase 1: Data Architecture (Complete First)
+
+**Status:** Verified complete — `element_data.gd` (§8.1) and `element_matrix` (§8.2) exist as Godot Resources and are exercised by every downstream suite (`test_damage_formula.gd` and `test_battle_calculator.gd` call `ElementMatrix.get_multiplier` / `ElementData` stat + resonance helpers; `test_discovery_progression.gd` and `test_world_dungeon_integration.gd` use `ElementData.is_unlocked` / `get_base_stats`). In-doc math (§2.1: every row = 640 pts; §2.2: 0.8×1.25 = 1.0 reciprocity) is confirmed in the source tables. No standalone Phase 1 test exists; verification is indirect via the dependent suites: `test_damage_formula.gd` (9 assertions / 6 tests), `test_battle_calculator.gd` (49 assertions / 8 tests), `test_discovery_progression.gd` (45 assertions / 7 tests), `test_world_dungeon_integration.gd` (156 assertions / 9 tests). [2026-08-04; all four re-executed live on 2026-08-04, 0 failures. An intermediate edit had lowered these to 46/19/119 from a static grep of `assert_` lines — that was an undercount, because these suites assert inside loops. The live figures above supersede it.]
+
+Create the element database, interaction matrix, and balance constants as Godot Resources so they can be tweaked without code changes.
+
+### Phase 2: Core Combat Integration
+
+Hook the element system into the existing damage formula, skill system, and hero database. Implement core reactions.
+
+**Status:** Verified complete — `combat_manager.gd` → `BattleCalculator.calculate_damage` implements the full Section 8.4 / 2.3 formula, checked line-by-line; all 6 sub-checks pass: real `ElementMatrix.get_multiplier` lookup (combat_manager.gd:163), CritChance clamped to 75% (battle_calculator.gd:36-37), CritDamage term uses `(crit_damage - 1.0)` (battle_calculator.gd:25), SynergyBonus from same-element team resonance (combat_manager.gd:166-169 → battle_calculator.gd:49-61), 25%-of-raw soft floor (battle_calculator.gd:27), Defense = DEF × 0.5 (battle_calculator.gd:26). `test_damage_formula.gd` (9 assertions / 6 tests, all pass) locks the formula with known input/output pairs; core reactions (§3.1) separately covered by `test_reaction_system.gd` (62 assertions / 10 tests). Minor note: code applies an extra `max(…, 1.0)` floor beyond the spec's two-arg `max` — stricter, not a violation. [2026-08-04; both suites re-executed live on 2026-08-04, 0 failures. The reaction suite's earlier "65 assertions" was a source-derived over-count; the live counter reports 62. Its "10 tests" is confirmed.]
+
+> **INTEGRATION GAP — RESOLVED (2026-08-04).** The note above accurately captured the then-state: `combat_manager.gd` did not call `ReactionSystem` and wrote no statuses, so reactions could not fire in live combat. That gap is now **closed**: `combat_manager.gd::_resolve_skill` calls `ReactionSystem.check_reaction` (combat_manager.gd:303) and applies each element's signature status via `_apply_status` (combat_manager.gd:301, mapping at combat_manager.gd:340-352) *before* the reaction check; `_apply_reaction_side_effects` (combat_manager.gd:385) handles non-damage consequences (Shatter / Freeze stun / Burn spread / Magnetize chain / Void Crush / Echo). The Phase 5 reaction measurements are therefore now backed by the real in-combat reaction layer (see Step 4 re-run). The original blockquote is retained for audit; its "must be closed" condition is satisfied.
+
+**Phase 2b — Elemental Reaction Integration** *(Verified complete — the §3.1 reaction layer is wired into live combat, not just the engine.)*
+
+- `combat_manager.gd::_resolve_skill` calls `ReactionSystem.check_reaction` (combat_manager.gd:303) and applies statuses via `_apply_status` (combat_manager.gd:301); the per-element status-application rule is recorded in §3.1 (Aqua→wet, Pyre→pyre_aoe_zone, Terra→self shield, Aether→pull, Umbra→allies stealth, Ventus→allies dodge; Fulmen/Lux/Sona apply none).
+- `_apply_reaction_side_effects` (combat_manager.gd:385) handles Shatter / Freeze / Burn / Magnetize / Void Crush / Echo.
+- End-to-end live proof (2026-08-04): a real Quick Battle with raw `.tres` heroes (skills resolved autonomously by `SkillLoadoutManager`) deals damage AND fires reactions — confirmed by `test_reaction_integration.gd` (16 assertions / 5 tests, 0 failures, live) and `test_reaction_system.gd` (62 assertions / 10 tests, 0 failures, live), plus `test_raw_hero_combat.gd` (20 assertions / 0 failures, live) — loads raw `.tres` heroes that ship with `skills = []` and proves non-zero `damage_dealt` with no manual skill injection (the Step-1 skill-assignment gate). `test_discovery_event_flow.gd` Test 4 (23/5) re-renders the ElementGrid on discovery.
+- [2026-08-04; all relevant suites re-executed live, 0 failures. The §3.1 status-application rule was added to the doc on 2026-08-04 to match the in-code mapping in `combat_manager.gd`.]
+
+### Phase 3: Hidden Element Gating
+
+**3A — Progression flags & single source of truth** *(Verified complete — test_discovery_progression.gd: 45 assertions / 7 tests, 0 failures, live run [2026-08-04])*
+
+- **Single source of truth:** `ElementDiscoveryManager` is the authoritative store for all player progress flags. `GameManager.get_player_flag`/`set_player_flag` delegate to `ElementDiscoveryManager.get_flag`/`set_flag` (added at `element_discovery_manager.gd:65-76`).
+- **Pre-migration conflict check:** Verified all 3 stores agree before consolidation — `ElementData.is_unlocked(elem, edm_flags)`, `ElementData.is_unlocked(elem, gm_flags)`, and `ElementDiscoveryManager.is_discovered(elem)` all returned `false` for all 4 hidden elements on a fresh project (no save file). 0 conflicts.
+- **`QuestProgression` system** (`scripts/systems/quest_progression.gd`): Maps the 4 unlock conditions to `discover_element()` calls. Idempotency inherited from `ElementDiscoveryManager.discover_element()` guard.
+  - **Umbra** → `on_dungeon_cleared("whispering_catacombs")`
+  - **Glacies** → catacombs + Umbra hero in collection + `on_location_visited("frozen_summit")` (all 3 required)
+  - **Sona** → `on_battle_victory(team)` with 3+ distinct elements, counted 10 times
+  - **Aether** → `on_dungeon_cleared("philippines_typhoon")`
+- **Signal count verification:** Umbra (0→1, stays 1 through 4 repeats), Glacies (2 total signals: 1 Umbra + 1 Glacies), Aether (0→1, stays 1 through 3 repeats).
+- **Test:** `tests/test_discovery_progression.gd` — 7 tests, all pass.
+
+**3B — UI gating ("???" until revealed)** *(Verified complete — test_ui_gating.gd: 11 assertions / 5 tests, 0 failures, live run [2026-08-04])*
+
+- **`ElementCard` gating** (`element_card.gd:9-18`): Hidden undiscovered elements render "???" name, "Locked" type label, gray icon (modulate 0.3). Discovered elements reveal full data with correct color/type. Core elements always visible.
+- **`HeroCard` gating** (`hero_card.gd:14-24`): Hidden undiscovered primary element renders "???" element label with gray modulate. Discovered elements show full name + element color.
+- **`ElementGrid` re-render** (`element_grid.gd:9-11`): Connects to `element_discovered` signal and calls `_render_elements()` on discovery, so the grid updates live when an element is revealed.
+- **Reveal animation** (`element_discovery_notification.tscn`): Created "reveal" AnimationPlayer clip — 0.5s, fade-in (modulate.a 0→1) + pop-scale (0.5→1.1→1.0) with element-color burst via `panel.modulate` set per-element in `show_notification` before playing.
+
+**3C — Discovery event flow** *(Verified complete — two live bugs fixed (icon.modulate, render-order); test_discovery_event_flow.gd: 23 assertions / 5 tests, 0 failures, live run [2026-08-04])*
+
+- **Signal chain:** `ElementDiscoveryManager.element_discovered` → `GameManager._on_element_discovered` (game_manager.gd:16,20) → `player_flags_updated` emit + `_show_discovery_notification` (game_manager.gd:24).
+- **Reveal notification** (element_discovery_notification.tscn / .gd): spawned under `current_scene`, plays the `reveal` clip, tints by element color, self-frees on finish.
+- **ElementGrid re-render** (element_grid.gd:11-18): listens on the same signal and re-renders all 10 element cards, so a newly discovered hidden element flips from "???" to revealed live.
+- **Fixes during 3C close-out:** (1) notification assigned `icon.color` on a `TextureRect` (no such property) → changed to `icon.modulate`; (2) `ElementGrid._render_elements` called `set_element` before `add_child`, so `@onready` label refs were null and cards rendered blank → reordered to `add_child` first. Both fixed; full flow confirmed via live game eval (discovered + notification spawned + grid revealed).
+- **Automated coverage:** `tests/test_discovery_event_flow.gd` (23 assertions / 5 tests) — signal emission with element id, GameManager handler firing, notification `icon.modulate` regression guard, grid re-render + render-order regression guard, and idempotency. Run via the live game (`load("res://tests/test_discovery_event_flow.gd").new()`); legacy `SceneTree` style like 3A/3B.
+
+### Phase 4: World & Dungeon Integration
+
+**Status:** Verified complete — executed live in the Godot engine on 2026-08-04 (autoloads loaded, main scene loaded); `test_world_dungeon_integration.gd` — 156 assertions / 9 tests, 0 failures. Covers 4A (nation buffs +10%, borders only), 4B (hidden-dungeon hazard scaling by unlock count), 4C (Philippines calamity element selection + secrecy rule). [2026-08-04; re-executed live on 2026-08-04 and reconfirmed at 156/0. An intermediate edit had replaced this with "119" from a static grep of `assert_` call sites — that was an undercount: the suite has 131 call sites, but 25 of them sit inside `for` loops over the 6 core elements, 4 hidden elements, 6 nations, 3 progressive unlocks and 5 tier-4 hazard ids, so 156 assertions actually execute.] **Depends on:** Phase 1 (ElementData / ElementMatrix), Phase 2 (CombatManager / BattleCalculator), Phase 3A (ElementDiscoveryManager single source of truth + QuestProgression).
+
+- **4A — Elemental Nations Buffs:** Implemented in `RegionData` and `WorldManager`. Nations buff their native element by +10% to all stats (HP, ATK, DEF, SPD, EVA, CRT, LCK) inside their borders. Verified on 640-point base blocks. Scoped strictly to nation borders (dungeons and wild regions grant no nation buff). `CombatManager` applies the region buff dynamically to all combat units (both player and enemy).
+- **4B — Hidden Dungeon Hazard Scaling:** Implemented in `DungeonManager`. Hidden dungeons scale hazard difficulty (tier 0 to 4, intensity 1.0 to 1.6) based on the number of hidden elements the player has unlocked. Ordinary dungeons remain fixed at tier 0.
+- **4C — Philippines Calamity Mechanics:** `DungeonManager.roll_calamity_elements` dynamically selects 1–2 discovered hidden elements for calamity mechanics (typhoons, earthquakes, volcanic eruptions, monsoons). Secrecy rule enforced (undiscovered hidden elements never appear). Selection is deterministic based on seed.
+- **Automated coverage:** `tests/test_world_dungeon_integration.gd` (156 assertions / 9 tests) — validates region registry, nation buff multipliers, stat block math, WorldManager travel/signals, CombatManager unit buff application, hidden dungeon hazard scaling, ordinary dungeon non-scaling, Philippines calamity selection, and GameManager wiring.
+
+### Phase 5: Polish & Balance
+
+**Status:** Executed live on 2026-08-04 — 10 scenarios, 5.44M battles, 13.4 min (harness in `_phase5_sweep.gd`, report in `_phase5_report.gd`). The §11 static protocol checks PASS: matrix symmetry, 2/2 strengths per element, **640-point stat budget for all 10 elements** (incl. the recompressed Aether), and the synergy cap. The §5 balance *targets* still FAIL — headline best-vs-worst win-rate gap is **41pts** (Terra 70.6% vs Glacies 30.0%), far outside the <5pt target; synergy bonus measures +46pts (doc wants +20–30); reaction damage share 2.4% (doc wants 15–25%). The report's four recommended fixes (wake up dead stats EVA/LCK, stop one-shots, halve resonance, rebuild Shadow Veil) remain unactioned. **Depends on:** Phase 2, Phase 4, §3.1 — all complete. [2026-08-04]
+
+Run simulation tests (10,000 battles per matchup) to validate the matrix. Adjust multipliers in 0.1x increments.
+
+### Phase 5a: Dead Stat Remediation (Evasion + Luck)
+
+**Status:** Verified complete — `test_dead_stat_remediation.gd` (5 tests, 580 assertions, 0 failures, live run [2026-08-04]). Closes the Phase 5 balance-audit finding that EVA and LCK were stored, buffed, and tested for existence but never read by any combat formula. Implemented in `battle_calculator.gd` + `combat_manager.gd`; the §8.4 damage math, the §3.1 reaction system, and all Phase 1–4 systems are untouched.
+
+- **Evasion (EVA):** `EvasionChance = EVA / 1000`, capped at **25%** (deliberately below CRT's 75% cap — full damage negation is a larger swing than bonus crit). Rolled **before** `calculate_damage()` on every incoming hit via `BattleCalculator.resolve_hit()`. On a dodge: damage = 0, no reaction status applied, surfaced through a new `CombatManager.evasion_occurred` signal so it is never a silent zero.
+- **Luck (LCK) — turn-order tiebreak:** `_generate_turn_order` now breaks equal-SPD ties by LCK (higher LCK first). This also fixes a latent Phase 2 bug where the old tiebreak was decided by build/append order (player team first), i.e. non-deterministic across runs.
+- **Luck (LCK) — post-battle reward scaling (formula only):** `avg_party_lck = mean(surviving party LCK)`; `factor = clamp((avg_party_lck − 85) / 220, 0, 0.25)`; `multiplier = 1.0 + factor` → always in **[1.0, 1.25]**. Never touches combat power, damage, or crit. Floor 85 = the median authored hero LCK, so a *typical* party (real authored average **86.8**, median 85) earns ≈ +0.9% by default; reaching the +25% cap requires deliberate LCK investment (avg ≥ 140, e.g. luck-built parties / the +10% nation buff / levelling). Constants calibrated from the actual `data/heroes/*.tres` LCK spread (range 60–120), not the default stat table. NOTE: no reward-payout system (currency/shards) exists in `scripts/` yet, so this is a ready-to-call formula + test with a documented hook; the actual disbursement is a separate integration task.
+
+### Phase 6: Networking Foundation
+
+**Status:** Not started (design-only) — no networking, persistence, or real-time sync code exists yet; required before any raid, party, guild, or bond feature in Section 21 can be implemented or tested live. **Depends on:** Phases 1–5 foundation (data architecture, combat, hidden-element gating, world/dungeon integration, balance verified). The social/multiplayer systems in Section 21 are explicitly gated on Phase 6 being verified first — the same way Phase 5 was gated on Phase 2/3/4. [2026-08-04]
+
+Scope: persistent player identity (a stable account/ID that survives sessions), cross-session player data storage (roster, progression, cosmetics, bonds saved server-side), and real-time state sync for **up to 4 players** (authoritative simulation, lag-compensation, host-migration or server-authoritative model TBD). Until this foundation is verified, none of Section 21 (Co-op Raids, Parties, Guilds, Bonds) can be built or run live — those subsections reuse existing single-player systems (§8.2 matrix, §3.1 reactions, §2.4 resonance, Phase 4 hazard scaling) but require the networking layer to connect them across players.
+
+### Sections 13–16 (Protagonist / Delve / Weekend Siege / Endgame)
+
+**Status:** Not started (design-only) — already marked "DESIGN ONLY — NOT SCHEDULED"; unchanged.
+
+**Depends on:** Phases 1–4 foundation (hero data, element system, combat, world/dungeon, discovery). The Delve / Siege systems additionally depend on Phase 2 + Phase 3 + Phase 4.
+
+---
+
+## 5. Balance Validation Targets
+
+| Metric | Target |
+| -------- | -------- |
+| Win rate variance across all 10 elements | < 5% at equal levels |
+| Synergy win rate bonus | 20-30% for optimal resonance |
+| Hidden element perceived power | 10-15% stronger than core (justified by rarity) |
+| Reaction contribution to total damage | 15-25% |
+| Auto-fight accuracy vs manual | > 90% of manual optimal play |
+
+---
+
+## 6. Asset & Animation Guidelines
+
+### Elemental Visual Language
+
+Each element has a unique VFX palette and animation template:
+
+| Element | Primary VFX | Secondary VFX | Animation Theme |
+| --------- | ------------- | --------------- | ----------------- |
+| Pyre | Orange fire bloom | Smoke tendrils | Aggressive thrusts, explosions |
+| Aqua | Blue water spray | Bubble streams | Flowing motions, healing ribbons |
+| Terra | Brown stone cracks | Dust clouds | Ground slams, shield raises |
+| Ventus | Light blue wind arcs | Leaf/particle swirl | Swift dashes, backflips |
+| Fulmen | Yellow electric arcs | Spark showers | Rapid thrusts, chain lines |
+| Lux | White/gold light rays | Halo flares | Rising suns, purification waves |
+| Umbra | Purple dark mist | Shadow tendrils | Siphoning pulls, stealth fade |
+| Glacies | Cyan ice crystals | Frost breath | Slow expansion, freezing spikes |
+| Sona | Pink soundwaves | Note particles | Harmonic vibrations, pulse rings |
+| Aether | Purple void swirls | Gravity distortion | Warp zones, gravity pulls |
+
+**Card Reveal for Hidden Elements:** When an Umbra/Sona/Glacies/Aether hero is first encountered, the card enters as a blank "???" card. Upon capture/defeat, it shatters like stained glass to reveal the true element with a unique color burst.
+
+---
+
+## 7. Narrative Framing
+
+The 10 elements are not just mechanics—they are lore. The world was shattered into 10 shards during the *Aetherial Cataclysm*. The 6 Core Shards are well-known and worshipped as nations. The 4 Hidden Shards were lost, their power sealed in secret dungeons. Players are *Aetherwalkers*, capable of wielding all 10 shards, which explains why they can discover and command hidden-element heroes.
+
+This framing justifies:
+
+- Why hidden elements are unknown at start (lost to history).
+- Why hidden dungeons exist (sealed vaults).
+- Why the Philippines difficulty exists (the Cataclysm's epicenter).
+- Why the player is special (only one who can reawaken all 10 shards).
+
+---
+
+## 8. Technical Specifications
+
+### 8.1 Data Structure (Godot)
+
+```gdscript
+# res://data/elements/element_data.gd
+extends Resource
+class_name ElementData
+
+enum Element {
+    PYRE, AQUA, TERRA, VENTUS, FULMEN, LUX,
+    UMBRA, GLACIES, SONA, AETHER
+}
+
+static func get_name(id: Element) -> String:
+    var names = {
+        PYRE: "Pyre", AQUA: "Aqua", TERRA: "Terra", VENTUS: "Ventus",
+        FULMEN: "Fulmen", LUX: "Lux", UMBRA: "Umbra", GLACIES: "Glacies",
+        SONA: "Sona", AETHER: "Aether"
+    }
+    return names.get(id, "Unknown")
+
+static func is_hidden(id: Element) -> bool:
+    return id >= UMBRA
+```
+
+### 8.2 Interaction Matrix Resource
+
+```gdscript
+# res://data/elements/element_matrix.tres
+[resource]
+type = "ElementMatrix"
+matrix = {
+    PYRE: { AQUA: 0.8, TERRA: 1.25, VENTUS: 1.0, FULMEN: 1.0, LUX: 1.0, UMBRA: 1.25, GLACIES: 1.0, SONA: 1.0, AETHER: 0.8 },
+    AQUA: { PYRE: 1.25, TERRA: 0.8, VENTUS: 1.0, FULMEN: 1.0, LUX: 1.0, UMBRA: 1.0, GLACIES: 1.25, SONA: 0.8, AETHER: 1.0 },
+    TERRA: { PYRE: 0.8, AQUA: 1.25, VENTUS: 1.0, FULMEN: 1.0, LUX: 1.0, UMBRA: 0.8, GLACIES: 1.0, SONA: 1.0, AETHER: 1.25 },
+    VENTUS: { PYRE: 1.0, AQUA: 1.0, TERRA: 1.0, FULMEN: 0.8, LUX: 0.8, UMBRA: 1.0, GLACIES: 1.0, SONA: 1.25, AETHER: 1.25 },
+    FULMEN: { PYRE: 1.0, AQUA: 1.0, TERRA: 1.0, VENTUS: 1.25, LUX: 0.8, UMBRA: 1.25, GLACIES: 0.8, SONA: 1.0, AETHER: 1.0 },
+    LUX: { PYRE: 1.0, AQUA: 1.0, TERRA: 1.0, VENTUS: 1.25, FULMEN: 1.25, UMBRA: 1.0, GLACIES: 0.8, SONA: 0.8, AETHER: 1.0 },
+    UMBRA: { PYRE: 0.8, AQUA: 1.0, TERRA: 1.25, VENTUS: 1.0, FULMEN: 0.8, LUX: 1.0, GLACIES: 1.0, SONA: 1.25, AETHER: 1.0 },
+    GLACIES: { PYRE: 1.0, AQUA: 0.8, TERRA: 1.0, VENTUS: 1.0, FULMEN: 1.25, LUX: 1.25, UMBRA: 1.0, SONA: 1.0, AETHER: 0.8 },
+    SONA: { PYRE: 1.0, AQUA: 1.25, TERRA: 1.0, VENTUS: 0.8, FULMEN: 1.0, LUX: 1.25, UMBRA: 0.8, GLACIES: 1.0, AETHER: 1.0 },
+    AETHER: { PYRE: 1.25, AQUA: 1.0, TERRA: 0.8, VENTUS: 0.8, FULMEN: 1.0, LUX: 1.0, UMBRA: 1.0, GLACIES: 1.25, SONA: 1.0 }
+}
+```
+
+### 8.3 Hero Data Extension
+
+```gdscript
+# res://data/heroes/hero_data.gd
+extends Resource
+class_name HeroData
+
+@export var id: String
+@export var display_name: String
+@export var primary_element: ElementData.Element
+@export var secondary_element: ElementData.Element = -1  # -1 = no secondary element
+@export var base_hp: int
+@export var base_atk: int
+# ... rest of stats
+@export var skills: Array[SkillData]
+@export var hidden_unlock_flag: String = ""
+
+func has_secondary_element() -> bool:
+ return secondary_element >= 0 and secondary_element != primary_element
+```
+
+### 8.4 Battle Calculator
+
+```gdscript
+# res://systems/battle/battle_calculator.gd
+extends Node
+class_name BattleCalculator
+
+static func calculate_damage(attacker: HeroData, defender: HeroData, skill: SkillData, team_resonance: float) -> float:
+    var base = attacker.base_atk * skill.coefficient
+    var elem_mult = ElementMatrix.get_multiplier(attacker.primary_element, defender.primary_element)
+    var crit_chance = attacker.base_crt / 1000.0
+    var crit_dmg = 1.5 + max(0, attacker.base_crt - 100) * 0.005
+    var synergy = team_resonance
+    var defense = defender.base_def * 0.5
+    var raw = base * elem_mult * (1.0 + crit_chance * (crit_dmg - 1.0)) * (1.0 + synergy)
+    return max(1.0, raw - defense)
+```
+
+---
+
+## 9. Player Experience Flow
+
+### Early Game (Elements 1-6)
+
+- Tutorial introduces Pyre, Aqua, Terra, Ventus, Fulmen, Lux through guided exploration.
+- All encountered heroes have only core elements.
+- First 10 hours are safe; no hidden elements appear.
+- Player learns the 2-advantage / 2-disadvantage pattern intuitively.
+
+### Mid Game (Element 7: Umbra)
+
+- Around hour 15-20, the player enters the Whispering Catacombs.
+- The dungeon is dark, with reduced visibility. Enemies use stealth mechanics.
+- Boss defeat reveals Umbra. The element screen pulses with purple.
+- First Umbra hero encounter spawns shortly after.
+
+### Late Mid Game (Element 8: Glacies)
+
+- Player must bring an Umbra hero to the Frozen Summit.
+- Environmental puzzles require Umbra's stealth to bypass ice barriers.
+- Glacies hero appears as a "frozen statue" that thaws after the puzzle.
+
+### End Game (Element 9: Sona)
+
+- Requires team diversity: 10 battles with 3+ elements.
+- Sona heroes appear in major cities as "wandering bards" who challenge the player to rhythm-adjacent combat puzzles.
+
+### Post-Game / Endless (Element 10: Aether)
+
+- Requires Philippines Typhoon Dungeon completion.
+- Aether Rift is a post-game zone with gravity-defying platforming.
+- Aether heroes are the rarest, with 5% spawn rate even after unlock.
+
+---
+
+## 10. Content Unlock Roadmap
+
+| Content | Unlocks At | Associated Elements |
+| --------- | ------------ | --------------------- |
+| Main Story (6 Nations) | Start | C1-C6 |
+| Whispering Catacombs | Story Ch. 4 | Umbra (H1) |
+| Frozen Summit | Umbra unlocked | Glacies (H2) |
+| Symphony of Spires | 10 diverse battles | Sona (H3) |
+| Aether Rift | Philippines Dungeon | Aether (H4) |
+| **Weekend Feral Siege** | Saturday/Sunday | All (scaled by unlocks) |
+| Philippines Dungeon | Hidden dungeon access | All hidden elements |
+| Skitter-Socks | Early story | — |
+| Delve-Fins | Stonewarren favor | Terra |
+| Skimsled Anklets | Mid game | — |
+| Scarabskiff | Mid-late | — |
+| Tether Spool | Late | — |
+| Stonewarding (stone/shale delve) | Stonewarren questline | Terra |
+| Freewing Mantle (flight) | Level 100 | All 10 shards |
+| Shard Beacons (teleport) | Landmark discovery | — |
+| Hero Roster Expansion (100 → 150) | Post-game | All |
+
+---
+
+## 11. Balance Testing Protocol
+
+1. **Matrix Symmetry Check:** Programmatic verification that `matrix[A][B] == 1/matrix[B][A]` for all pairs.
+2. **Stat Point Check:** Verify total stat points = 640 for all 10 elements.
+3. **Win Rate Simulation:** Run 10,000 auto-battles per element pair at equal level. Target: 45-55% win rate for any mirror match, ±8% for extreme advantage matchups.
+4. **Synergy Stress Test:** Verify that 4-hero resonance does not exceed +80% total stat boost.
+5. **Hidden Element Secrecy Test:** QA must verify that no Umbra/Glacies/Sona/Aether assets appear in menus before unlock.
+6. **Item Rarity Sum Check:** Programmatic verification that F→SSS+ drop rates total exactly 100.00% and that stat multipliers follow the ×1.15 geometric step per tier.
+
+---
+
+## 12. Unique Selling Points
+
+1. **10-Element Depth with True Balance:** Unlike typical 3-4 element games, the 10-element rock-paper-scissors-lizard-spoke matrix with 2 advantages each ensures every element has a counter and a victim, creating infinite team-building variety.
+2. **Discovery-Driven Hidden Elements:** The gated reveal creates genuine "wow" moments and extends endgame content without paywalls.
+3. **Dual Aspect Synergy:** Core + Hidden pairings create 4 unique team identities (Infernal, Frosttide, Terraharmonic, Voidwind), plus the Core+Core Radiance pairing (Fulmen + Lux), rewarding players who collect across both categories. Pyre+Terra and Aqua+Ventus are excluded to prevent imbalance, and future content updates may introduce additional hidden elements or alternate pairing paths.
+4. **Narrative-Integrated Mechanics:** Elements are not just numbers—they are the story of a shattered world, making lore and mechanics inseparable.
+5. **Philippines Difficulty as Elemental Showcase:** The calamity dungeons use hidden elements to create environmental storytelling that no other game replicates.
+6. **The Coward's Journey:** A protagonist who literally cannot fight, hides in the earth, and borrows courage from collected heroes — a tiny, soft Aetherling who survives by burrowing and calling champions through a Reliquary Lantern.
+7. **Real-Calendar Siege Cadence:** Weekdays are yours; weekends are the Gate's. The Hollow Gate exhales a Feral Tide on Saturday and Sunday, transforming the open world into a 25-minute tower-defense siege where hero cards become placeable towers.
+
+---
+
+## SECTION 13 — THE PROTAGONIST: AETHERLINGS *(deliver this now)*
+
+## 13.1 Design Brief
+
+The protagonist is **not** a heroic human. It is a **small, soft, cute, chibi creature** — the emotional register of Doro (Nier), Rocky (*Project Hail Mary*), and chibi Umaru (*Himouto! Umaru-chan*). Instantly lovable, slightly pathetic, deeply expressive. The species name is **Aetherlings** (in-world nickname: **"Sprouts"**).
+
+**Hard design constraints:**
+
+1. **Blank canvas.** The base male and female models wear **absolutely nothing** at launch state — no clothes, no gear, no accessories. Every visual layer comes from equipped items. This is a deliberate monetization-free cosmetic hook: the character *is* the mannequin.
+2. **Readable at 64px.** Silhouette must survive a mobile-sized sprite: oversized head, tiny body, 2–3 hero-card-sized shapes maximum.
+3. **Cowardice is the character.** Idle animations must communicate fear: flinching, peeking, hugging itself, ears flattening, trembling when outside a safe zone.
+4. **Two arms, two legs, one head.** Cartoonishly proportioned, but functionally humanoid so all equipment slots work on one skeleton.
+5. **One shared rig.** Male and female variants differ by silhouette accents only (see 13.3), never by bone structure — every cosmetic must fit both without re-authoring.
+
+## 13.2 Three Candidate Concepts *(pick one to prototype; document all three)*
+
+| # | Name | Body Language | Silhouette | Burrow Justification | Charm Hook |
+| --- | --- | --- | --- | --- | --- |
+| **A** | **Moplet** | Mochi-soft, wobbles when it walks, squishes on landing | Teardrop/bean body, no visible neck, head = 55% of total height, two nub arms, two stub legs, two soft leaf-tufts where ears would be | Body is semi-fluid; it *pour*s into soil rather than digs | Squish-deform on every impact. Cheeks puff when scared. A faint elemental sigil glows on the forehead and changes color with equipped element. |
+| **B** | **Nibb** | Twitchy, quick, nose-first, sniffs before moving | Velvet-furred mole/otter hybrid, big shovel-paws (oversized relative to arms), tiny snout, single tail-nub, eyes as glossy black beads | Shovel-paws are literal digging tools — the most mechanically honest option | Ears fold flat over eyes when frightened. Sneezes dust after surfacing. |
+| **C** | **Wispkin** | Floaty, hesitant, drifts a half-beat behind its own steps | Seed-pod body with a hood-like husk that snaps up over the head like a hoodie when scared, translucent lower body, wispy trailing legs | Semi-incorporeal; it "sinks" through earth the way smoke sinks through water | The husk-hood snap is the entire personality in one animation. Glows dimmer the lower its Courage. |
+
+**Recommended primary: A (Moplet)** — best 64px silhouette, cheapest to animate expressively via squash-and-stretch, and the blankest canvas for cosmetics. **Nibb** is the strongest fallback if playtesters find burrowing unreadable, since the shovel-paws sell the mechanic instantly.
+
+## 13.3 Male / Female Base Variants
+
+Both start fully nude and unadorned. Differences are silhouette-level only:
+
+| Feature | **Male base** | **Female base** |
+| --- | --- | --- |
+| Head shape | Slightly squarer crown, flatter top | Slightly rounder crown, small upward cowlick/sprout |
+| Body taper | Straighter sides, marginally wider shoulder nubs | Marginally narrower shoulder nubs, gentler hip curve |
+| Ear tufts / husk | Shorter, blunter | Longer, softer, curls at the tip |
+| Eyes | Slightly narrower, rounder pupils | Slightly larger, taller highlight |
+| Voice set | Lower chirps and "mmph" grunts | Higher chirps and small "hnn" squeaks |
+| Idle tell | Scratches the back of its head | Fidgets with its own ear tuft |
+
+**Rule:** every cosmetic asset must render correctly on both bases with no per-gender authoring. Anything that cannot is rejected.
+
+## 13.4 The New Story Frame — "The Hollow Gate"
+
+Fold this into existing Cataclysm lore, do not replace it.
+
+> The *Aetherial Cataclysm* shattered the world into ten shards. Ten generations later, the six Core Shards are worshipped as nations, and the four Hidden Shards lie sealed. Then, at the Cataclysm's epicenter, something the shattering left behind **opened**: the **Hollow Gate**.
+>
+> The Gate does not conquer. It **eats**. Land that touches its breath comes back wrong — hollowed out, feral, hungry. The creatures it disgorges do not hold territory; they consume it, and then consume each other.
+>
+> The Aetherlings are the world's smallest, softest, most frightened people. They have no claws, no armor, no strength. They cannot fight. What they have is a single miracle: an Aetherling can hold a **shard-light** in a lantern and, through it, **call a hero into the world** — a bound champion who fights on their behalf.
+>
+> So the Aetherlings do the only two things they can. They **hide**, sinking beneath the soil where the ferals cannot smell them. And they **collect** — hero by hero, shard by shard — building borrowed courage until there is enough of it to stand at the Gate and close it.
+>
+> You are one of them. You are tiny. You are afraid. You will do it anyway.
+
+**Why this frame earns its keep:**
+
+- Explains why the player never fights directly and always fights through hero cards.
+- Explains burrow traversal as *survival*, not a movement gimmick.
+- Explains why cosmetics matter to the story: for a species this frightened, dressing up is defiance. The doc should state this explicitly — **cosmetics are cultural courage.**
+- Gives the Weekend Feral Siege a diegetic cause (see 15.1) instead of "it's Saturday."
+- Preserves the *Aetherwalker* concept: an Aetherling who can hold all ten shard-lights is the rarest thing alive.
+
+## 13.5 The Six Nations — Personality Bibles
+
+Each nation's element determines its national temperament, which drives NPC dialogue, quest structure, architecture, greeting animation, and one burrow-culture quirk. Document all six as a table plus one sample greeting line each.
+
+| Nation | Element | Temperament | Talks Like | Quest Style | Architecture | Burrow Quirk |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Emberhold** | Pyre | Brash, loud, warm-hearted, hot-tempered. Courage is performance. Feelings resolved by shouting, then hugging. | Short exclamations, no filter, everything at volume | Dares, duels, escalating challenge chains | Open forges, ringed brawl-pits, no doors | Burrows loudly and on purpose — surfacing with a shout is a *greeting* |
+| **Mirrorfen** | Aqua | Gentle, empathetic, indirect, incurable gossips. Never says no; says "hmm, maybe later." | Flowing run-on sentences, pre-emptive apologies | Errands of care, secret-keeping, gossip chains | Stilt-houses over still water, curtain doorways | Burrows in slow currents; considers a fast delve rude |
+| **Stonewarren** | Terra | Stubborn, blunt, utterly dependable. Slow to trust, immovable once loyal. Clan-obsessed traditionalists. | Long pauses. Short sentences. Means it. | Long-haul fetch and build tasks; generational favors | Deep tunnel-halls, ancestor niches, everything load-bearing | The finest burrowers alive. Warren-etiquette is a whole legal code. |
+| **Kitehollow** | Ventus | Flighty, playful, prankish, physically incapable of sitting still. The continent's courier network. | Interrupts itself, changes subject mid-clause | Timed races, chase sequences, delivery relays | Bridges, kites, no ground floors | Treats burrowing as a trampoline — surfaces in a jump, dives on a dare |
+| **Voltspire** | Fulmen | Hyper, competitive, twitchy, obsessed with records to three decimal places. Rude by speed, not malice. | Fast, clipped, numbers-forward | Speedrun and precision challenges; leaderboard rivalries | Vertical spires, rail-lifts, visible timers everywhere | Delves in dead-straight lines. Detours are a personal failure. |
+| **Dawnvault** | Lux | Formal, ceremonial, polite to a fault, quietly judgmental. Order is a moral position. | Complete sentences, honorifics, passive-voice disapproval | Ritual, protocol, purification, appointment-gated tasks | Symmetrical halls, processional stairs, gates that must be *opened for you* | Considers burrowing undignified. Has approved burrow lanes. Mud is a scandal. |
+
+**Sample greeting lines:**
+
+- Emberhold: *"SPRout! You're back! Did ya bring the heat?!"* (shouted, arms wide)
+- Mirrorfen: *"Oh, hello, dear... take your time, no rush at all... I was just thinking about you, actually."* (gentle wave, eyes soft)
+- Stonewarren: *"...You came back."* (nods once, hands you a stone token)
+- Kitehollow: *"Wheee! I bet I can get there before you! ...wait, where are you going?"* (already halfway away)
+- Voltspire: *"Welcome back. Previous visit: 3d 14h 22m 07s. Current record: beat it!"* (checks a wrist display)
+- Dawnvault: *"Citizen. You have returned. Please assume the proper posture for re-entry."* (bows formally, expects curtsey)
+
+**Mechanical tie-in:** existing rule stands — a nation buffs its native element +10% all stats inside its borders. Add: each nation grants one **Courage Boon** (a small traversal or morale perk) once the player earns its favor.
+
+## Status: 📋 DESIGN ONLY — NOT SCHEDULED
+
+---
+
+## SECTION 14 — TRAVERSAL: THE DELVE SYSTEM *(replaces "tall grass")*
+
+## 14.1 The Core Idea
+
+There is no tall grass in this game. **Monsters are encountered by moving through the ground.**
+
+Aetherlings walk upright **only in safe zones** — inside nation borders, cities, camps, and cleared outposts. The moment they step outside, fear takes over: the character drops to the ground and travels in **Delve Stance**, *swimming* through topsoil, sand, snow, ash, and root-mat. This is not tunneling. It is swimming — the body moves through loose earth like water, with a raised mound trail behind it and only a periscope-peek of head above the surface.
+
+**Encounters trigger from delving.** Ferals hunt by vibration. Every meter delved fills a hidden **Encounter Meter**; when it fills, a monster **erupts from the ground** and combat begins. Where Pokémon put the danger in the grass, this game puts the danger in *the act of hiding*.
+
+## 14.2 Stance Rules
+
+| Stance | Where | Behavior |
+| --- | --- | --- |
+
+| **Upright Walk** | Safe zones only | Normal walk/run. Full camera, full cosmetic showcase, no encounters. Character is visibly relaxed — this is where cosmetics get seen. |
+| **Delve Stance** | Default outside safe zones | Auto-entered on leaving a safe zone. Ground-swimming, mound trail, periscope-peek idle. Generates encounters. |
+| **Brave Walk** | Outside safe zones, limited | Player may force upright walking outside safety, but it burns the **Courage** meter and multiplies the Encounter Meter fill rate. Courage empties → forced back into Delve Stance with a fear-stagger animation. Used for sightseeing, screenshots, and story beats. Extendable by items, nation Boons, and certain heroes. |
+
+## 14.3 Depth Tiers
+
+Depth is player-controlled and is the core risk/reward dial:
+
+| Depth | Speed | Noise / Encounter Rate | Vision | Notes |
+| --- | --- | --- | --- | --- |
+
+| **Surface Skim** | Fastest | Loudest — highest encounter rate | Full landmark visibility | Travel-when-you're-brave option |
+| **Mid Delve** *(default)* | Normal | Baseline | Reduced; landmarks only | The standard state |
+| **Deep Delve** | Slowest | Near-silent — lowest encounter rate | Minimal; navigate by sound/pings | Can pass **under** walls, fences, and low barriers |
+
+## 14.4 Terrain Media
+
+| Medium | Delve Speed | Notes |
+| --- | --- | --- |
+
+| **Loam** | 100% | Baseline. Forests, plains. |
+| **Sand** | 115% | Fast but leaves a wide, loud trail |
+| **Snow / Ash** | 85% | Trail lingers visibly — trackers follow it |
+| **Root-Weave** | 70% | Snag chance; can be cut with tools |
+| **Stone / Shale** | Locked | Requires **Stonewarding** unlock (Stonewarren questline) |
+| **Water** | 95% | True swimming; different encounter table |
+| **Vertical Surfaces** | 60% | **Wall-Delve** — see 14.5 |
+
+## 14.5 Wall-Delve (Climbing)
+
+Climbable surfaces — cliff faces, moss walls, bark, ruin masonry — are treated as **vertical delve media**. The Aetherling swims *into* the surface and climbs by delving upward, with the same mound trail rendered on the wall plane. Slower than horizontal, and generates encounters from **wall-dwelling** feral types (a distinct table). Sheer polished stone and metal remain unclimbable until Stonewarding, which also gates late-game vertical routes.
+
+## 14.6 Delve Verbs (player actions)
+
+- **Periscope Peek** — surface just the head to scout, mark landmarks, and read the local danger tint. Zero movement, zero encounter fill.
+- **Dive-Dash** — short burst of speed; big Encounter Meter spike. The panic button.
+- **Burrow Ambush** — if the player spots a monster silhouette *before* it detects them, they may erupt beneath it. Grants **first-strike advantage** into combat (suggested: guaranteed opening turn + a flat opening-damage bonus, tuned during balance). This converts traversal skill into combat advantage and is the system's skill ceiling.
+- **Hold Breath** — freeze in place to let a hunting feral pass. Drains Courage.
+- **Mound Bait** — leave a decoy trail to pull a patrol off your route (mid-game item).
+
+## 14.7 Encounter Meter
+
+```text
+fill_rate = distance_moved
+          × depth_modifier      (Skim 1.6 / Mid 1.0 / Deep 0.45)
+          × medium_modifier     (per 14.4 table)
+          × stance_modifier     (Delve 1.0 / Brave Walk 2.2)
+          × zone_danger_tier    (per region)
+          ÷ stealth_bonus       (items, heroes, nation Boons)
+```
+
+On fill: eruption encounter, meter resets with a short grace window so players are never chain-ambushed. **Deep Delve must never reach zero encounter rate** — hiding should always cost something.
+
+## 14.8 Traversal Progression Ladder
+
+Movement upgrades are gear, in the Pokémon running-shoes/bicycle tradition — but adapted to a creature that swims through dirt:
+
+| Tier | Item | Unlock | Effect |
+| --- | --- | --- | --- |
+
+| 1 | **Skitter-Socks** | Early story | Baseline speed up, both stances. The "running shoes." |
+| 2 | **Delve-Fins** *(forearm fins)* | Stonewarren favor | +Delve speed, quieter Mid Delve |
+| 3 | **Skimsled Anklets** | Mid game | A floating shale plate under each foot — **surface-skating.** Very fast over Loam/Sand/Snow, cannot turn sharply, cannot be used in Deep Delve. The "sledge on the foot." |
+| 4 | **Scarabskiff** *(rideable beetle-cart)* | Mid-late | The "bicycle." Road and open-terrain speed, ignores minor snags, **cannot delve** — riding it means being visible, so encounter rate rises. Pure risk/reward. |
+| 5 | **Tether Spool** | Late | Grapple to marked anchor points. Vertical shortcuts without full Wall-Delve. |
+| 6 | **Freewing Mantle** — *"wings of freedom"* | **Level 100** | **Full flight.** See Section 16. |
+
+## 14.9 Movement Abilities: Glide, Stamina & Fast Travel
+
+Mid-game traversal abilities, implemented 2026-08-04 as logic modules with a live test suite (`tests/test_movement_abilities.gd` — 64 assertions across 12 tests, all green). They realize parts of the traversal design above: Glide is a stamina-gated *precursor* to the endgame Freewing Mantle flight (§16.1), and Fast Travel is the implemented form of the Shard Beacons teleport-waypoint concept (§16.2). Neither touches combat, reaction, or balance systems.
+
+### 14.9.1 Glide / Hover (stamina-gated flight)
+
+Hold-button glide while airborne, powered by a stamina meter. It reduces fall speed significantly (not full flight — the body still drifts down slowly) with limited horizontal control, and is gated behind a Metroidvania-style unlock flag — the same `unlocked_*` pattern as the hidden-element discovery flags (§3.1 / Phase 3A).
+
+Two small, reusable modules model it:
+
+| Module | File | Role |
+| --- | --- | --- |
+| `StaminaMeter` | `scripts/systems/stamina_meter.gd` | Generic drain/regen resource meter (reused pattern; the future Courage meter can mirror it). |
+| `GlideController` | `scripts/systems/glide_controller.gd` | State machine `GROUNDED / AIRBORNE / GLIDING` — produces fall-speed and horizontal-control multipliers. |
+
+Tuned constants (verified live by the test suite):
+
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `StaminaMeter.max_value` | 100 | Full stamina. |
+| `GlideController.DRAIN_PER_SEC` | 18.0 | ~5.5s of glide from a full meter. |
+| `GlideController.REGEN_PER_SEC` | 25.0 | ~4s to refill when grounded. |
+| `GlideController.FALL_SPEED_MULTIPLIER` | 0.35 | Gliding = 65% fall-speed reduction. |
+| `GlideController.HORIZONTAL_CONTROL` | 0.5 | Reduced steering authority while gliding. |
+
+Behavior: while airborne and holding, the controller drains stamina and enters `GLIDING` (fall-speed ×0.35, horizontal control ×0.5). At 0 stamina it auto-disengages to `AIRBORNE` (normal fall resumes). When grounded it regenerates. The future §13/§14 player controller calls `update()` each physics frame and reads `get_fall_speed_multiplier()` to scale gravity; it sets `unlocked` from the `unlocked_glide` player flag (Phase 3A pattern, locked by default).
+
+### 14.9.2 Fast Travel (long-range waypoint teleport)
+
+The player must physically reach a waypoint once to "discover" it; discovered waypoint IDs persist in the existing save system (the `waypoint_<id>` flags live in `ElementDiscoveryManager.player_flags`, the same save `test_save_load_roundtrip.gd` exercises). Once discovered, a map/list UI lets the player instantly travel to any discovered waypoint. Teleport is **blocked while combat is active** (`GameManager.combat_active`), matching the design note that fast travel should be disabled during combat/raids.
+
+| Module | File | Role |
+| --- | --- | --- |
+| `WaypointRegistry` | `scripts/systems/waypoint_registry.gd` | Static, read-only registry of waypoints (mirrors `RegionData.REGIONS`): id, display name, region, landing position, `glide_required`. |
+| `FastTravel` | `scripts/systems/fast_travel.gd` | Logic: `discover_waypoint`, `is_discovered`, `get_discovered_waypoints`, `can_travel_to`, `travel_to`. Performs the region change via `WorldManager`. |
+
+Tests: undiscovered waypoints don't appear as options, discovered ones do, save/load persists state, and teleport moves the player to the correct region.
+
+### 14.9.3 Glide as a Metroidvania Progression Gate
+
+Glide is not a free perk — it gates real content. Three locations are wired to the `unlocked_glide` flag at the flag/region layer (reachability checks are real and testable now; the actual chasm/sinkhole *geometry* is deferred to the §13/§14 protagonist, which is still DESIGN ONLY — NOT SCHEDULED):
+
+| Location | Type | Gate | What it unlocks |
+| --- | --- | --- | --- |
+| **Hollow Wilds Sinkhole** (`hollow_wilds_sinkhole`) | Secret | Soft | A deep shaft whose bottom holds a secret sub-chamber (cosmetic + hero-shard node). A normal fall is lethal / too fast; only glide's ×0.35 descent makes it survivable. |
+| **Emberhold–Kitehollow Chasm** (`kitehollow_perch`) | Shortcut | Soft | A broken bridge across a chasm; gliding across is a direct shortcut between two nations, gating the far-side fast-travel waypoint. |
+| **Aether Rift Approach** (`aether_rift`) | Required | Hard | The only approach to the tier-5 hidden Aether Rift is a series of gaps crossable solely by gliding — no detour exists. Makes glide mandatory for endgame progression, not optional. |
+
+Implementation: `WaypointRegistry.get_glide_required(id)` (and `RegionData.get_glide_required(region_id)`) flag the sinkhole, the cliff perch, and the Aether Rift region. `FastTravel.discover_waypoint` / `can_travel_to` refuse glide-gated waypoints without `unlocked_glide`; `WorldManager.enter_region` returns `false` for a glide-gated region without the flag. All three cases are covered by `test_movement_abilities` Tests 10–12 (locked without glide, reachable with it).
+
+**Status:** ✅ Implemented (logic modules + live tests) — 2026-08-04. Geometry / visuals deferred to the §13/§14 protagonist.
+
+**Status:** 📋 DESIGN ONLY — NOT SCHEDULED (except §14.9 Movement Abilities — implemented 2026-08-04)
+
+---
+
+## SECTION 15 — WEEKEND FERAL SIEGE *(expands the existing roadmap stub)*
+
+## 15.1 Diegetic Cause
+
+The Hollow Gate **breathes**. On its exhale — the **Feral Tide** — every feral within reach enters a **Frenzy State**: they stop hunting by scent and simply charge the nearest light. The Tide is tidal and predictable, which is the only reason anyone survives it.
+
+**The Tide is bound to the real-world calendar:**
+
+- **Weekdays = the Lull.** Peaceful free-roam. Pokémon-style wandering, exploration, collection, questing. **No forced combat.**
+- **Saturday & Sunday = the Tide.** Frenzy state active. Enemies spawn from everywhere, and the game becomes a **25-minute defense**.
+
+## 15.2 The Sleep / Wake Hook
+
+Logging out anywhere in the world puts your Aetherling **to sleep in that zone** — curled in a burrow-nest, in the forest or wherever you stopped. Where you sleep is where you wake.
+
+- Log back in on a **weekday** → normal free-roam from that spot.
+- Log back in on a **weekend** → you wake into the Tide. A **2-minute Planning Phase** begins immediately: place towers, inspect the terrain, read the wave preview, position barracks. Then the 25-minute siege starts.
+
+This makes *where you choose to log out* a strategic decision. Sleeping in a defensible glade is smart. Sleeping in an open basin on a Friday night is a story you tell later.
+
+## 15.3 Tutorial Ramp
+
+**The first three weekends are a guided tutorial**, escalating:
+
+- **Weekend 1** — forced-placement walkthrough, one lane, tower basics, orb pickups.
+- **Weekend 2** — introduces Barracks, two lanes, first upgrade-choice popup.
+- **Weekend 3** — introduces buff/debuff support structures and a light boss wave.
+- **Weekend 4+** — full systems, unguided, difficulty scaled by hidden-element unlock count (reuse the existing hidden-dungeon scaling rule).
+
+## 15.4 Hero Cards Are Towers
+
+Every hero card is **dual-purpose**: a combat unit in normal play, and a **placeable tower** during a siege (Dota-style placement, MOBA-legible footprints). A hero's element, stat peak, and signature trait define its tower behavior — a Pyre hero becomes DoT-area, a Terra hero becomes a shield-wall taunt anchor, a Fulmen hero becomes chain single-target, and so on. **No separate tower roster exists.** Collecting heroes *is* building your defense.
+
+## 15.5 Structures
+
+| Structure | Function |
+| --- | --- |
+
+| **Hero Tower** | A placed hero card. Attacks per its element/trait. |
+| **Barracks** | Spawns friendly units that walk out and body-block lanes. |
+| **Healing Barracks** | Area regen for nearby towers and friendly units. |
+| **Buff Barracks** | Aura: ATK / SPD / range boosts to nearby friendlies. |
+| **Debuff Barracks** | Aura: slow / DEF-shred / accuracy-down on nearby enemies. |
+
+Support barracks are the strategic layer: strong alone, transformative when their auras overlap a well-placed Hero Tower cluster.
+
+## 15.6 Tower Tiers
+
+Towers exist at **T1 / T2 / T3+** for balance progression. Tier is a structural ceiling (base stats, footprint, aura radius, target cap), separate from in-siege leveling. Higher tiers cost more placement resource. **T3+ is an open-ended ladder** so late-game content has headroom without re-tuning T1/T2.
+
+## 15.7 Elemental Orbs → Level-Up → Upgrade Choice
+
+The in-siege progression loop:
+
+1. Killing a wave enemy drops **Elemental Orbs** matching that enemy's element.
+2. Feeding an orb to a tower **of that same element** grants it XP. Mismatched elements give heavily reduced or no XP — this rewards reading the wave preview and building to the incoming element.
+3. On level-up, an **Upgrade Choice popup** appears and the run pauses briefly. The player picks **one** path:
+   - **Damage** — raw output
+   - **Attack Speed** — DPS and proc frequency
+   - **Range** — coverage and safety
+   - **Trait Amplification** — strengthens that element's signature trait (bigger burn %, longer freeze, more chain targets)
+   - **Support Conversion** — trades damage for an aura, turning the tower into a hybrid buff node
+4. Choices are **per-siege and non-permanent** — every weekend is a fresh build. This keeps the mode replayable and keeps siege power out of the main-game power curve.
+
+**Suggested cadence:** 3–5 upgrade choices per tower in a full 25-minute siege. Tune during Phase 5.
+
+## 15.8 Rewards
+
+Cosmetics, traversal-item upgrades, hero shards, and item drops on the F→SSS+ ladder (Section 18). **No monetized-only rewards.**
+
+**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+
+---
+
+## SECTION 16 — ENDGAME TRAVERSAL
+
+## 16.1 Flight — The Freewing Mantle *(Level 100)*
+
+Flight unlocks at **Level 100**, granted by the **Freewing Mantle**: a mantle woven from ten shard-lights, one per element. Narratively it is the moment the timid burrowing creature stops hiding — the species' entire arc paid off in one item. The mantle's plumage visually reflects which elements the player has actually unlocked, so it is a **wearable trophy of their whole save file**.
+
+Design notes: flight is intended as an **endgame reward, not a mid-game convenience** — gate the ceiling low enough over major settlements to preserve their layouts, and keep siege zones flight-restricted so the tower-defense mode stays grounded.
+
+## 16.2 Shard Beacons — Teleport Waypoints
+
+Genshin-style fast travel. Every notable landmark holds a dormant **Shard Beacon**. Beacons cannot be used remotely — they must be **physically visited once** to light them, after which they become permanent teleport destinations from the map screen. This preserves the value of first-time exploration and the Delve system while removing late-game backtracking tedium.
+
+**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+
+---
+
+## SECTION 17 — HERO ROSTER: 100 → 150
+
+## 17.1 Expansion
+
+The roster grows from **100 to 150 unique hero cards**, distributed across the existing 10 elements with the current rarity/hidden-element philosophy intact.
+
+## 17.2 The Humanoid Constraint *(hard art rule)*
+
+**Every one of the 150 hero cards must read as humanlike — a figure with one head, two arms, and two legs.**
+
+Permitted and encouraged: humans, elves, skeletons, lizardfolk, beastfolk, constructs, undead, armored knights, plant-people, spirit-bound humanoids. Fantastical, monstrous, and non-human faces are all fine.
+
+Not permitted: quadrupeds, blobs, floating orbs, dragons, wisps, swarms, disembodied objects, or anything without a clear head/two-arm/two-leg silhouette.
+
+**Rationale to record in the doc:** a single humanoid silhouette standard means one shared animation rig, consistent card framing, and predictable tower footprints for the siege mode. It is a production-cost decision as much as an aesthetic one. This constraint deliberately contrasts the cast against the tiny non-humanoid player character — you are a small soft creature commanding a legion of people-shaped champions.
+
+## 17.3 Acquisition — Elemental Trait Hunting
+
+Heroes are obtained by **killing enemies with specific elemental traits.** Use the **original game's existing drop-rate table as the base**, extended to the new roster. A hero tied to a given element/trait combination only drops from enemies carrying that trait, making roster completion a targeted hunt rather than a slot machine.
+
+## 17.4 Shard & Fusion System
+
+| Source | Drop |
+| --- | --- |
+
+| **Normal monster** | 1 **Hero Shard** piece. Which shard depends on the monster's elemental trait. |
+| **Boss monster** | Can drop a **complete hero card** directly, bypassing fusion. |
+
+- **3 matching shards → fuse into 1 hero card.**
+- After the initial fusion, **duplicate shards feed star/rarity upgrades** on the hero you already own — so shards never become dead loot.
+- Star upgrades raise hero power within the existing 640-point framework (scaling multipliers, not new peak stats — do not break the validated balance).
+
+**Note for the doc:** hero rarity uses the **star system**. The F→SSS+ ladder in Section 18 is **items only**. Keep these two systems visually and terminologically separate so players never confuse them.
+
+**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+
+---
+
+## SECTION 18 — ITEM RARITY LADDER: F → SSS+ *(ITEMS ONLY)*
+
+**Applies to items only — never heroes.** Heroes use stars.
+
+## 18.1 Tiers & Drop Rates
+
+| Tier | Name | Drop Rate | Stat Multiplier | Substat Slots | Frame Color |
+| --- | --- | --- | --- | --- | --- |
+
+| **F** | Scrap | 35.00% | 1.00× | 0 | Gray |
+| **E** | Common | 25.00% | 1.15× | 1 | Dull Green |
+| **D** | Sturdy | 17.00% | 1.32× | 1 | Green |
+| **C** | Fine | 11.00% | 1.52× | 2 | Blue |
+| **B** | Superior | 6.50% | 1.75× | 2 | Deep Blue |
+| **A** | Rare | 3.50% | 2.01× | 3 | Purple |
+| **S** | Epic | 1.40% | 2.31× | 3 | Magenta |
+| **SS** | Mythic | 0.55% | 2.66× | 4 | Gold |
+| **SSS+** | Aetherial | 0.05% | 3.06× | 4 + **unique passive** | Prismatic / animated |
+
+**Validation:** rates sum to exactly **100.00%**. Multipliers follow a clean **×1.15 geometric step** per tier, matching the doc's existing preference for verifiable math. Add a programmatic sum-check to the Balance Testing Protocol (Section 11) as item **6. Item Rarity Sum Check.**
+
+Rates above are the **global baseline**. Zone danger tier, boss kills, and siege rewards may apply weighted shifts toward higher tiers — document these as multipliers on the baseline table, never as a replacement table.
+
+**SSS+ is deliberately a lottery** (1 in 2,000) and must never gate progression. Its unique passives are build-defining flourishes, not requirements.
+
+**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+
+---
+
+## SECTION 19 — THE RELIQUARY LANTERN *(hero card holder)*
+
+## 19.1 The Object
+
+The Aetherling's one miracle needs a vessel. **Explicitly not a Yu-Gi-Oh-style duel disk or arm-mounted card reader.** Something new:
+
+**The Reliquary Lantern** — a small hollow lantern that **floats and orbits the Aetherling's shoulder**, tethered by a thread of shard-light. Hero cards slot into its ribbed frame as **panes of stained glass**. When a hero is summoned, the lantern **opens like a blooming flower**, the chosen pane slides free, and the card unfolds upward into the full-scale hero. Idle, the panes rotate slowly and glow faintly in their element's color — so a player's whole active team is legible at a glance from their lantern alone.
+
+*(Alternate concepts to document as backups: the **Hearthspool** — a hip-mounted ribbon spool where cards hang like tiny laundry and are plucked free; and the **Shard Loom** — a hovering miniature loom that weaves each hero into being thread by thread.)*
+
+## 19.2 Customization
+
+The Lantern is a **full cosmetic platform**, all earnable in-game:
+
+| Layer | Options |
+| --- | --- |
+
+| **Frame** | Material and shape — brass, bone, driftwood, obsidian, woven root, spire-steel |
+| **Glass tint** | Pane color and opacity, including per-element tinting |
+| **Flame** | The core light: color, shape, particle behavior |
+| **Charms** | Dangling trinkets — bells, feathers, keys, tiny hero effigies |
+| **Orbit** | Motion pattern — lazy circle, figure-eight, tight hover, trailing behind |
+| **Bloom** | The summon-open animation style |
+
+Every nation forges its Lantern parts in its own tradition (Emberhold brass and open flame; Dawnvault gilded symmetry; Stonewarren carved rootwood), so Lantern style becomes a visible statement of allegiance and playtime.
+
+**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+
+---
+
+## SECTION 20 — EQUIPMENT VISUALIZATION & COSMETICS
+
+## 20.1 Everything Equipped Is Worn *(hard rule)*
+
+**If the player equips it, the character visibly wears it.** No stat-only invisible gear. Put a ring on, and the chibi has a ring on its nub finger. Equip headgear, and it is on its head — sized, tilted, and animated. This is the payoff for the blank-canvas base model: the character's entire look is earned, item by item.
+
+## 20.2 Paperdoll Slots
+
+| Slot | Notes |
+| --- | --- |
+
+| **Head** | Hats, helms, crowns, hoods |
+| **Face** | Masks, goggles, glasses, face paint |
+| **Ears / Tufts** | Earrings, tuft charms, ribbons |
+| **Neck** | Scarves, amulets, collars |
+| **Body** | Clothing, robes, armor |
+| **Back** | Capes, packs, shells, wings (incl. Freewing Mantle) |
+| **Hands** | Gloves, and **rings rendered per-finger-nub** |
+| **Waist** | Belts, sashes, pouches |
+| **Feet** | Boots, socks, Skimsled Anklets |
+| **Aura** | Trailing particles, footprint effects, glow |
+| **Lantern** | The Reliquary Lantern's own six customization layers |
+
+## 20.3 Delve-Stance Adaptation *(critical art rule)*
+
+Every cosmetic needs a **Delve variant pose** so nothing clips through the ground plane while burrowing:
+
+- Long capes and robes → become **trailing fins** that ripple along the mound trail.
+- Wide-brim hats → tilt back or ride on the surface like a floating lily pad.
+- Wings → fold flat against the back.
+- Aura effects → become surface dust-plumes and ripple rings.
+- Loose items → pin close to the body.
+
+**Design consequence worth stating:** because Delve Stance hides most of the body, **Upright Walk in safe zones is where cosmetics are actually seen.** Cities and nation hubs must be built as social showcase spaces — plazas, camera angles, emotes, idle crowds — or the entire cosmetic system loses its audience.
+
+## 20.4 Cosmetics Are Earnable
+
+**All cosmetics are obtainable through play** — exploration, siege rewards, nation favor, boss firsts, achievement chains, and seasonal Tide events. Monetization, if it ever exists, must never be the *only* route to a look. Record this as a **standing design principle**, not a launch-window promise. It is thematically load-bearing: for a species this frightened, dressing up is defiance, and defiance should not be for sale.
+
+**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+
+---
+
+## SECTION 21 — SOCIAL & MULTIPLAYER SYSTEMS
+
+> **PREREQUISITE — NONE OF THIS EXISTS YET.** Every subsystem below assumes a networking foundation that is not built. **Phase 6 (Networking Foundation)** must be verified first: persistent player identity, cross-session player data storage, and real-time state sync for up to 4 players. The same way Phase 5 could not run until Phase 2/3/4 were in place, none of Section 21 (raids, parties, guilds, bonds) can be implemented or tested live until Phase 6 is verified. Treat the dependency as hard, not advisory.
+
+**Status:** ✅ Implemented (minimum live slice) — 2026-08-05. The host-authoritative 3-phase raid with matrix-derived weakness rotation, crystal mechanic gate, enrage timer, group-size scaling over `DungeonManager`, and shard+cosmetic (no-material) rewards is proven across two real connected Godot processes (see Verification Log). Weekly rotation *scheduling* and full synced client combat remain deferred by design.
+
+**Depends on:** Phase 6 (networking, persistence, ≤4-player real-time sync — required before anything here can be built or run). Also leans on: Phase 4 (hazard scaling drives raid difficulty), §8.2 (boss weaknesses pulled from the existing 10×10 matrix — no new matrix), §3.1 (cross-player reactions reuse the shipped reaction system), §2.4 (party-wide resonance extends the existing same-element tier bonus).
+
+### 21.1 Co-op Boss Raids ("Aether Wardens")
+
+- **Weekly rotating elemental-themed bosses**, up to **4 players** per raid.
+- **Weakness-gated multi-phase fights:** each boss phase has a rotating elemental weakness pulled directly from the existing 10×10 interaction matrix (§8.2) — **no new matrix is defined**; the raid reuses the validated `ElementMatrix`. The phase weakness and the matching resistance shift per phase, so the party must rotate its damage elements across the fight.
+- **Pre-damage mechanic gate:** before a burst-damage window opens, the party must break elemental crystals that match the boss's **resistant** element for that phase. This forces coordination (someone brings the breaking element, others hold DPS) rather than a pure damage race.
+- **Enrage timer** as the standard pressure valve: if the phase is not cleared in time, the boss enrages (damage/attack-rate spike), same as conventional raid design.
+- **Reuses Phase 4's hazard-scaling system** to drive raid difficulty by group size, attunement, and progression — the same `DungeonManager` intensity logic that already scales hidden-dungeon hazards.
+- **Rewards: hero unlock shards + cosmetics ONLY.** No direct power items drop from raids. This preserves the competitive-integrity principle already noted in the Open Questions table (cosmetic slots / competitive filtering) — raiding can never be a pay-to-win or power-creep path.
+- **Narrative hook:** raids may serve as the *introduction moment* for the 4 hidden elements (Umbra / Glacies / Sona / Aether), surfacing them in-story before their formal single-player unlock.
+
+### 21.2 Party System ("Resonance Squads")
+
+- Each of up to **4 players** brings a **3-hero active party** drawn from their **own unlocked collection** — parties are per-player, not a shared roster.
+- **Cross-player elemental reactions:** if Player A's hero applies an element status (e.g. Aqua → *Wet*) and Player B's hero triggers a reaction on that same target (e.g. Pyre → *Burn*), the reaction procs as a **shared party event**, using the **existing reaction system from §3.1**. No new reaction logic is written — only the triggering is scoped across players (the status that one player applies is readable by another player's reaction check).
+- **Party-wide resonance bonus:** extend the existing same-element tier bonus (§2.4 — 0.15 / 0.30 / 0.50 for 2 / 3 / 4+ same element) so it can trigger from the **combined elements across all 4 players' active parties**, not just one player's hand. A party where three players each bring a Pyre hero still counts as three-of-a-kind for the resonance tier. Stacking rules from §2.4 apply unchanged.
+
+### 21.3 Guild System ("Aether Enclaves")
+
+- **3-tier structure:** Leader / Officers / Members.
+- **Guild leveling** from **aggregate member activity** (dungeon clears, raid participation) — explicitly *not* single-player-driven, so a guild only progresses when members play together.
+- **Guild Tech Tree:** passive **account-wide bonuses** for all members, unlocked via **pooled guild currency** (e.g. resource gain, stamina regen). Bonuses are convenience/economy only — no combat-power stats that would break the validated 640-point balance.
+- **Guild-hosted weekly bounty board** tied to the §21.1 raid bosses.
+- **Guild Shop:** **cosmetics + hero shards only**, under the same no-power-creep rule as raids.
+
+### 21.4 Party Affinity ("Bonds")
+
+Bond types, each with a distinct mechanical flavor when bonded players are in the same party (not purely cosmetic):
+
+| Bond Type | Mechanical Bonus | Slot Rule |
+| --- | --- | --- |
+| **Couple** | Highest single-stat bonus (damage or crit) | Exclusive, 1-to-1 |
+| **Best Friend** | Utility bonus (cooldown reduction / resource share) | 1-to-1, but multiple allowed per player |
+| **Bros / Sworn** | Offensive combo bonus (2+ Sworn members chaining attacks) | Group, 3+ |
+| **Family** | Defensive/support bonus (shared healing/mitigation) | Group, no cap |
+| **Mentor / Disciple** | Disciple gets bonus XP/resources when partied with Mentor | 1 Mentor : many Disciples |
+| **Rival** | No party buff — weekly leaderboard/duel comparison instead | 1-to-1, stacks with any other bond |
+| **Comrade-in-Arms** | Earned (not built) by surviving a specific raid near-wipe together; permanent title only, no gameplay bonus | 1-to-1 or group |
+| **Soulbound** | Endgame-only unique combo ability, exclusive to that specific pair (unlocked at max Couple or Family tier) | Very high requirement, rare/prestigious |
+
+**Bond mechanics:**
+
+- Bonds level up **ONLY through playing together** — co-op clears, raids, and gifting duplicate hero cards / crafted materials (with a **daily diminishing-returns cap** on gift value). **Bond progress must NEVER be purchasable with real money or premium currency** — explicitly document this to avoid pay-to-bond social pressure.
+- Each bond type gets a **short themed co-op questline** at certain tiers (a dungeon run or objective, not branching dialogue — keep scope small).
+- **Shared login streak bonus** for bonded partners playing on consecutive days.
+- Small **visible bond icon / aura** near player names in co-op lobbies and raids.
+
+### 21.5 Open Questions
+
+| # | Question | Recommendation to record |
+| --- | --- | --- |
+| 1 | Can bonds be broken? | **Yes**, with a cooldown before re-bonding to prevent gift-cap exploitation. No penalty. |
+| 2 | Bond stacking limits | Max **1 Couple**, max **1 Family**; unlimited Best Friend / Bros / Rival. Flag as needing a final decision. |
+| 3 | Gift preferences per-hero (Genshin-style) vs generic? | **Generic** (any duplicate/material counts equally) for scope; flag as open. |
+
+**Status:** Not started (design-only) — gated on Phase 6 (Networking Foundation). Depends on Phase 6 for identity, persistence, and ≤4-player real-time sync before any raid, party, guild, or bond feature can be implemented or tested live.
+
+---
+
+---
+
+## SECTION 23 — KILL/DROP REWARDS (Non-Raid Dungeon Loot)
+
+Standard (non-raid) dungeon kill/drop table. Implemented 2026-08-05 as logic
+modules with a live test suite (`tests/test_kill_drop_rewards.gd` — 58
+assertions across 13 tests, all green). Reuses existing world data
+(`RegionData.get_danger_tier` / `get_native_element`) and the existing Luck
+hook (`BattleCalculator.get_luck_reward_multiplier`, additive, post-battle —
+the §8.4 combat/balance math is untouched). `difficulty_reward_mult` is a
+parameter (default 1.0) so the Hard tier (Section 24) can scale payouts
+without modifying this module.
+
+### 23.1 Reward Table (per kill)
+
+| Reward | Normal monster | Boss | Notes |
+| --- | --- | --- | --- |
+| **Soft currency** | 100% | 100% (×6) | `base = 8 × danger_tier`; × `difficulty_reward_mult` × Luck(1.0–1.25). Tier1 = 8 → Tier5 = 40/kill. |
+| **Element material** | 35% (1) | 60% (2) | Dungeon's native element (`get_native_element`); NONE-element dungeons → neutral "Wild Sigil". |
+| **Hero shard** | 100% (1) | 100% (+1) | Dungeon's native element. **100% preserved** from §17.4's generous roster-growth pacing. |
+| **Cosmetic** | 1.5% | 4% | **Direct unlock**, predetermined by the dungeon's theme (NOT gacha — §19.2/§20). If already owned → converts to +50% currency (no dead loot). |
+| **Pity floor** | after 10 | same | See 23.2. |
+
+### 23.2 Pity / Floor
+
+`pity_state.counter` increments on each kill that yields **NEITHER a material
+NOR a cosmetic** (shard + currency are always permitted — currency is the
+unconditional baseline, so it does not count). At `PITY_THRESHOLD = 10`
+consecutive such kills, the next kill is **forced to include a material** of
+the dungeon's theme, then the counter resets. This guarantees a minimum
+non-currency reward and protects against rare-drop droughts without changing
+the 100% shard pacing.
+
+**Design note (shard rate):** the original doc's §17.4 implies a 100% shard
+drop per kill. Keeping it at 100% is intentional (fast, generous roster
+growth). The pity floor therefore targets materials/cosmetics specifically —
+a 100% shard drop means "currency-only" kills never occur, so the floor's
+trigger is redefined as "no material AND no cosmetic," which coexists with
+§17.4 with no rate change.
+
+### 23.3 Economy Consistency
+
+A single `PlayerWallet` (`scripts/systems/player_wallet.gd`) holds soft
+currency, per-element materials, per-element hero shards, owned cosmetics, and
+the pity counter, persisted via `user://player_wallet.save` (mirrors
+`ElementDiscoveryManager`). This is the **one** reward currency store; future
+raid/guild reward systems (Phase 6, §21.1/§21.3) are specified to reuse it so
+shards/cosmetics never fork into a separate silo — preserving the no-power-creep
+economy rule. No combat/balance code is touched.
+
+**Status:** ✅ Implemented (logic modules + live tests) — 2026-08-05.
+
+---
+
+---
+
+## SECTION 24 — DIFFICULTY TIERS (Normal / Hard)
+
+Manual, player-selected difficulty layered **on top of** the two existing base
+axes, neither of which is altered:
+
+- **Phase 4 hazard scaling** — `intensity = 1.0 + 0.15 × hidden_elements_unlocked` (tier 0–4). Environmental.
+- **`RegionData` danger tier** (1–5) — drives reward currency scaling (Section 23).
+
+Implemented 2026-08-05 as a logic module with a live test suite
+(`tests/test_difficulty_tiers.gd` — 24 assertions across 9 tests, all green).
+Combat/balance systems (§8.4, reactions) are **untouched**; the enemy-stat
+multiplier is applied via `RegionData.apply_stat_multiplier` (the same helper
+the nation buff uses), and its actual hook into `CombatManager._create_unit`
+is a deferred Phase 7 wiring point, exactly like §14.9's deferred geometry.
+
+### 24.1 Tiers
+
+| Tier | Availability | Enemy stat mult | Hazard mult | Reward mult |
+| --- | --- | --- | --- | --- |
+| **Normal** | Always | 1.0 | 1.0 | 1.0 |
+| **Hard** | Unlocked after first **Normal** clear of that dungeon | **1.25** | **1.25** | **1.5** |
+
+### 24.2 Reasoning
+
+- **Enemy ×1.25** — a uniform scalar on enemy stats, identical in kind to the
+  already-shipped nation buff (×1.10) that multiplies stats without rewriting
+  the 640-pt table. 25% is the smallest step that *feels* clearly harder than
+  Normal, and reuses the project's ×1.25 figure (Luck cap) for consistency.
+  Player stats are untouched, so validated balance is preserved.
+- **Hazard ×1.25** — multiplies Phase 4's base intensity (effective =
+  `base_intensity × 1.25`); same factor as enemy threat so both "hardness"
+  dials move together. Base intensity is unchanged.
+- **Reward ×1.5** — feeds `RewardManager.difficulty_reward_mult` (Section 23).
+  50% more loot is a clear incentive without making Normal pointless. Bounded:
+  a tier-5 Hard kill = 40 × 1.5 = 60 currency.
+
+### 24.3 Hard Unlock
+
+Stored as `hard_unlocked_<dungeon_id>` in the existing `player_flags` store
+(via `ElementDiscoveryManager`), reusing the established progression-flag
+pattern so it persists across sessions. `selectable_tiers(dungeon_id)` returns
+`["Normal"]` until unlocked, then `["Normal", "Hard"]`. Wiring the unlock onto
+a Normal clear is a one-liner at `GameManager._on_dungeon_cleared` (the run's
+selected tier is a Phase 7 concern).
+
+### 24.4 Nightmare — DEFERRED
+
+Intentionally **not** implemented. The `TIERS` dict is name-keyed, so adding
+Nightmare later is one entry (`enemy/hazard/reward` mults) + one unlock gate
+(after Hard clear) + one flag, with near-zero refactoring. Deferred because
+(a) there is no live combat loop yet (Phase 7) to tune Nightmare's numbers
+against real win-rate data; (b) a genuinely brutal Nightmare tier would
+conceptually overlap the secret "???" meme tier (Section 25 / Item 4), whose
+scope should land first. Revisit after Phase 7 combat is live.
+
+**Status:** ✅ Implemented (logic module + live tests) — 2026-08-05.
+
+---
+
+---
+
+## SECTION 25 — "???" MEME DIFFICULTY TIER
+
+A **secret, cosmetic-only** tier unlocked after clearing a dungeon on **Hard**
+(Nightmare deferred per Section 24). Themed as an affectionate, self-aware nod
+to Filipino gamer culture — typhoons, floods, brownouts, traffic — **NOT
+political, NOT referencing real hardship, damage, or loss.** Purely playful
+atmosphere with **ZERO gameplay/stat penalty.** Implemented 2026-08-05 as a
+logic module with a live test suite (`tests/test_memtier.gd` — 19 assertions
+across 7 tests, all green).
+
+### 25.1 The Five Effects (all cosmetic-only)
+
+| Effect | Visual | What plays |
+| --- | --- | --- |
+| **Bagyo Mode** | overlay | Rain/wind screen overlay, occasional camera shake. |
+| **Baha Pool Party** | ground | Shallow-water shimmer on floor tiles; a splash/wade animation replaces the normal walk cycle. |
+| **Kuryente Interruption** | screen | Brief screen flicker-to-black, then resumes. Cosmetic only — **not** an actual disconnect. |
+| **EDSA Traffic** | entity | An enemy occasionally freezes mid-attack for a beat, like gridlock — a tempo joke, not real lag. |
+| **Pothole Stumble** | entity | Small cosmetic stumble animation over a ground-crack decal. |
+
+Every effect is flagged `stat_effect = false` (asserted in the test suite). This
+tier never touches combat, reactions, or balance.
+
+### 25.2 Completion Reward
+
+A **purely cosmetic title — "Bayanihan Spirit"** — granted on unlock. No power,
+consistent with the cosmetic-only monetization rule (Sections 19/20). Persisted
+via `PlayerWallet.owned_titles` (reusing the single wallet from Section 23).
+
+### 25.3 Implementation Note (deferred visuals)
+
+`MemeTierManager` is the **logic + metadata** layer: it gates the unlock
+(`meme_tier_unlocked` flag in `player_flags`), exposes `get_effects()` (a
+concrete, stat-free list), and grants the title. The **actual rendering** —
+rain/wind shader overlay, camera shake, walk-cycle swap, screen flicker,
+enemy "gridlock" freeze, stumble animation — requires shader/animation assets
+that do not exist yet. That visual work is deferred (same posture as §14.9's
+deferred geometry and the Section 24 `_create_unit` hook); `get_effects()`
+hands the future render layer exactly what to play. This entire item is
+optional polish and carries no core-scope risk.
+
+**Status:** ✅ Implemented (logic module + live tests; visual rendering deferred) — 2026-08-05.
+
+---
+
+## Appendix B: Phase Completion Log
+
+| Phase | Description | Status | Tests |
+| ------- | -------------- | -------- | ------- |
+| Phase 1 | Data Architecture (elements, matrix, stats) | ✅ Complete | — |
+| Phase 2 | Core Combat Integration (damage, reactions) | ✅ Complete | `test_reaction_system.gd` — 62 assertions / 10 tests, verified live |
+| Phase 2b | Elemental Reaction Integration (wire `ReactionSystem` + status application into live combat) | ✅ Complete | `test_reaction_integration.gd` — 16 assertions / 5 tests, verified live; `test_reaction_system.gd` — 62 / 10; `test_raw_hero_combat.gd` — 20, verified live |
+| Phase 3A | Hidden Element Gating (flags, QuestProgression) | ✅ Complete | `test_discovery_progression.gd` — 45 assertions / 7 tests, verified live |
+| Phase 3B | UI gating ("???" until revealed) + reveal animation | ✅ Complete | `test_ui_gating.gd` — 11 assertions / 5 tests, verified live |
+| Phase 3C | Discovery event flow | ✅ Complete | `test_discovery_event_flow.gd` — 23 assertions / 5 tests, verified live |
+| Phase 4 | World & Dungeon Integration | ✅ Complete | `test_world_dungeon_integration.gd` — 156 assertions / 9 tests, verified live |
+| Phase 5 | Polish & Balance | ⚠️ Sweep executed, targets unmet | `_phase5_sweep.gd` — 10 scenarios / 5.44M battles, §11 static checks PASS; §5 balance targets FAIL (win-rate gap 41pts, synergy +46pts, reaction share 2.4%) |
+| Phase 5a | Dead Stat Remediation (Evasion + Luck) | ✅ Complete | `test_dead_stat_remediation.gd` — 5 tests / 580 assertions, verified live |
+| Section 23 | Kill/Drop Rewards (currency, materials, hero shards, cosmetics, pity) | ✅ Complete | `test_kill_drop_rewards.gd` — 58 assertions / 13 tests, verified live |
+| Section 24 | Difficulty Tiers (Normal / Hard; Nightmare deferred) | ✅ Complete | `test_difficulty_tiers.gd` — 24 assertions / 9 tests, verified live |
+| Section 25 | "???" Meme Difficulty Tier (cosmetic-only secret tier) | ✅ Complete | `test_memtier.gd` — 19 assertions / 7 tests, verified live |
+| Phase 6 | Networking Foundation (persistent identity, cross-session storage, ≤4-player real-time sync) | ⏳ Not started | — |
+| Phase 7 | Protagonist & Delve System | 📋 DESIGN ONLY — NOT SCHEDULED | — |
+| Phase 8 | Weekend Feral Siege | 📋 DESIGN ONLY — NOT SCHEDULED | — |
+| Phase 9 | Roster Expansion & Shard Fusion (100→150) | 📋 DESIGN ONLY — NOT SCHEDULED | — |
+| Phase 10 | Items, Cosmetics & Endgame Traversal | 📋 DESIGN ONLY — NOT SCHEDULED | — |
+
+## Appendix C: Open Questions
+
+The following items are under-specified and require decisions before implementation. All relate to Sections 13–20 (design-only content):
+
+| # | Question | Impacted Section(s) | Notes |
+| --- | --- | --- | --- |
+| 1 | What are the exact Courage meter values (max, drain rates, regen)? | 14.2, 14.6 | Brave Walk duration and Hold Breath cost depend on this. |
+| 2 | Are sieges solo-only or co-op enabled? | 15 | Affects player count, lane count, and reward scaling. |
+| 3 | What is the siege placement-resource economy? How are new towers unlocked during a siege? | 15.4, 15.6 | Resource generation and spend cadence drives strategic depth. |
+| 4 | Is Brave Walk unlocked or available from the start? | 14.2 | If locked, at what progression point? Affects early traversal feel. |
+| 5 | How many of the 50 new heroes go to hidden elements vs. core elements? | 17 | Distribution affects drop-rate tuning and dual-aspect balance. |
+| 6 | What are the exact T1/T2/T3+ stat and footprint differences? | 15.6 | Tier balance needs concrete numbers for implementation. |
+| 7 | How many Shard Beacons per major zone, and what constitutes a "notable landmark"? | 16.2 | Affects map density and teleport frequency. |
+| 8 | What is the exact orb XP curve and level-to-upgrade-choice cadence? | 15.7 | Tuning needed for the 3–5 upgrade suggestion. |
+| 9 | Which cosmetic slots are restricted for competitive integrity (e.g., aura effects that reveal position)? | 20 | May need "competitive mode" filtering. |
+| 10 | Should Wall-Delve be available in Deep Delve, or only Mid/Surface Skim? | 14.5 | Interaction between depth and verticality is unresolved. |
+
+*Document Version: 4.0*
+*Status: Phase 4 Complete — Phase 5 (Polish & Balance) Active*

@@ -1,0 +1,11 @@
+# Godot 4+ specific ignores
+.godot/
+.vsmux/
+*.translation
+
+# OS / Editor temporary files
+.DS_Store
+Thumbs.db
+
+# Debug logs
+_dbg_out.txt

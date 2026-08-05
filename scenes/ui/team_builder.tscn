@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://team_builder"]
+
+[ext_resource type="Script" path="res://scripts/ui/team_builder.gd" id="1_builder"]
+
+[node name="TeamBuilder" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+offset_right = 1920.0
+offset_bottom = 1080.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_builder")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.05, 0.05, 0.1, 1)
+
+[node name="TitleLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 40.0
+offset_right = 1000.0
+offset_bottom = 100.0
+text = "Build Your Team (Select up to 3 heroes)"
+
+[node name="ScrollContainer" type="ScrollContainer" parent="."]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 120.0
+offset_right = 1400.0
+offset_bottom = 1040.0
+
+[node name="GridContainer" type="GridContainer" parent="ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+columns = 5
+
+[node name="SelectedPanel" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 1420.0
+offset_top = 120.0
+offset_right = 1900.0
+offset_bottom = 300.0
+
+[node name="SelectedLabel" type="Label" parent="SelectedPanel"]
+layout_mode = 2
+offset_right = 480.0
+offset_bottom = 30.0
+text = "Selected Heroes:"
+
+[node name="StartButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1420.0
+offset_top = 320.0
+offset_right = 1900.0
+offset_bottom = 380.0
+text = "Start Combat"

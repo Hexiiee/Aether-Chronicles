@@ -1,0 +1,571 @@
+extends Node
+class_name CombatManager
+
+# Preload (not a class_name global) so the resolver is available even before
+# the global script-class cache has registered the freshly-added script.
+const SkillLoadoutManager := preload("res://scripts/systems/skill_loadout_manager.gd")
+const CadenceTiming := preload("res://scripts/systems/cadence_timing.gd")
+
+signal turn_started(unit: Dictionary)
+signal turn_ended(unit: Dictionary)
+signal combat_ended(result: String)
+signal damage_dealt(target: Node2D, amount: int, element: ElementData.Element)
+signal evasion_occurred(target: Node2D, element: ElementData.Element)
+signal hero_summoned(hero: Dictionary, slot: int, team: String)
+
+enum Team { PLAYER, ENEMY }
+enum State { IDLE, SELECT_TARGET, EXECUTING, ENDED }
+
+var state: State = State.IDLE
+var turn_order: Array[Dictionary] = []
+var current_turn_index: int = 0
+var player_team: Array[Dictionary] = []
+var enemy_team: Array[Dictionary] = []
+var turn_count: int = 0
+var max_turns: int = 50
+
+# §5a — Evasion RNG. Injected per battle so tests can seed it deterministically.
+# Defaults to a fresh random stream for real play.
+var evasion_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+# Section 26 — Cadence Timing (combat-feel layer). OFF by default so all
+# existing suites see byte-identical behaviour. When enabled, the player's
+# attack/brace timing scales the skill coefficient fed into §8.4 (the formula
+# itself is never touched).
+var cadence_enabled: bool = false
+# Returns the elapsed seconds of the current press for the ACTIVE cadence window,
+# or -1.0 for "no press this window". In tests a scripted stub drives this; in
+# the live game it reads the input-timing provider.
+var cadence_input: Callable = func() -> float: return -1.0
+# Emitted on each cadence resolution so the UI can play cheap feedback (radial
+# flash, grade sound, hit-stop). grade is CadenceTiming.PERFECT/GOOD/MISS.
+signal cadence_feedback(unit: Dictionary, grade: String, kind: String, element: int)
+
+var player_units: Array[Node2D] = []
+var enemy_units: Array[Node2D] = []
+
+# Phase 4 — the region this battle is fought in. Empty = ask WorldManager for
+# the player's current region. Section 3.2: a nation buffs its native element
+# by +10% all stats inside its borders, for every combatant of that element.
+var combat_region_id: String = ""
+
+func start_combat(player_heroes: Array, enemy_heroes: Array, level: int = 1, region_id: String = "") -> void:
+	combat_region_id = region_id
+	player_team.clear()
+	enemy_team.clear()
+	player_units.clear()
+	enemy_units.clear()
+	turn_count = 0
+
+	for i in range(player_heroes.size()):
+		var hero_data = player_heroes[i]
+		var unit = _create_unit(hero_data, Team.PLAYER, i, level)
+		player_team.append(unit)
+		if unit.node != null:
+			player_units.append(unit.node)
+		hero_summoned.emit(unit.hero_data, i, "player")
+
+	for i in range(enemy_heroes.size()):
+		var hero_data = enemy_heroes[i]
+		var unit = _create_unit(hero_data, Team.ENEMY, i, level)
+		enemy_team.append(unit)
+		if unit.node != null:
+			enemy_units.append(unit.node)
+
+	_generate_turn_order()
+	state = State.IDLE
+	_advance_turn()
+
+# -----------------------------------------------------------------------------
+# PHASE 4 — REGIONAL (NATION) BUFFS
+# -----------------------------------------------------------------------------
+
+## Region this battle resolves in: the explicit override, else the player's
+## current region from WorldManager, else none.
+func get_active_region_id() -> String:
+	if not combat_region_id.is_empty():
+		return combat_region_id
+	if not is_inside_tree():
+		return ""
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.get("world_manager") != null:
+		return gm.world_manager.current_region_id
+	return ""
+
+## Stat multiplier this element receives here: 1.10 inside its own nation, else 1.0.
+func get_region_multiplier(element: int) -> float:
+	return RegionData.get_stat_multiplier(get_active_region_id(), element)
+
+func get_region_buff_summary() -> Dictionary:
+	var region_id := get_active_region_id()
+	if region_id.is_empty():
+		return {}
+	return {
+		"region_id": region_id,
+		"display_name": RegionData.get_display_name(region_id),
+		"buff_element": RegionData.get_buff_element(region_id),
+		"multiplier": RegionData.get_stat_multiplier(region_id, RegionData.get_buff_element(region_id))
+	}
+
+func _create_unit(hero_data: HeroData, team: Team, index: int, level: int) -> Dictionary:
+	var stats = hero_data.get_total_stats(level)
+	# The buff belongs to the land, not the team: any combatant of the nation's
+	# native element is buffed inside those borders, player or feral.
+	var region_multiplier := get_region_multiplier(hero_data.primary_element)
+	if not is_equal_approx(region_multiplier, RegionData.NEUTRAL_MULTIPLIER):
+		stats = RegionData.apply_stat_multiplier(stats, region_multiplier)
+	var unit = {
+		"hero_data": hero_data,
+		"team": team,
+		"index": index,
+		"level": level,
+		"node": null,
+		"region_id": get_active_region_id(),
+		"region_buff": region_multiplier,
+		"hp": stats.get("HP", 100),
+		"max_hp": stats.get("HP", 100),
+		"atk": stats.get("ATK", 50),
+		"def": stats.get("DEF", 30),
+		"spd": stats.get("SPD", 50),
+		"eva": stats.get("EVA", 50),
+		"crt": stats.get("CRT", 50),
+		"lck": stats.get("LCK", 50),
+		"grid_x": 0,
+		"grid_y": 0,
+		"alive": true,
+		"skill_cooldowns": {},
+		"buffs": [],
+		"debuffs": [],
+		# Phase 2b — elemental status effects read by ReactionSystem.
+		# Keys are ReactionSystem.STATUS_* constants; values are `true`
+		# (boolean flags) or {"turns": N} (turn-counted, N>=1 = active).
+		"status_effects": {},
+		# Section 26 — Cadence Timing scratch multiplier. 1.0 = no timing
+		# effect. Set transiently per hit by _resolve_skill (strike) or the
+		# enemy brace path, multiplied into the skill coefficient BEFORE the
+		# §8.4 formula runs. Reset after each resolution.
+		"cadence_mult": 1.0,
+		# Phase — resolved skill loadout (non-mutating of the shared HeroData
+		# resource). Assigned by SkillLoadoutManager at unit creation so every
+		# combat entry path (menu, team builder, sim) has skills without UI hacks.
+		"skills": SkillLoadoutManager.get_skills_for(hero_data)
+	}
+	if team == Team.PLAYER:
+		unit.grid_x = 0
+		unit.grid_y = 1 + index
+	else:
+		unit.grid_x = 2
+		unit.grid_y = 1 + index
+	return unit
+
+func _generate_turn_order() -> void:
+	turn_order.clear()
+	for unit in player_team:
+		if unit.alive:
+			turn_order.append(unit)
+	for unit in enemy_team:
+		if unit.alive:
+			turn_order.append(unit)
+	# Turn order: SPD desc, then LCK desc, then a deterministic insertion-order
+	# tiebreak (player team first, then enemy team). The index tiebreak makes
+	# equal-SPD/equal-LCK units resolve in a stable, reproducible order instead
+	# of relying on Array.sort_custom's unstable quicksort. (Fixes Phase 2b
+	# Test 7 flakiness: Aqua must reliably precede Pyre so Wet->Burn fires live.)
+	var indexed := []
+	for i in turn_order.size():
+		indexed.append({"u": turn_order[i], "i": i})
+	indexed.sort_custom(func(a, b):
+		if a.u.spd != b.u.spd:
+			return a.u.spd > b.u.spd
+		if a.u.lck != b.u.lck:
+			return a.u.lck > b.u.lck
+		return a.i < b.i)
+	turn_order.clear()
+	for it in indexed:
+		turn_order.append(it.u)
+	current_turn_index = 0
+
+func _advance_turn() -> void:
+	if state == State.ENDED:
+		return
+
+	var player_alive = false
+	var enemy_alive = false
+	for unit in player_team:
+		if unit.alive: player_alive = true
+	for unit in enemy_team:
+		if unit.alive: enemy_alive = true
+
+	if not player_alive:
+		_end_combat("defeat")
+		return
+	if not enemy_alive:
+		_end_combat("victory")
+		return
+	if turn_count >= max_turns:
+		_end_combat("draw")
+		return
+
+	var attempts = 0
+	while attempts < turn_order.size():
+		var unit = turn_order[current_turn_index]
+		if unit.alive:
+			turn_count += 1
+			turn_started.emit(unit)
+			if unit.team == Team.PLAYER:
+				state = State.SELECT_TARGET
+			else:
+				state = State.EXECUTING
+				_execute_enemy_turn(unit)
+				state = State.IDLE
+				current_turn_index = (current_turn_index + 1) % turn_order.size()
+				_advance_turn()
+			return
+		current_turn_index = (current_turn_index + 1) % turn_order.size()
+		attempts += 1
+
+	_end_combat("draw")
+
+func _execute_enemy_turn(unit: Dictionary) -> void:
+	var targets = player_team.filter(func(u): return u.alive)
+	if targets.is_empty():
+		turn_ended.emit(unit)
+		return
+
+	# Phase 2b — a stunned unit loses its action but the turn still passes.
+	if _consume_stun(unit):
+		turn_ended.emit(unit)
+		return
+
+	var target = targets.pick_random()
+	var skill = unit.skills[0] if unit.skills.size() > 0 else null
+	if skill:
+		# Section 26 — Guard Cadence (brace). Open the brace window for the
+		# targeted player unit and apply the player's brace timing into its
+		# cadence_mult. A perfect brace fully negates the incoming hit and
+		# procs a counter (below); the reaction STATUS still applies (decided
+		# in §26 — perfect brace does NOT prevent status application).
+		var brace_grade: String = CadenceTiming.MISS
+		if cadence_enabled and target != null:
+			target["cadence_window"] = CadenceTiming.now()
+			brace_grade = _apply_brace_timing(target, unit, skill)
+		_resolve_skill(unit, target, skill)
+		if target != null:
+			target["cadence_mult"] = 1.0
+			target.erase("cadence_window")
+		# Perfect brace: the hit was negated (cadence_mult 0.0) — proc a small
+		# counter routed through the SAME damage pipeline (not a separate calc).
+		if cadence_enabled and brace_grade == CadenceTiming.PERFECT and target != null and target.alive:
+			if target.skills.size() > 0:
+				var counter_skill: SkillData = target.skills[0]
+				var saved_coeff: float = counter_skill.coefficient
+				counter_skill.coefficient = CadenceTiming.PERFECT_BRACE_COUNTER_COEFF
+				target["cadence_mult"] = 1.0
+				_resolve_skill(target, unit, counter_skill)
+				counter_skill.coefficient = saved_coeff
+
+	turn_ended.emit(unit)
+
+func player_select_target(attacker: Dictionary, target: Dictionary, skill_index: int = 0) -> void:
+	if state != State.SELECT_TARGET:
+		return
+	if not attacker.alive or not target.alive:
+		return
+
+	# Phase 2b — a stunned unit loses its action but the turn still passes.
+	if _consume_stun(attacker):
+		turn_ended.emit(attacker)
+		state = State.IDLE
+		current_turn_index = (current_turn_index + 1) % turn_order.size()
+		_advance_turn()
+		return
+
+	var skill = attacker.skills[skill_index] if skill_index < attacker.skills.size() else null
+	if not skill and attacker.skills.size() > 0:
+		skill = attacker.skills[0]
+
+	if skill:
+		# Section 26 — open the strike window, then apply the player's timing
+		# (reads cadence_input via _cadence_elapsed) into attacker.cadence_mult.
+		if cadence_enabled:
+			attacker["cadence_window"] = CadenceTiming.now()
+		_apply_strike_timing(attacker, target, skill)
+		_resolve_skill(attacker, target, skill)
+		attacker["cadence_mult"] = 1.0
+		attacker.erase("cadence_window")
+
+	turn_ended.emit(attacker)
+	state = State.IDLE
+	current_turn_index = (current_turn_index + 1) % turn_order.size()
+	_advance_turn()
+
+# Phase 2b — returns true (and decrements) if the unit is stunned, so the
+# caller skips its action. Stun is a {"turns": N} status like any other.
+func _consume_stun(unit: Dictionary) -> bool:
+	if _has_status(unit.status_effects, "stunned"):
+		var v = unit.status_effects["stunned"]
+		if v is Dictionary:
+			v["turns"] = int(v.get("turns", 0)) - 1
+			if int(v["turns"]) <= 0:
+				unit.status_effects.erase("stunned")
+		else:
+			unit.status_effects.erase("stunned")
+		return true
+	return false
+
+func _has_status(statuses: Dictionary, name: String) -> bool:
+	if not statuses.has(name):
+		return false
+	var val = statuses[name]
+	if val is Dictionary:
+		return int(val.get("turns", 0)) >= 1
+	return val == true
+
+
+# -----------------------------------------------------------------------------
+# SECTION 26 — CADENCE TIMING HELPERS
+# -----------------------------------------------------------------------------
+
+# Seconds elapsed since this unit's cadence window opened (-1.0 if none).
+func _cadence_elapsed(unit: Dictionary) -> float:
+	if not cadence_enabled:
+		return -1.0
+	if not unit.has("cadence_window"):
+		return -1.0
+	var opened: float = unit["cadence_window"]
+	if opened < 0.0:
+		return -1.0
+	return CadenceTiming.now() - opened
+
+
+# Apply the player's strike timing to `attacker.cadence_mult` and emit feedback.
+# Caller is responsible for having opened the window (set cadence_window).
+func _apply_strike_timing(attacker: Dictionary, target: Dictionary, skill: SkillData) -> void:
+	attacker["cadence_mult"] = 1.0
+	if not cadence_enabled:
+		return
+	var elapsed: float = _cadence_elapsed(attacker)
+	var grade: String = CadenceTiming.grade_for(int(skill.element), int(target.hero_data.primary_element), elapsed)
+	attacker["cadence_mult"] = CadenceTiming.strike_multiplier(int(skill.element), int(target.hero_data.primary_element), elapsed)
+	cadence_feedback.emit(attacker, grade, "strike", int(skill.element))
+
+
+# Apply the player's brace timing for an incoming enemy hit. Stores the brace
+# multiplier on the (player) target's cadence_mult; returns the grade so the
+# caller can detect a perfect brace.
+func _apply_brace_timing(target: Dictionary, attacker: Dictionary, skill: SkillData) -> String:
+	target["cadence_mult"] = 1.0
+	if not cadence_enabled:
+		return CadenceTiming.MISS
+	var elapsed: float = _cadence_elapsed(target)
+	var grade: String = CadenceTiming.grade_for(int(skill.element), int(target.hero_data.primary_element), elapsed)
+	target["cadence_mult"] = CadenceTiming.brace_multiplier(int(skill.element), int(target.hero_data.primary_element), elapsed)
+	cadence_feedback.emit(target, grade, "brace", int(skill.element))
+	return grade
+
+
+func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData) -> void:
+	var crit_chance = BattleCalculator.get_crit_chance(attacker.crt)
+	var crit_damage = BattleCalculator.get_crit_damage(attacker.crt)
+	var team_elements: Array[ElementData.Element] = []
+	for u in player_team:
+		if u.alive: team_elements.append(u.hero_data.primary_element)
+	var synergy = BattleCalculator.get_team_resonance(team_elements)
+
+	# Section 26 — Cadence Timing (strike). The timing multiplier scales the
+	# skill coefficient fed into §8.4: BaseDamage = ATK * (coeff * cadence_mult).
+	# The §8.4 formula is never modified — this is the same hook §5a's evasion
+	# gate uses (a pre-formula multiplier). cadence_mult is read from the
+	# attacker's transient scratch field; 1.0 when timing is off / unpressed.
+	var coeff: float = skill.coefficient * float(attacker.get("cadence_mult", 1.0))
+
+	# §5a — Evasion gate, rolled BEFORE the §8.4 damage formula. On a dodge the
+	# hit deals exactly 0 and applies no reaction status; it is surfaced via the
+	# evasion_occurred signal so it is never a silent zero.
+	var result = BattleCalculator.resolve_hit(
+		{"ATK": attacker.atk}, {"DEF": target.def},
+		coeff,
+		skill.element, target.hero_data.primary_element,
+		crit_chance, crit_damage, synergy,
+		target.lck,
+		evasion_rng
+	)
+	var final_damage = result["damage"]
+	if result["dodged"]:
+		evasion_occurred.emit(target.node, skill.element)
+		turn_ended.emit(attacker)
+		return
+
+	final_damage = max(1, int(final_damage))
+	# Phase 2b — apply this hit's signature status BEFORE the reaction check
+	# so a target already carrying a status (e.g. Wet from a prior Aqua hit)
+	# reacts on the current hit, per §3.1 ("same turn or immediately
+	# following turn"). A dodged hit returns above and applies nothing.
+	_apply_status(attacker, target)
+
+	var reaction := ReactionSystem.check_reaction(
+		skill.element, target.status_effects, skill.tags)
+
+	# Shadow Veil: defender is untouchable for the exchange.
+	if reaction[ReactionSystem.RES_IMMUNITY] > 0:
+		evasion_occurred.emit(target.node, skill.element)
+		turn_ended.emit(attacker)
+		return
+
+	var damage_mult: float = reaction[ReactionSystem.RES_DAMAGE_MULT]
+	final_damage = int(final_damage * damage_mult)
+
+	target.hp -= final_damage
+	if target.hp <= 0:
+		target.hp = 0
+		target.alive = false
+
+	damage_dealt.emit(target.node, final_damage, skill.element)
+
+	# Apply the reaction's non-damage side-effects (spread / chain / stun /
+	# status clearing). Done after HP so splash/chain read the post-hit board.
+	reaction[ReactionSystem.RES_SPREAD_AMOUNT] = max(1, int(final_damage * 0.4))
+	_apply_reaction_side_effects(reaction, attacker, target)
+
+	if target.team == Team.ENEMY:
+		for enemy in enemy_team:
+			if enemy.alive and enemy != target:
+				var dist = abs(enemy.grid_x - target.grid_x) + abs(enemy.grid_y - target.grid_y)
+				if dist <= 1 and skill.target_type == SkillData.TargetType.ENEMY_AOE:
+					var splash = max(1, int(final_damage * 0.4))
+					enemy.hp -= splash
+					if enemy.hp <= 0:
+						enemy.hp = 0
+						enemy.alive = false
+					damage_dealt.emit(enemy.node, splash, skill.element)
+
+# -----------------------------------------------------------------------------
+# PHASE 2b — ELEMENTAL STATUS APPLICATION (GAME_DESIGN_SUMMARY §3.1)
+# Each element's hit applies its signature status. Mapping recorded in §3.1:
+#   Aqua    -> target  wet            (enables Burn / Freeze)
+#   Pyre    -> target  pyre_aoe_zone  (enables Void Crush)
+#   Terra   -> self    shield         (enables Magnetize)
+#   Aether  -> target  pulled         (enables Void Crush)
+#   Glacies -> target  frozen         (reaction result; see _apply_reaction_side_effects)
+#   Umbra   -> allies  stealth        (Shadow Veil needs BOTH stealth + dodge,
+#   Ventus  -> allies  dodge_ready      so self-application would be unreachable)
+#   Fulmen / Lux / Sona apply no status — they are the trigger side.
+# Self-targeting elements (Terra, Umbra, Ventus) write to their own team so the
+# flag is readable by allies' reaction checks.
+# -----------------------------------------------------------------------------
+
+func _apply_status(attacker: Dictionary, target: Dictionary) -> void:
+	match attacker.hero_data.primary_element:
+		ElementData.Element.AQUA:
+			target.status_effects[ReactionSystem.STATUS_WET] = true
+		ElementData.Element.PYRE:
+			target.status_effects[ReactionSystem.STATUS_PYRE_AOE] = true
+		ElementData.Element.TERRA:
+			attacker.status_effects[ReactionSystem.STATUS_SHIELD] = true
+		ElementData.Element.AETHER:
+			target.status_effects[ReactionSystem.STATUS_PULL] = true
+		ElementData.Element.UMBRA:
+			for a in _allies_of(attacker):
+				if a.alive:
+					a.status_effects[ReactionSystem.STATUS_STEALTH] = true
+		ElementData.Element.VENTUS:
+			for a in _allies_of(attacker):
+				if a.alive:
+					a.status_effects[ReactionSystem.STATUS_DODGE] = true
+
+func _allies_of(unit: Dictionary) -> Array[Dictionary]:
+	if unit.team == Team.PLAYER:
+		return player_team
+	return enemy_team
+
+# -----------------------------------------------------------------------------
+# PHASE 2b — REACTION SIDE-EFFECTS
+# Non-damage consequences of a triggered reaction. Damage multiplier is already
+# folded into final_damage in _resolve_skill; this handles status mutation,
+# stun, and adjacent/chain splashes.
+# -----------------------------------------------------------------------------
+
+func _apply_reaction_side_effects(reaction: Dictionary, attacker: Dictionary, target: Dictionary) -> void:
+	var name: String = reaction[ReactionSystem.RES_REACTION]
+	var splash: int = reaction.get(ReactionSystem.RES_SPREAD_AMOUNT, 0)
+	match name:
+		"Shatter":
+			target.status_effects.erase(ReactionSystem.STATUS_FROZEN)
+		"Freeze":
+			# Consumes Wet, applies Frozen; shatters on the next hit (+100%).
+			target.status_effects.erase(ReactionSystem.STATUS_WET)
+			target.status_effects[ReactionSystem.STATUS_FROZEN] = {"turns": 2}
+			target.status_effects["stunned"] = {"turns": reaction[ReactionSystem.RES_STUN]}
+		"Burn":
+			# "spreads to adjacent enemies" at the existing 0.4 splash fraction.
+			_spread_to_adjacent(target, splash, ElementData.Element.PYRE)
+		"Magnetize":
+			target.status_effects.erase(ReactionSystem.STATUS_SHIELD)
+			var chained := 0
+			var limit: int = reaction[ReactionSystem.RES_CHAIN]
+			for enemy in enemy_team:
+				if chained >= limit:
+					break
+				if enemy.alive and enemy != target:
+					enemy.hp -= splash
+					if enemy.hp <= 0:
+						enemy.hp = 0
+						enemy.alive = false
+					damage_dealt.emit(enemy.node, splash, ElementData.Element.FULMEN)
+					chained += 1
+		"Void Crush":
+			target.status_effects.erase(ReactionSystem.STATUS_PULL)
+		"Echo":
+			# Doubles buff duration; no buff system exists yet, so counted as a
+			# trigger only (mirrors the harness). Hook point for Phase 2b+.
+			pass
+
+# Adjacent (distance <= 1 on the combat grid) enemies of `target` take `splash`.
+func _spread_to_adjacent(target: Dictionary, splash: int, element: ElementData.Element) -> void:
+	if target.team != Team.ENEMY:
+		return
+	for enemy in enemy_team:
+		if enemy.alive and enemy != target:
+			var dist = abs(enemy.grid_x - target.grid_x) + abs(enemy.grid_y - target.grid_y)
+			if dist <= 1:
+				enemy.hp -= splash
+				if enemy.hp <= 0:
+					enemy.hp = 0
+					enemy.alive = false
+				damage_dealt.emit(enemy.node, splash, element)
+				break
+
+# -----------------------------------------------------------------------------
+# PHASE 2b — END-OF-TURN STATUS TICK
+# Decrements {"turns": N} statuses; removes them at <= 0. Boolean flags (true)
+# persist until explicitly erased by a reaction. Called once per completed turn.
+# -----------------------------------------------------------------------------
+
+func _tick_statuses() -> void:
+	for unit in get_all_units():
+		if unit.status_effects.is_empty():
+			continue
+		var expired: Array = []
+		for key in unit.status_effects.keys():
+			var val = unit.status_effects[key]
+			if val is Dictionary:
+				val["turns"] = int(val.get("turns", 0)) - 1
+				if int(val["turns"]) <= 0:
+					expired.append(key)
+		for key in expired:
+			unit.status_effects.erase(key)
+
+func _end_combat(result: String) -> void:
+	state = State.ENDED
+	combat_ended.emit(result)
+
+func get_current_unit() -> Dictionary:
+	if turn_order.is_empty():
+		return {}
+	return turn_order[current_turn_index]
+
+func get_all_units() -> Array[Dictionary]:
+	var all: Array[Dictionary] = []
+	all.append_array(player_team)
+	all.append_array(enemy_team)
+	return all

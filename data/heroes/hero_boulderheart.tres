@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HeroData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
+
+[resource]
+script = ExtResource("1_hero")
+id = "hero_boulderheart"
+display_name = "Boulderheart"
+primary_element = 2
+secondary_element = 2
+base_hp = 120
+base_atk = 70
+base_def = 110
+base_spd = 60
+base_eva = 50
+base_crt = 60
+base_lck = 85
+hidden_unlock_flag = ""
+skills = []
+portrait_texture = null
+card_art_texture = null

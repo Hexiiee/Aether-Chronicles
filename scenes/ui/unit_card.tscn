@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://unit_card"]
+
+[ext_resource type="Script" path="res://scripts/ui/unit_card.gd" id="1_card"]
+
+[node name="UnitCard" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 160.0
+offset_bottom = 200.0
+script = ExtResource("1_card")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_right = 160.0
+offset_bottom = 200.0
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 152.0
+offset_bottom = 192.0
+
+[node name="NameLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+offset_right = 144.0
+offset_bottom = 24.0
+text = "Hero Name"
+horizontal_alignment = 1
+
+[node name="ElementIcon" type="TextureRect" parent="Panel/VBox"]
+layout_mode = 2
+offset_top = 28.0
+offset_right = 144.0
+offset_bottom = 72.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HPBar" type="ProgressBar" parent="Panel/VBox"]
+layout_mode = 2
+offset_top = 76.0
+offset_right = 144.0
+offset_bottom = 96.0
+value = 100
+show_percentage = false
+
+[node name="HPText" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+offset_top = 100.0
+offset_right = 144.0
+offset_bottom = 120.0
+text = "100/100"
+horizontal_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+offset_top = 124.0
+offset_right = 144.0
+offset_bottom = 148.0
+text = "Ready"
+horizontal_alignment = 1

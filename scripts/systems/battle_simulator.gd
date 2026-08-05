@@ -1,0 +1,476 @@
+extends RefCounted
+class_name BattleSimulator
+
+# =============================================================================
+# PHASE 5 — BALANCE SIMULATION HARNESS
+# Design doc §5 (Balance Validation Targets) and §11 (Balance Testing Protocol).
+#
+# Composes the SHIPPED systems into a headless auto-battle loop so the element
+# matrix can be swept at scale:
+#   - BattleCalculator  : damage formula, crit helpers, synergy/resonance
+#   - ElementMatrix     : 10x10 attack multipliers (called via BattleCalculator)
+#   - ReactionSystem    : §3.1 elemental reactions
+#   - ElementData       : the locked 640-point base stat table
+#   - HeroData          : level scaling (get_total_stats)
+#
+# No damage/matrix/reaction maths is reimplemented here — every number comes
+# out of the production classes above.
+#
+# WHY NOT CombatManager: CombatManager needs a live SceneTree, blocks on human
+# input for player turns (state SELECT_TARGET), and never calls ReactionSystem.
+# This harness mirrors its combat RULES (turn order by SPD descending, one
+# action per unit per round, 50-action cap => draw, uniform-random single
+# target, 0.4x adjacent splash) while running standalone and deterministic.
+# =============================================================================
+
+const CRIT_EXPECTED := "expected"   # shipped behaviour: crit baked in as expected value
+const CRIT_ROLLED := "rolled"       # variance model: same mean, crit rolled per hit
+
+# -----------------------------------------------------------------------------
+# REACTION STATUS MODEL — HARNESS ASSUMPTION, NOT SHIPPED BEHAVIOUR
+#
+# reaction_system.gd carries an explicit TODO: "status application not yet
+# implemented". Nothing in the codebase ever writes the status flags that
+# ReactionSystem reads, so reactions can never fire in the real game today.
+# To measure the §5 target ("reaction contribution to total damage 15-25%") the
+# harness has to supply a status model of its own. It is declared here, in one
+# place, so the assumptions are auditable and easy to replace once the real
+# status system lands.
+#
+# Each attack applies its element's signature status for 2 rounds:
+#   Aqua    -> target  "wet"            (enables Burn / Freeze)
+#   Pyre    -> target  "pyre_aoe_zone"  (enables Void Crush, Pyre is the AoE element)
+#   Terra   -> self    "shield"         (enables Magnetize)
+#   Umbra   -> allies  "stealth"        (half of Shadow Veil)
+#   Ventus  -> allies  "dodge_ready"    (half of Shadow Veil)
+#   Aether  -> target  "pulled"         (enables Void Crush)
+#   Lux     -> allies  "lux_support"    (enables Echo)
+#   Fulmen / Glacies / Sona apply nothing: they are the trigger side.
+#
+# Umbra and Ventus grant their statuses team-wide rather than to themselves,
+# because §3.1 defines Shadow Veil as "Umbra stealth + Ventus dodge both
+# present" — a two-hero combo. Self-application would make it unreachable, as
+# no single unit could ever hold both flags.
+# -----------------------------------------------------------------------------
+
+const STATUS_DURATION := 2
+
+# Skill tags handed to ReactionSystem.check_reaction, by attacker element.
+const SKILL_TAGS := {
+	ElementData.Element.PYRE: [ReactionSystem.SKILL_TAG_AOE],
+	ElementData.Element.SONA: [ReactionSystem.SKILL_TAG_BUFF],
+	ElementData.Element.AETHER: [ReactionSystem.SKILL_TAG_PULL],
+}
+const NO_TAGS: Array = []
+
+# Mirrors CombatManager's adjacent-splash fraction for Burn "spreads to
+# adjacent enemies" and Magnetize chain hits.
+const SPLASH_FRACTION := 0.4
+
+# --- configuration -----------------------------------------------------------
+var level: int = 1
+var max_actions: int = 50          # CombatManager.max_turns
+var crit_mode: String = CRIT_EXPECTED
+var reactions_enabled: bool = false
+var skill_coefficient: float = 1.0
+
+## Force a team's SynergyBonus to a fixed value instead of the natural
+## resonance BattleCalculator computes. -1.0 means "use the natural value".
+## Used to isolate the §5 "synergy win rate bonus" target by running an
+## otherwise perfect mirror where only one side gets its resonance.
+var synergy_override: Array = [-1.0, -1.0]
+
+# Item 2 (gear budget probe): multiplicative gear bonus per stat. Effective
+# stat = base * (1 + gear_stats[stat]). Empty = no gear. Mirrors the dual-
+# aspect bonus shape in BattleCalculator.apply_stat_multipliers so the 640-
+# point table is never rewritten — gear scales the assembled unit only.
+# Set by the sweep harness for the max-gear balance scenario.
+var gear_stats: Dictionary = {}
+
+var rng := RandomNumberGenerator.new()
+
+# Which unit stat feeds resolve_hit()'s evasion roll. "lck" mirrors the LIVE
+# game (combat_manager.gd:295 passes target.lck), "eva" mirrors the Phase 5a
+# intent (EvasionChance = EVA / 1000). Selected via PHASE5_DODGE_STAT so both
+# baselines can be measured from the same harness.
+var dodge_stat: String = "lck"
+
+var _stat_cache: Dictionary = {}
+
+
+func configure(cfg: Dictionary) -> void:
+	level = cfg.get("level", level)
+	max_actions = cfg.get("max_actions", max_actions)
+	crit_mode = cfg.get("crit_mode", crit_mode)
+	reactions_enabled = cfg.get("reactions", reactions_enabled)
+	skill_coefficient = cfg.get("skill_coefficient", skill_coefficient)
+	synergy_override = cfg.get("synergy_override", [-1.0, -1.0])
+	rng.seed = cfg.get("seed", 20260804)
+
+
+func _synergy_for(team_idx: int, team: Array) -> float:
+	var override: float = synergy_override[team_idx]
+	if override >= 0.0:
+		return override
+	return BattleCalculator.get_total_synergy_bonus(_alive_elements(team))
+
+
+# -----------------------------------------------------------------------------
+# STAT SOURCING — via the real HeroData/ElementData path, cached per element+level
+# -----------------------------------------------------------------------------
+
+func _get_stats(element: int, lvl: int) -> Dictionary:
+	var key := element * 10000 + lvl
+	if _stat_cache.has(key):
+		return _stat_cache[key]
+	var hero := HeroData.new()
+	hero.primary_element = element
+	var stats := hero.get_total_stats(lvl)
+	_stat_cache[key] = stats
+	return stats
+
+
+func _make_unit(element: int, team_idx: int) -> Dictionary:
+	var s := _get_stats(element, level)
+	# Item 2 gear budget probe: apply multiplicative gear bonus per stat.
+	for k in gear_stats.keys():
+		var g := float(gear_stats.get(k, 0.0))
+		if g != 0.0 and s.has(k):
+			s[k] = int(float(s[k]) * (1.0 + g))
+	var crt := int(s.get("CRT", 50))
+	return {
+		"element": element,
+		"team": team_idx,
+		"max_hp": float(s.get("HP", 100)),
+		"hp": float(s.get("HP", 100)),
+		"atk": float(s.get("ATK", 50)),
+		"def": float(s.get("DEF", 30)),
+		"spd": float(s.get("SPD", 50)),
+		"eva": float(s.get("EVA", 50)),
+		"lck": float(s.get("LCK", 50)),
+		"crit_chance": BattleCalculator.get_crit_chance(crt),
+		"crit_damage": BattleCalculator.get_crit_damage(crt),
+		"alive": true,
+		"init": 0.0,
+		"statuses": {},
+	}
+
+
+# -----------------------------------------------------------------------------
+# SERIES RUNNER
+# team_a_elements / team_b_elements are arrays of ElementData.Element.
+# Returns aggregate statistics over `battles` repetitions.
+# -----------------------------------------------------------------------------
+
+func run_series(team_a_elements: Array, team_b_elements: Array, battles: int) -> Dictionary:
+	var teams: Array = [[], []]
+	for e in team_a_elements:
+		teams[0].append(_make_unit(e, 0))
+	for e in team_b_elements:
+		teams[1].append(_make_unit(e, 1))
+
+	var order: Array = []
+	for u in teams[0]:
+		order.append(u)
+	for u in teams[1]:
+		order.append(u)
+
+	var agg := {
+		"battles": battles,
+		"a_wins": 0,
+		"b_wins": 0,
+		"draws": 0,
+		"total_actions": 0,
+		"total_rounds": 0,
+		"total_attacks": 0,
+		"total_damage": 0.0,
+		"reaction_extra_damage": 0.0,
+		"damage_prevented": 0.0,
+		"hp_bars_per_hit": 0.0,   # sum of (damage / target max HP); >1.0 means one-shot
+		"kills": 0,
+		"reaction_counts": {},
+	}
+
+	for i in range(battles):
+		_run_one(teams, order, agg)
+
+	return agg
+
+
+func _run_one(teams: Array, order: Array, agg: Dictionary) -> void:
+	# --- reset --------------------------------------------------------------
+	for u in order:
+		u.hp = u.max_hp
+		u.alive = true
+		u.init = rng.randf()
+		if not u.statuses.is_empty():
+			u.statuses.clear()
+
+	# Turn order: SPD descending, ties broken by a per-battle random initiative
+	# roll. CombatManager sorts on SPD alone, which makes every equal-SPD tie
+	# resolve in favour of whichever team was appended first; randomising the
+	# tie-break is what makes mirror matches a fair coin-flip.
+	order.sort_custom(func(a, b):
+		if a.spd == b.spd:
+			return a.init > b.init
+		return a.spd > b.spd)
+
+	var alive := [teams[0].size(), teams[1].size()]
+	var synergy := [
+		_synergy_for(0, teams[0]),
+		_synergy_for(1, teams[1]),
+	]
+
+	var actions := 0
+	var rounds := 0
+	var idx := 0
+	var n := order.size()
+	var winner := -1
+
+	while true:
+		if alive[0] <= 0:
+			winner = 1
+			break
+		if alive[1] <= 0:
+			winner = 0
+			break
+		if actions >= max_actions:
+			winner = -1
+			break
+
+		# advance to the next living unit, ticking statuses on each wrap
+		var guard := 0
+		while not order[idx].alive and guard <= n * 2:
+			idx += 1
+			if idx >= n:
+				idx = 0
+				rounds += 1
+				if reactions_enabled:
+					_tick_statuses(order)
+			guard += 1
+
+		var unit: Dictionary = order[idx]
+		idx += 1
+		if idx >= n:
+			idx = 0
+			rounds += 1
+			if reactions_enabled:
+				_tick_statuses(order)
+
+		actions += 1
+
+		# Freeze stun: the unit loses its action but the turn still passes.
+		if reactions_enabled and _status_active(unit.statuses, "stunned"):
+			unit.statuses.erase("stunned")
+			continue
+
+		var foe_team: int = 1 - int(unit.team)
+		var foes: Array = teams[foe_team]
+		var target := _pick_target(foes, alive[foe_team])
+		if target.is_empty():
+			continue
+
+		var killed := _attack(unit, target, foes, teams[int(unit.team)], synergy[int(unit.team)], agg)
+		if killed > 0:
+			alive[foe_team] -= killed
+			if alive[foe_team] > 0:
+				synergy[foe_team] = _synergy_for(foe_team, foes)
+
+	agg.total_actions += actions
+	agg.total_rounds += rounds
+	if winner == 0:
+		agg.a_wins += 1
+	elif winner == 1:
+		agg.b_wins += 1
+	else:
+		agg.draws += 1
+
+
+func _alive_elements(team: Array) -> Array:
+	var out: Array = []
+	for u in team:
+		if u.alive:
+			out.append(u.element)
+	return out
+
+
+func _pick_target(foes: Array, alive_count: int) -> Dictionary:
+	if alive_count <= 0:
+		return {}
+	var pick := rng.randi_range(0, alive_count - 1)
+	var seen := 0
+	for u in foes:
+		if u.alive:
+			if seen == pick:
+				return u
+			seen += 1
+	return {}
+
+
+# -----------------------------------------------------------------------------
+# ATTACK RESOLUTION — returns number of foes killed
+# -----------------------------------------------------------------------------
+
+func _attack(attacker: Dictionary, target: Dictionary, foes: Array, allies: Array, synergy: float, agg: Dictionary) -> int:
+	var killed := 0
+	agg.total_attacks += 1
+
+	# 1) EVASION GATE — mirrors combat_manager.gd::_resolve_skill. resolve_hit
+	#    rolls the dodge (using the defender's evasion stat) BEFORE the §8.4
+	#    damage formula. A dodged hit deals 0 and applies no status / reaction,
+	#    so the rest of this function is skipped. `dodge_stat` selects which unit
+	#    stat feeds the roll: "lck" mirrors the live game (combat_manager.gd:295
+	#    passes target.lck), "eva" mirrors the Phase 5a intent.
+	var crit_chance: float = attacker.crit_chance
+	if crit_mode == CRIT_ROLLED:
+		crit_chance = 1.0 if rng.randf() < attacker.crit_chance else 0.0
+	var hit = BattleCalculator.resolve_hit(
+		{"ATK": attacker.atk},
+		{"DEF": target.def},
+		skill_coefficient,
+		attacker.element,
+		target.element,
+		crit_chance,
+		attacker.crit_damage,
+		synergy,
+		int(target[dodge_stat]),
+		rng
+	)
+	if hit["dodged"]:
+		return 0
+
+	# 2) Reaction check (status-based), after the dodge gate.
+	var reaction := {}
+	if reactions_enabled:
+		var tags: Array = SKILL_TAGS.get(attacker.element, NO_TAGS)
+		reaction = ReactionSystem.check_reaction(attacker.element, target.statuses, tags)
+		if reaction[ReactionSystem.RES_TRIGGERED]:
+			var name: String = reaction[ReactionSystem.RES_REACTION]
+			agg.reaction_counts[name] = agg.reaction_counts.get(name, 0) + 1
+
+	# 3) Shadow Veil: the defender is untouchable for the exchange.
+	if reactions_enabled and reaction.get(ReactionSystem.RES_IMMUNITY, 0) > 0:
+		agg.damage_prevented += hit["damage"]
+		return 0
+
+	var base: float = hit["damage"]
+	var mult: float = reaction.get(ReactionSystem.RES_DAMAGE_MULT, 1.0) if reactions_enabled else 1.0
+	var final: float = base * mult
+
+	agg.total_damage += final
+	agg.reaction_extra_damage += final - base
+	agg.hp_bars_per_hit += final / target.max_hp
+
+	if _damage(target, final):
+		killed += 1
+		agg.kills += 1
+
+	if reactions_enabled and reaction.get(ReactionSystem.RES_TRIGGERED, false):
+		killed += _apply_reaction_side_effects(reaction, attacker, target, foes, final, agg)
+
+	if reactions_enabled:
+		_apply_statuses(attacker, target, allies)
+
+	return killed
+
+
+func _damage(unit: Dictionary, amount: float) -> bool:
+	unit.hp -= max(1.0, amount)
+	if unit.hp <= 0.0:
+		unit.hp = 0.0
+		unit.alive = false
+		return true
+	return false
+
+
+func _apply_reaction_side_effects(reaction: Dictionary, attacker: Dictionary, target: Dictionary, foes: Array, final: float, agg: Dictionary) -> int:
+	var killed := 0
+	var name: String = reaction[ReactionSystem.RES_REACTION]
+
+	match name:
+		"Shatter":
+			target.statuses.erase("frozen")
+		"Freeze":
+			target.statuses.erase(ReactionSystem.STATUS_WET)
+			target.statuses[ReactionSystem.STATUS_FROZEN] = {"turns": STATUS_DURATION}
+			target.statuses["stunned"] = {"turns": reaction[ReactionSystem.RES_STUN]}
+		"Burn":
+			# "spreads to adjacent enemies" — splash at CombatManager's 0.4x
+			var splash := final * SPLASH_FRACTION
+			for u in foes:
+				if u.alive and u != target:
+					agg.total_damage += splash
+					agg.reaction_extra_damage += splash
+					if _damage(u, splash):
+						killed += 1
+					break
+		"Magnetize":
+			target.statuses.erase(ReactionSystem.STATUS_SHIELD)
+			var chained := 0
+			var limit: int = reaction[ReactionSystem.RES_CHAIN]
+			for u in foes:
+				if chained >= limit:
+					break
+				if u.alive and u != target:
+					var chain_dmg := final * SPLASH_FRACTION
+					agg.total_damage += chain_dmg
+					agg.reaction_extra_damage += chain_dmg
+					if _damage(u, chain_dmg):
+						killed += 1
+					chained += 1
+		"Void Crush":
+			target.statuses.erase(ReactionSystem.STATUS_PULL)
+		"Echo":
+			# Doubles buff duration. The harness has no buff system, so this is
+			# counted as a trigger but contributes no damage.
+			pass
+
+	return killed
+
+
+func _apply_statuses(attacker: Dictionary, target: Dictionary, allies: Array) -> void:
+	match attacker.element:
+		ElementData.Element.AQUA:
+			target.statuses[ReactionSystem.STATUS_WET] = {"turns": STATUS_DURATION}
+		ElementData.Element.PYRE:
+			target.statuses[ReactionSystem.STATUS_PYRE_AOE] = {"turns": STATUS_DURATION}
+		ElementData.Element.TERRA:
+			attacker.statuses[ReactionSystem.STATUS_SHIELD] = {"turns": STATUS_DURATION}
+		ElementData.Element.UMBRA:
+			for a in allies:
+				if a.alive:
+					a.statuses[ReactionSystem.STATUS_STEALTH] = {"turns": STATUS_DURATION}
+		ElementData.Element.VENTUS:
+			for a in allies:
+				if a.alive:
+					a.statuses[ReactionSystem.STATUS_DODGE] = {"turns": STATUS_DURATION}
+		ElementData.Element.AETHER:
+			target.statuses[ReactionSystem.STATUS_PULL] = {"turns": STATUS_DURATION}
+		ElementData.Element.LUX:
+			for a in allies:
+				if a.alive:
+					a.statuses[ReactionSystem.STATUS_LUX_SUPPORT] = {"turns": STATUS_DURATION}
+
+
+func _tick_statuses(order: Array) -> void:
+	for u in order:
+		if u.statuses.is_empty():
+			continue
+		var expired: Array = []
+		for k in u.statuses:
+			var v = u.statuses[k]
+			if v is Dictionary:
+				v["turns"] = int(v.get("turns", 0)) - 1
+				if int(v["turns"]) <= 0:
+					expired.append(k)
+		for k in expired:
+			u.statuses.erase(k)
+
+
+func _status_active(statuses: Dictionary, name: String) -> bool:
+	if not statuses.has(name):
+		return false
+	var v = statuses[name]
+	if v is Dictionary:
+		return int(v.get("turns", 0)) >= 1
+	return v == true

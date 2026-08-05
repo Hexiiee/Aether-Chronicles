@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HeroData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
+
+[resource]
+script = ExtResource("1_hero")
+id = "hero_volt"
+display_name = "Volt Striker"
+primary_element = 4
+secondary_element = 4
+base_hp = 75
+base_atk = 105
+base_def = 75
+base_spd = 100
+base_eva = 80
+base_crt = 120
+base_lck = 70
+hidden_unlock_flag = ""
+skills = []
+portrait_texture = null
+card_art_texture = null

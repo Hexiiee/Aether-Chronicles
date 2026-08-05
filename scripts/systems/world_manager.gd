@@ -1,0 +1,143 @@
+extends Node
+class_name WorldManager
+
+# =============================================================================
+# PHASE 4A — WORLD / NATION INTEGRATION (design doc Section 3.2)
+#
+# Tracks where the player currently is and turns that into combat modifiers:
+# "Elemental Nations buff their native element by +10% all stats when fighting
+#  inside their borders."
+#
+# The buff is a property of the LAND, not of the team: any combatant of the
+# nation's native element is buffed inside those borders, friend or feral.
+# Region ids match QuestProgression location ids, so region_entered can be
+# forwarded straight into the Phase 3A unlock conditions.
+# =============================================================================
+
+signal region_entered(region_id: String, previous_region_id: String)
+signal region_buff_changed(buff_element: int, multiplier: float)
+
+const DEFAULT_REGION: String = "hollow_wilds"
+
+var current_region_id: String = DEFAULT_REGION
+var visited_regions: Dictionary = {}
+
+
+func _ready() -> void:
+	visited_regions[current_region_id] = true
+
+
+# -----------------------------------------------------------------------------
+# REGION TRAVEL
+# -----------------------------------------------------------------------------
+
+## Move the player into a region. Returns false (and changes nothing) for an
+## unknown region id. Re-entering the current region is a no-op: no signal.
+func enter_region(region_id: String) -> bool:
+	if not RegionData.has_region(region_id):
+		push_warning("WorldManager: unknown region '%s'" % region_id)
+		return false
+	# Section 22 (Movement Abilities): a glide-required region is a hard
+	# Metroidvania gate — unreachable until the glide ability is unlocked.
+	if RegionData.get_glide_required(region_id) and not GameManager.get_player_flag("unlocked_glide", false):
+		push_warning("WorldManager: region '%s' requires the glide ability (unlocked_glide)" % region_id)
+		return false
+	if region_id == current_region_id:
+		return true
+
+	var previous := current_region_id
+	var previous_buff := RegionData.get_buff_element(previous)
+	current_region_id = region_id
+	visited_regions[region_id] = true
+
+	region_entered.emit(region_id, previous)
+
+	var new_buff := RegionData.get_buff_element(region_id)
+	if new_buff != previous_buff:
+		region_buff_changed.emit(new_buff, get_native_buff_multiplier(region_id))
+	return true
+
+
+func has_visited(region_id: String) -> bool:
+	return visited_regions.get(region_id, false)
+
+
+func get_current_region() -> Dictionary:
+	return RegionData.get_region(current_region_id)
+
+
+func get_current_region_name() -> String:
+	return RegionData.get_display_name(current_region_id)
+
+
+func is_in_safe_zone() -> bool:
+	return RegionData.is_safe_zone(current_region_id)
+
+
+func get_danger_tier() -> int:
+	return RegionData.get_danger_tier(current_region_id)
+
+
+# -----------------------------------------------------------------------------
+# BUFF QUERIES
+# All of these default to the current region when region_id is omitted.
+# -----------------------------------------------------------------------------
+
+func _resolve(region_id: String) -> String:
+	return current_region_id if region_id.is_empty() else region_id
+
+
+## Element that receives the nation buff here (RegionData.NONE_ELEMENT if none).
+func get_buff_element(region_id: String = "") -> int:
+	return RegionData.get_buff_element(_resolve(region_id))
+
+
+## The multiplier the buffed element enjoys here (1.10 in a nation, else 1.0).
+func get_native_buff_multiplier(region_id: String = "") -> float:
+	var buff_element := get_buff_element(region_id)
+	if buff_element == RegionData.NONE_ELEMENT:
+		return RegionData.NEUTRAL_MULTIPLIER
+	return RegionData.get_stat_multiplier(_resolve(region_id), buff_element)
+
+
+## Stat multiplier a specific element gets here: 1.10 or 1.0.
+func get_stat_multiplier(element: int, region_id: String = "") -> float:
+	return RegionData.get_stat_multiplier(_resolve(region_id), element)
+
+
+func is_buffed(element: int, region_id: String = "") -> bool:
+	return not is_equal_approx(get_stat_multiplier(element, region_id), RegionData.NEUTRAL_MULTIPLIER)
+
+
+## Buff a stat block for `element` in this region. Returns a new dictionary.
+func apply_region_buff(stats: Dictionary, element: int, region_id: String = "") -> Dictionary:
+	return RegionData.apply_region_buff(_resolve(region_id), element, stats)
+
+
+## UI/log-friendly snapshot of what the land is doing to combat right now.
+func get_buff_summary(region_id: String = "") -> Dictionary:
+	var resolved := _resolve(region_id)
+	var buff_element := RegionData.get_buff_element(resolved)
+	var has_buff := buff_element != RegionData.NONE_ELEMENT
+	return {
+		"region_id": resolved,
+		"display_name": RegionData.get_display_name(resolved),
+		"kind": RegionData.get_kind(resolved),
+		"safe_zone": RegionData.is_safe_zone(resolved),
+		"danger_tier": RegionData.get_danger_tier(resolved),
+		"buff_element": buff_element,
+		"buff_element_name": ElementData.get_element_name(buff_element) if has_buff else "",
+		"multiplier": get_native_buff_multiplier(resolved),
+		"bonus_percent": RegionData.NATION_NATIVE_BUFF * 100.0 if has_buff else 0.0,
+		"description": "%s: %s heroes fight at +%d%% all stats" % [
+			RegionData.get_display_name(resolved),
+			ElementData.get_element_name(buff_element),
+			int(RegionData.NATION_NATIVE_BUFF * 100.0)
+		] if has_buff else "%s: no elemental favour" % RegionData.get_display_name(resolved)
+	}
+
+
+func reset() -> void:
+	current_region_id = DEFAULT_REGION
+	visited_regions.clear()
+	visited_regions[current_region_id] = true

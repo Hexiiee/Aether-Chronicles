@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HeroData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
+
+[resource]
+script = ExtResource("1_hero")
+id = "hero_coral"
+display_name = "Coral Sentinel"
+primary_element = 1
+secondary_element = 1
+base_hp = 110
+base_atk = 70
+base_def = 95
+base_spd = 75
+base_eva = 85
+base_crt = 65
+base_lck = 85
+hidden_unlock_flag = ""
+skills = []
+portrait_texture = null
+card_art_texture = null

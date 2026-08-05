@@ -1,0 +1,146 @@
+extends Control
+class_name CombatUI
+
+@onready var player_grid: GridContainer = $PlayerGrid
+@onready var enemy_grid: GridContainer = $EnemyGrid
+@onready var turn_order_container: HBoxContainer = $TopPanel/TurnOrderContainer
+@onready var log_label: Label = $BottomPanel/LogLabel
+@onready var auto_fight_button: Button = $BottomPanel/AutoFightButton
+@onready var end_turn_button: Button = $BottomPanel/EndTurnButton
+
+var combat_manager: CombatManager
+var selected_attacker: Variant = null
+var unit_nodes: Dictionary = {}
+
+func _ready() -> void:
+	auto_fight_button.pressed.connect(_on_auto_fight)
+	end_turn_button.pressed.connect(_on_end_turn)
+
+func initialize(manager: CombatManager) -> void:
+	combat_manager = manager
+	if not combat_manager:
+		combat_manager = get_parent().get_node("CombatArena") as CombatManager
+	combat_manager.turn_started.connect(_on_turn_started)
+	combat_manager.turn_ended.connect(_on_turn_ended)
+	combat_manager.combat_ended.connect(_on_combat_ended)
+	combat_manager.damage_dealt.connect(_on_damage_dealt)
+	combat_manager.hero_summoned.connect(_on_hero_summoned)
+	_render_units()
+
+func _render_units() -> void:
+	if not player_grid or not enemy_grid:
+		return
+
+	for child in player_grid.get_children():
+		child.queue_free()
+	for child in enemy_grid.get_children():
+		child.queue_free()
+	unit_nodes.clear()
+
+	for unit in combat_manager.player_team:
+		var card = _create_unit_card(unit, true)
+		player_grid.add_child(card)
+		unit_nodes[unit] = card
+
+	for unit in combat_manager.enemy_team:
+		var card = _create_unit_card(unit, false)
+		enemy_grid.add_child(card)
+		unit_nodes[unit] = card
+
+func _create_unit_card(unit: Dictionary, is_player: bool) -> Control:
+	var panel = preload("res://scenes/ui/unit_card.tscn").instantiate()
+	if panel.has_method("set_unit"):
+		panel.set_unit(unit, is_player)
+		panel.selected.connect(_on_unit_selected)
+	return panel
+
+func _on_unit_selected(unit: Dictionary) -> void:
+	if combat_manager.state != CombatManager.State.SELECT_TARGET:
+		return
+	if not unit.alive:
+		return
+	if unit.team == CombatManager.Team.PLAYER:
+		selected_attacker = unit
+		_highlight_player(unit)
+	else:
+		if selected_attacker and selected_attacker.alive:
+			combat_manager.player_select_target(selected_attacker, unit)
+			selected_attacker = null
+			_clear_highlights()
+
+func _highlight_player(unit: Dictionary) -> void:
+	_clear_highlights()
+	var card = unit_nodes.get(unit)
+	if card and card.has_method("highlight"):
+		card.highlight(true)
+
+func _clear_highlights() -> void:
+	for card in unit_nodes.values():
+		if card and card.has_method("highlight"):
+			card.highlight(false)
+
+func _on_turn_started(unit: Dictionary) -> void:
+	_add_log("%s's turn" % unit.hero_data.display_name)
+	_render_turn_order()
+
+func _on_turn_ended(_unit: Dictionary) -> void:
+	pass
+
+func _on_combat_ended(result: String) -> void:
+	_add_log("Combat ended: %s" % result)
+	end_turn_button.disabled = true
+
+func _on_damage_dealt(target: Node2D, amount: int, element: ElementData.Element) -> void:
+	_spawn_damage_popup(target, amount, element)
+	var card = unit_nodes.values().find(target)
+	if card and card.has_method("update_hp"):
+		for unit in combat_manager.get_all_units():
+			if unit.node == target:
+				card.update_hp(unit.hp, unit.max_hp)
+				break
+
+func _on_hero_summoned(_hero: Dictionary, _slot: int, _team: String) -> void:
+	pass
+
+func _spawn_damage_popup(target: Node2D, amount: int, element: ElementData.Element) -> void:
+	var popup = preload("res://scenes/ui/damage_popup.tscn").instantiate()
+	if popup.has_method("show_damage"):
+		popup.show_damage(target.global_position, amount, element)
+	get_tree().current_scene.add_child(popup)
+
+func _render_turn_order() -> void:
+	if not turn_order_container:
+		return
+	for child in turn_order_container.get_children():
+		child.queue_free()
+	for unit in combat_manager.turn_order:
+		if not unit.alive:
+			continue
+		var icon = preload("res://scenes/ui/turn_icon.tscn").instantiate()
+		if icon.has_method("set_unit"):
+			icon.set_unit(unit)
+		turn_order_container.add_child(icon)
+
+func _add_log(message: String) -> void:
+	if log_label:
+		log_label.text = message
+
+func _on_auto_fight() -> void:
+	if combat_manager.state == CombatManager.State.ENDED:
+		return
+	for unit in combat_manager.player_team:
+		if unit.alive and unit.team == CombatManager.Team.PLAYER:
+			var targets = combat_manager.enemy_team.filter(func(u): return u.alive)
+			if targets.is_empty():
+				break
+			var target = targets.pick_random()
+			combat_manager.player_select_target(unit, target)
+
+func _on_end_turn() -> void:
+	if combat_manager.state == CombatManager.State.SELECT_TARGET:
+		var current = combat_manager.get_current_unit()
+		if current and current.team == CombatManager.Team.PLAYER:
+			combat_manager.turn_ended.emit(current)
+			combat_manager.state = CombatManager.State.IDLE
+			combat_manager.current_turn_index = (combat_manager.current_turn_index + 1) % combat_manager.turn_order.size()
+			combat_manager._advance_turn()

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_shadow_drain"
+display_name = "Shadow Drain"
+description = "Siphons life force from an enemy to heal the user."
+skill_type = 0
+target_type = 3
+element = 6
+coefficient = 1.0
+cooldown = 2
+charges = 1
+icon_texture = null
+vfx_scene = null

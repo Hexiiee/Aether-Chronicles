@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://element_card"]
+
+[ext_resource type="Script" path="res://scripts/ui/element_card.gd" id="1_card"]
+
+[node name="ElementCard" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 200.0
+offset_bottom = 280.0
+script = ExtResource("1_card")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_right = 200.0
+offset_bottom = 280.0
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 190.0
+offset_bottom = 270.0
+
+[node name="Icon" type="TextureRect" parent="Panel/VBox"]
+layout_mode = 2
+offset_right = 180.0
+offset_bottom = 180.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+offset_top = 190.0
+offset_right = 180.0
+offset_bottom = 230.0
+text = "Element Name"
+horizontal_alignment = 1
+
+[node name="TypeLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+offset_top = 235.0
+offset_right = 180.0
+offset_bottom = 270.0
+text = "Core Element"
+horizontal_alignment = 1

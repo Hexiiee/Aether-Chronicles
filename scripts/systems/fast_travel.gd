@@ -1,0 +1,92 @@
+extends RefCounted
+class_name FastTravel
+
+# =============================================================================
+# §14.9 — MOVEMENT ABILITIES: FAST TRAVEL LOGIC
+#
+# Logic module only (no UI/input glue). Mirrors the Phase 3A unlock-flag
+# pattern: discovering a waypoint writes a "waypoint_<id>" flag into the
+# player's save (ElementDiscoveryManager.set_flag), so it survives the
+# existing save/load round-trip used by test_save_load_roundtrip.gd.
+#
+# Teleport is BLOCKED while combat is active (GameManager.combat_active),
+# matching the design's "disabled during combat/raids" note. The selection
+# list still renders during combat — the button is just disabled at travel
+# time via can_travel_to().
+#
+# The visual glue (a map UI + a falling body landing at the recorded position)
+# attaches once the §13/§14 protagonist exists. This module models the state
+# and performs the region change via WorldManager through GameManager.
+# =============================================================================
+
+const WAYPOINT_FLAG_PREFIX := "waypoint_"
+
+var last_travel_waypoint: String = ""
+var last_travel_region: String = ""
+var last_travel_position: Vector2 = Vector2.ZERO
+
+
+static func _flag_name(id: String) -> String:
+	return WAYPOINT_FLAG_PREFIX + id
+
+
+## Record that the player has physically reached `id`. Persists via the
+## existing save system. Returns false for an unknown waypoint id, or if the
+## waypoint requires glide and the ability is not yet unlocked (Section 22
+## Metroidvania gate — the sinkhole / cliff perch cannot even be discovered
+## until the player can glide).
+func discover_waypoint(id: String) -> bool:
+	if not WaypointRegistry.has_waypoint(id):
+		return false
+	if WaypointRegistry.get_glide_required(id) and not GameManager.get_player_flag("unlocked_glide", false):
+		return false
+	GameManager.element_discovery.set_flag(_flag_name(id), true)
+	return true
+
+
+## Whether `id` has been discovered (read from the persistent save flags).
+func is_discovered(id: String) -> bool:
+	return GameManager.element_discovery.get_flag(_flag_name(id), false)
+
+
+## Every registered waypoint the player has discovered, in registry order.
+func get_discovered_waypoints() -> Array[String]:
+	var out: Array[String] = []
+	for id in WaypointRegistry.get_all_waypoint_ids():
+		if is_discovered(id):
+			out.append(id)
+	return out
+
+
+## Waypoints currently selectable in the fast-travel UI: discovered ones only.
+func get_available_waypoints() -> Array[String]:
+	return get_discovered_waypoints()
+
+
+## True if `id` can be travelled to right now: discovered AND not in combat.
+## Glide-required waypoints additionally need the glide ability unlocked.
+func can_travel_to(id: String) -> bool:
+	if not is_discovered(id):
+		return false
+	if GameManager.combat_active:
+		return false
+	if WaypointRegistry.get_glide_required(id) and not GameManager.get_player_flag("unlocked_glide", false):
+		return false
+	return true
+
+
+## Teleport to a discovered waypoint. Returns false if undiscovered, or if
+## combat is active (blocked). On success, changes the active region via
+## WorldManager and records the landing position.
+func travel_to(id: String) -> bool:
+	if not can_travel_to(id):
+		return false
+	var region_id := WaypointRegistry.get_region_id(id)
+	if region_id.is_empty():
+		return false
+	if not GameManager.travel_to(region_id):
+		return false
+	last_travel_waypoint = id
+	last_travel_region = region_id
+	last_travel_position = WaypointRegistry.get_position(id)
+	return true

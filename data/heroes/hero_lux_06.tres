@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="HeroData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="HeroData" format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
 [ext_resource type="Resource" path="res://data/skills/skill_hero_lux_06_1.tres" id="2_s1"]
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="2_yunwy"]
 [ext_resource type="Resource" path="res://data/skills/skill_hero_lux_06_2.tres" id="3_s2"]
 
 [resource]
@@ -9,7 +10,6 @@ script = ExtResource("1_hero")
 id = "hero_lux_06"
 display_name = "Prismatic Crystal Automaton"
 primary_element = 5
-secondary_element = -1
 base_hp = 105
 base_atk = 90
 base_def = 105
@@ -17,7 +17,5 @@ base_spd = 80
 base_eva = 80
 base_crt = 85
 base_lck = 115
-hidden_unlock_flag = ""
-skills = [ExtResource("2_s1"), ExtResource("3_s2")]
-portrait_texture = null
-card_art_texture = null
+skills = Array[ExtResource("2_yunwy")]([ExtResource("2_s1"), ExtResource("3_s2")])
+custom_vfx_preset = "solar_flare"

@@ -24,7 +24,7 @@ As of 2026-08-04, Phases 1–3C and Phase 4 have been independently verified aga
 >
 > **Live Phase-5 balance sweep re-run (10 scenarios, 5.44M battles, 13.4 min):** the headline best-vs-worst win-rate gap is **41 percentage points** (Terra 70.6% → Glacies 30.0%) — i.e. the §5 "< 5pt" target is missed by ~42pts, as expected. The §11 static checks (matrix symmetry, 2/2 strengths, 640 budget, synergy cap) all PASS; the §5 *targets* for win-rate gap (41 vs <5), synergy bonus (+46 vs +20–30), and reaction damage share (2.4% vs 15–25%) still FAIL.
 >
-> **12-suite regression (re-run live this session):** 9 suites still match their documented 0-failure counts — `damage_formula` 9, `ui_gating` 11, `balance_simulation` 34, `discovery_progression` 45, `battle_calculator` 49, `reaction_system` 62, `dead_stat_remediation` 580, `raw_hero_combat` 6, `reaction_integration` 16. **CORRECTION (2026-08-04, fresh live re-run against files on disk):** the three suites listed below as "regressed" in the original write-up of this block were **not reproducible** in a fresh live run (autoloads loaded). They are already reconciled to the recompressed table and currently pass with 0 failures — the earlier "regressed" figures were inaccurate and are corrected here:
+> **12-suite regression (re-run live this session):** 9 suites still match their documented 0-failure counts — `damage_formula` 9, `ui_gating` 11, `balance_simulation` 34, `discovery_progression` 45, `battle_calculator` 49, `reaction_system` 62, `dead_stat_remediation` 580, `raw_hero_combat` 26, `reaction_integration` 16. **CORRECTION (2026-08-04, fresh live re-run against files on disk):** the three suites listed below as "regressed" in the original write-up of this block were **not reproducible** in a fresh live run (autoloads loaded). They are already reconciled to the recompressed table and currently pass with 0 failures — the earlier "regressed" figures were inaccurate and are corrected here:
 >
 > - `test_world_dungeon_integration.gd`: **156/0** (not 142/14) — already asserts the compressed Pyre ATK = 106 (not the pre-compression 120; see lines 198/213/224), so no stale-constant failure occurs.
 > - `test_discovery_event_flow.gd`: **23/0** (not 21/2) — the discovery-notification `icon.modulate` and the re-rendered ElementGrid card are correctly tinted with the element colour; the "white tint" failure was not present.
@@ -182,7 +182,7 @@ All 10 elements interact on an extended rock-paper-scissors matrix. The matrix i
 ### 2.3 Damage Formula
 
 ```text
-FinalDamage = max(BaseDamage * ElementMultiplier * (1 + CritChance * (CritDamage - 1.0)) * (1 + SynergyBonus) - Defense, BaseDamage * ElementMultiplier * 0.25)
+FinalDamage = max(BaseDamage * ElementMultiplier * (1 + CritChance * (CritDamage - 1.0)) * (1 + SynergyBonus) * (1 - Defense), BaseDamage * ElementMultiplier * 0.25)
 ```
 
 Where:
@@ -192,7 +192,9 @@ Where:
 - `CritChance` = CRT / 1000 (e.g., 120 CRT = 12% crit chance), clamped to 75% max
 - `CritDamage` = 1.5x + max(0, CRT - 100) * 0.005
 - `SynergyBonus` = Team Resonance (Elemental Damage %) + Role Bonus (placeholder 0.0)
-- `Defense` = DEF * 0.5 (soft cap: final damage never below 25% of pre-defense raw damage)
+- `Defense` = **proportional mitigation** `defender_def / (defender_def + 600.0)` (adopted 2026-08-06). This is a *multiplier on pre-defense damage*, not a flat subtraction — it prevents negative damage, keeps high-ATK Level-500 scaling from invalidating tank stats, and removes the old `DEF * 0.5` flat term that broke the "640-pt budget = balanced" assumption (the flat term made high-DEF Terra far tankier than its point total implied; see §2.1 HP note). Soft floor: final damage never drops below 25% of pre-defense raw damage (`HARD_FLOOR = 0.25`).
+
+> **HP POOL SCALE (2026-08-06, one-shot fix).** The 640-point stat budget (§2.1) is an *allocation* device guaranteeing every element spends the same total; it is not a statement about the units combat maths should use. HP is a POOL consumed across many hits, whereas ATK/DEF/SPD/CRT are per-hit RATES. Budgeting them on one scale made HP (71–117) the same magnitude as ATK (78–106), while a median hit multiplies ATK by a skill coefficient (~1.40 median, authored 0.20–2.20 range) and the element matrix (up to 1.25×) — so a median hit landed at ~1.2× the target's entire health bar (measured 65.4% of landed hits were one-shots; a 1v1 lasted 1.6 actions). `HeroData.HP_POOL_SCALE = 5.0` converts HP budget points into an HP pool (`base["HP"] = int(base["HP"] * 5.0)`), applied last so level growth stays a pure multiple of the 640-point allocation. The 5× is a UNIFORM multiplier — it changes no element's share of the 640 points, no element's HP relative to any other, and not one term of the §8.4 damage formula. Value chosen from a 10×10 sweep against the real authored coefficient pool: x1 → 65.4% one-shots / 1.6 actions; x5 → 0.0% one-shots / 8.2 actions (first zero-one-shot scale; 3v3 ~26 actions, well under the stalemate cap's ~50-action draw ceiling). Every §11 static check reads `ElementData.BASE_STATS` and is untouched — the 5× lives only in `get_total_stats`.
 
 Note: The crit term uses `(CritDamage - 1.0)` rather than `CritDamage` to avoid double-counting the base 1.0 multiplier. The Section 8.4 code sample reflects this correct form.
 
@@ -291,7 +293,7 @@ Create the element database, interaction matrix, and balance constants as Godot 
 
 Hook the element system into the existing damage formula, skill system, and hero database. Implement core reactions.
 
-**Status:** Verified complete — `combat_manager.gd` → `BattleCalculator.calculate_damage` implements the full Section 8.4 / 2.3 formula, checked line-by-line; all 6 sub-checks pass: real `ElementMatrix.get_multiplier` lookup (combat_manager.gd:163), CritChance clamped to 75% (battle_calculator.gd:36-37), CritDamage term uses `(crit_damage - 1.0)` (battle_calculator.gd:25), SynergyBonus from same-element team resonance (combat_manager.gd:166-169 → battle_calculator.gd:49-61), 25%-of-raw soft floor (battle_calculator.gd:27), Defense = DEF × 0.5 (battle_calculator.gd:26). `test_damage_formula.gd` (9 assertions / 6 tests, all pass) locks the formula with known input/output pairs; core reactions (§3.1) separately covered by `test_reaction_system.gd` (62 assertions / 10 tests). Minor note: code applies an extra `max(…, 1.0)` floor beyond the spec's two-arg `max` — stricter, not a violation. [2026-08-04; both suites re-executed live on 2026-08-04, 0 failures. The reaction suite's earlier "65 assertions" was a source-derived over-count; the live counter reports 62. Its "10 tests" is confirmed.]
+**Status:** Verified complete — `combat_manager.gd` → `BattleCalculator.calculate_damage` implements the full Section 8.4 / 2.3 formula, checked line-by-line; all 6 sub-checks pass: real `ElementMatrix.get_multiplier` lookup (combat_manager.gd:163), CritChance clamped to 75% (battle_calculator.gd:36-37), CritDamage term uses `(crit_damage - 1.0)` (battle_calculator.gd:25), SynergyBonus from same-element team resonance (combat_manager.gd:166-169 → battle_calculator.gd:49-61), 25%-of-raw soft floor (battle_calculator.gd:27), Defense = proportional mitigation `defender_def / (defender_def + 600.0)` (battle_calculator.gd:26, adopted 2026-08-06 — replaces the old flat `DEF × 0.5`). `test_damage_formula.gd` (9 assertions / 6 tests, all pass) locks the formula with known input/output pairs; core reactions (§3.1) separately covered by `test_reaction_system.gd` (62 assertions / 10 tests). Minor note: code applies an extra `max(…, 1.0)` floor beyond the spec's two-arg `max` — stricter, not a violation. [2026-08-04; both suites re-executed live on 2026-08-04, 0 failures. The reaction suite's earlier "65 assertions" was a source-derived over-count; the live counter reports 62. Its "10 tests" is confirmed.]
 
 > **INTEGRATION GAP — RESOLVED (2026-08-04).** The note above accurately captured the then-state: `combat_manager.gd` did not call `ReactionSystem` and wrote no statuses, so reactions could not fire in live combat. That gap is now **closed**: `combat_manager.gd::_resolve_skill` calls `ReactionSystem.check_reaction` (combat_manager.gd:303) and applies each element's signature status via `_apply_status` (combat_manager.gd:301, mapping at combat_manager.gd:340-352) *before* the reaction check; `_apply_reaction_side_effects` (combat_manager.gd:385) handles non-damage consequences (Shatter / Freeze stun / Burn spread / Magnetize chain / Void Crush / Echo). The Phase 5 reaction measurements are therefore now backed by the real in-combat reaction layer (see Step 4 re-run). The original blockquote is retained for audit; its "must be closed" condition is satisfied.
 
@@ -299,7 +301,7 @@ Hook the element system into the existing damage formula, skill system, and hero
 
 - `combat_manager.gd::_resolve_skill` calls `ReactionSystem.check_reaction` (combat_manager.gd:303) and applies statuses via `_apply_status` (combat_manager.gd:301); the per-element status-application rule is recorded in §3.1 (Aqua→wet, Pyre→pyre_aoe_zone, Terra→self shield, Aether→pull, Umbra→allies stealth, Ventus→allies dodge; Fulmen/Lux/Sona apply none).
 - `_apply_reaction_side_effects` (combat_manager.gd:385) handles Shatter / Freeze / Burn / Magnetize / Void Crush / Echo.
-- End-to-end live proof (2026-08-04): a real Quick Battle with raw `.tres` heroes (skills resolved autonomously by `SkillLoadoutManager`) deals damage AND fires reactions — confirmed by `test_reaction_integration.gd` (16 assertions / 5 tests, 0 failures, live) and `test_reaction_system.gd` (62 assertions / 10 tests, 0 failures, live), plus `test_raw_hero_combat.gd` (20 assertions / 0 failures, live) — loads raw `.tres` heroes that ship with `skills = []` and proves non-zero `damage_dealt` with no manual skill injection (the Step-1 skill-assignment gate). `test_discovery_event_flow.gd` Test 4 (23/5) re-renders the ElementGrid on discovery.
+- End-to-end live proof (2026-08-04): a real Quick Battle with raw `.tres` heroes (skills resolved autonomously by `SkillLoadoutManager`) deals damage AND fires reactions — confirmed by `test_reaction_integration.gd` (16 assertions / 5 tests, 0 failures, live) and `test_reaction_system.gd` (62 assertions / 10 tests, 0 failures, live), plus `test_raw_hero_combat.gd` (26 assertions / 0 failures, live; 2026-08-06 — reconciled to authored-skills reality: heroes now ship with real `skills`, and the non-mutation guard snapshots the loadout and asserts it is unaffected because CombatManager hands each unit a `duplicate()` of the loadout) — loads raw `.tres` heroes and proves non-zero `damage_dealt` with no manual skill injection (the Step-1 skill-assignment gate). `test_discovery_event_flow.gd` Test 4 (23/5) re-renders the ElementGrid on discovery.
 - [2026-08-04; all relevant suites re-executed live, 0 failures. The §3.1 status-application rule was added to the doc on 2026-08-04 to match the in-code mapping in `combat_manager.gd`.]
 
 ### Phase 3: Hidden Element Gating
@@ -496,9 +498,9 @@ static func calculate_damage(attacker: HeroData, defender: HeroData, skill: Skil
     var crit_chance = attacker.base_crt / 1000.0
     var crit_dmg = 1.5 + max(0, attacker.base_crt - 100) * 0.005
     var synergy = team_resonance
-    var defense = defender.base_def * 0.5
+    var mitigation = defender.base_def / (defender.base_def + 600.0)
     var raw = base * elem_mult * (1.0 + crit_chance * (crit_dmg - 1.0)) * (1.0 + synergy)
-    return max(1.0, raw - defense)
+    return max(raw * 0.25, raw * (1.0 - mitigation))
 ```
 
 ---
@@ -755,15 +757,21 @@ Movement upgrades are gear, in the Pokémon running-shoes/bicycle tradition — 
 | 5 | **Tether Spool** | Late | Grapple to marked anchor points. Vertical shortcuts without full Wall-Delve. |
 | 6 | **Freewing Mantle** — *"wings of freedom"* | **Level 100** | **Full flight.** See Section 16. |
 
-## 14.9 Movement Abilities: Glide, Stamina & Fast Travel
+## 14.9 Movement Abilities — Implementation Detail (canonical spec: SECTION 22)
+
+> **DEDUPE NOTE (2026-08-06).** The canonical *design* of Glide / Stamina /
+> Fast Travel now lives in **SECTION 22** (promoted from this old `§14.9`
+> parent heading on 2026-08-05 so the eight shipped `Section 22` code comments
+> resolve). This `§14.9` is kept only as the **implementation-detail** record —
+> the module inventory, tuned constants, and gate-location table that §22 does
+> not repeat. Do not rehash the §22.1–22.3 prose here; edit SECTION 22 for the
+> spec, and only the tables below for code specifics.
 
 Mid-game traversal abilities, implemented 2026-08-04 as logic modules with a live test suite (`tests/test_movement_abilities.gd` — 64 assertions across 12 tests, all green). They realize parts of the traversal design above: Glide is a stamina-gated *precursor* to the endgame Freewing Mantle flight (§16.1), and Fast Travel is the implemented form of the Shard Beacons teleport-waypoint concept (§16.2). Neither touches combat, reaction, or balance systems.
 
-### 14.9.1 Glide / Hover (stamina-gated flight)
+### 14.9.1 Modules & tuned constants
 
-Hold-button glide while airborne, powered by a stamina meter. It reduces fall speed significantly (not full flight — the body still drifts down slowly) with limited horizontal control, and is gated behind a Metroidvania-style unlock flag — the same `unlocked_*` pattern as the hidden-element discovery flags (§3.1 / Phase 3A).
-
-Two small, reusable modules model it:
+Two small, reusable modules model Glide:
 
 | Module | File | Role |
 | --- | --- | --- |
@@ -780,20 +788,14 @@ Tuned constants (verified live by the test suite):
 | `GlideController.FALL_SPEED_MULTIPLIER` | 0.35 | Gliding = 65% fall-speed reduction. |
 | `GlideController.HORIZONTAL_CONTROL` | 0.5 | Reduced steering authority while gliding. |
 
-Behavior: while airborne and holding, the controller drains stamina and enters `GLIDING` (fall-speed ×0.35, horizontal control ×0.5). At 0 stamina it auto-disengages to `AIRBORNE` (normal fall resumes). When grounded it regenerates. The future §13/§14 player controller calls `update()` each physics frame and reads `get_fall_speed_multiplier()` to scale gravity; it sets `unlocked` from the `unlocked_glide` player flag (Phase 3A pattern, locked by default).
-
-### 14.9.2 Fast Travel (long-range waypoint teleport)
-
-The player must physically reach a waypoint once to "discover" it; discovered waypoint IDs persist in the existing save system (the `waypoint_<id>` flags live in `ElementDiscoveryManager.player_flags`, the same save `test_save_load_roundtrip.gd` exercises). Once discovered, a map/list UI lets the player instantly travel to any discovered waypoint. Teleport is **blocked while combat is active** (`GameManager.combat_active`), matching the design note that fast travel should be disabled during combat/raids.
+Fast Travel modules:
 
 | Module | File | Role |
 | --- | --- | --- |
 | `WaypointRegistry` | `scripts/systems/waypoint_registry.gd` | Static, read-only registry of waypoints (mirrors `RegionData.REGIONS`): id, display name, region, landing position, `glide_required`. |
 | `FastTravel` | `scripts/systems/fast_travel.gd` | Logic: `discover_waypoint`, `is_discovered`, `get_discovered_waypoints`, `can_travel_to`, `travel_to`. Performs the region change via `WorldManager`. |
 
-Tests: undiscovered waypoints don't appear as options, discovered ones do, save/load persists state, and teleport moves the player to the correct region.
-
-### 14.9.3 Glide as a Metroidvania Progression Gate
+### 14.9.2 Glide-gated progression locations
 
 Glide is not a free perk — it gates real content. Three locations are wired to the `unlocked_glide` flag at the flag/region layer (reachability checks are real and testable now; the actual chasm/sinkhole *geometry* is deferred to the §13/§14 protagonist, which is still DESIGN ONLY — NOT SCHEDULED):
 
@@ -806,8 +808,6 @@ Glide is not a free perk — it gates real content. Three locations are wired to
 Implementation: `WaypointRegistry.get_glide_required(id)` (and `RegionData.get_glide_required(region_id)`) flag the sinkhole, the cliff perch, and the Aether Rift region. `FastTravel.discover_waypoint` / `can_travel_to` refuse glide-gated waypoints without `unlocked_glide`; `WorldManager.enter_region` returns `false` for a glide-gated region without the flag. All three cases are covered by `test_movement_abilities` Tests 10–12 (locked without glide, reachable with it).
 
 **Status:** ✅ Implemented (logic modules + live tests) — 2026-08-04. Geometry / visuals deferred to the §13/§14 protagonist.
-
-**Status:** 📋 DESIGN ONLY — NOT SCHEDULED (except §14.9 Movement Abilities — implemented 2026-08-04)
 
 ---
 
@@ -1341,26 +1341,130 @@ optional polish and carries no core-scope risk.
 
 ---
 
+## SECTION 26 — CADENCE TIMING (Combat Feel Layer)
+
+A unified timed-press mechanic layered over turn-based combat. It is a
+**combat-feel** layer: it does NOT modify the §8.4 damage formula —
+`calculate_damage` is never called from `cadence_timing.gd` and is never
+edited for this feature. Instead the timing outcome scales the **skill
+coefficient** fed into `BattleCalculator`, mathematically identical to a
+pre-formula multiplier:
+
+```text
+BaseDamage = ATK * (SkillCoefficient * cadence_mult * ElementMultiplier)
+```
+
+`cadence_mult` is a transient per-hit multiplier on the (player) unit's
+`cadence_mult` scratch field (combat_manager.gd:170), multiplied into the
+coefficient in `_resolve_skill` (combat_manager.gd:409) BEFORE the §8.4
+formula runs, then reset to 1.0 after each resolution. The hit still routes
+through the exact same `BattleCalculator.resolve_hit` / `calculate_damage`
+path as a normal hit. This is the same discipline §5a's evasion gate uses
+(the timing layer rides alongside the formula, never inside it).
+
+### 26.1 The Two Player Actions
+
+- **Cadence Strike (player's turn):** a timed press as the attack lands
+  grants bonus damage. Window opens on strike, the player's press timing is
+  read via `cadence_input` and applied to `attacker.cadence_mult`.
+- **Guard Cadence / Brace (enemy's turn):** a single timed "brace" press
+  reduces incoming damage. A perfect brace fully negates the hit (incoming
+  multiplier 0.0) and procs a small counter-hit (`PERFECT_BRACE_COUNTER_COEFF =
+  0.35`) that is routed through the SAME `_resolve_skill` damage pipeline
+  (attacker = the bracing unit) — not a separate calculation.
+
+Grades and effects (constants in `cadence_timing.gd`):
+
+| Grade | Strike mult | Brace mult | Effect |
+| ------- | ----------- | ---------- | ------ |
+| Perfect | ×1.25 | ×0.0 (full negate) | + small counter-hit on perfect brace |
+| Good | ×1.10 | ×0.60 (40% reduction) | — |
+| Miss | ×1.0 | ×1.0 | no effect |
+
+### 26.2 Window Derivation (NO new data table)
+
+The window length is DERIVED from `ElementMatrix.get_multiplier` so there is
+no new balance table to keep in sync:
+
+```text
+window_seconds = BASE_WINDOW / multiplier, clamped to [MIN_WINDOW, MAX_WINDOW]
+```
+
+- `BASE_WINDOW = 0.20`, `MIN_WINDOW = 0.12`, `MAX_WINDOW = 0.32`.
+- Resistant matchups (multiplier 0.8) → generous window (e.g. Terra→Pyre =
+  0.25 s). Advantageous matchups (1.25) → tight window (e.g. Pyre→Terra =
+  0.16 s). The brace window uses the SAME function on the incoming
+  attacker→defender matchup, mirroring the same element math.
+- The perfect band is the inner `PERFECT_BAND_FRACTION = 0.30` of the window,
+  centered (a press within ±15% of the window midpoint is perfect).
+
+### 26.3 Perfect Brace vs. Reaction Status (decided trade)
+
+A perfect brace NEGATES the damage but the reaction **status still applies**
+(combat_manager.gd routes the brace through the normal resolution after
+applying the 0.0 multiplier, so `_apply_status` still writes the status).
+Reasoning: keep perfect brace from being strictly dominant, avoid further
+suppressing reactions (already at ~2.4% damage share vs the 15–25% target),
+and create a real trade — you win the exchange but you are now Wet.
+
+### 26.4 Toggle & Determinism
+
+- `CombatManager.cadence_enabled` defaults to `false` so every existing
+  turn-based suite (and the balance simulator) is unaffected — all §8.4
+  numbers in this document are measured with cadence OFF.
+- Timing is fully scriptable: `CadenceTiming.set_now_provider(p)` injects a
+  deterministic clock, and `combat_manager.cadence_input` (Callable →
+  elapsed seconds) is supplied by the UI. `cadence_feedback(unit, grade, kind,
+  element)` emits per-resolution so the UI can play cheap feedback (radial
+  flash, grade sound, hit-stop).
+- `combat_arena_25d.gd` wires `_on_cadence_feedback` to a battle log line;
+  no damage math or formula constants live in the UI.
+
+### 26.5 Implementation & Verification
+
+`scripts/systems/cadence_timing.gd` (`RefCounted`, pure/deterministic,
+RNG-free) plus the integration hooks in `combat_manager.gd` (strike window +
+`cadence_mult`, brace window + perfect-brace counter-hit). Verified live:
+`tests/test_cadence_timing.gd` — **17 assertions / 14 tests**, 0 failures
+(window derivation per matchup, all three grades for strike and brace,
+perfect-brace negation + status-survives path, determinism stub). Added
+2026-08-06.
+
+---
+
+## KNOWN BALANCE LIMITATION — ELEMENT WIN-RATE GAP (28.5 pts)
+
+**Status: ACCEPTED / DEFERRED — a known limitation, not a bug and not "unresolved."** The 10-element 1v1 best-vs-worst win-rate gap currently measures **28.5 percentage points** (Terra highest → Glacies lowest; live `_balance_report.gd` sweep, 400 battles/pair, proportional-DEF + HP_POOL_SCALE = 5.0, real authored coefficient pool). This misses the §5 design target of <5 pts, **by decision at this stage**, for the diagnosed reason below.
+
+- The gap is **diffuse across all 7 stats**, not concentrated in one. Per-stat ablation shows no single fixable driver: equalizing DEF alone drops it ~10 pts, but equalizing ATK *or* SPD *raises* it, and equalizing ATK+SPD together *raises* it to ~41.8 pts. Only **equalizing all 7 stat blocks at once** collapses the gap (~2.5 pts). A real fix therefore needs a **full 640-pt stat-budget redesign across all 10 elements**, not a localized tweak.
+- Sections 13–20 (roster growth to 150, shard/fusion, new systems, items, endgame traversal) will keep shifting the balance math, so any precision stat-budget rework done now would be redone later.
+
+**Decision:** accept the 28.5-pt gap as a *known limitation* for the current development stage. **Revisit as a final balance-polish pass before launch**, once the element roster and systems are feature-complete and no longer moving. Reaction *damage share* (now ~22–31% on built teams after the 2026-08-06 reaction rebalance) and all §11 static checks (matrix symmetry, 2/2 strengths, 640 budget, synergy cap) remain at target.
+
+---
+
 ## Appendix B: Phase Completion Log
 
 | Phase | Description | Status | Tests |
 | ------- | -------------- | -------- | ------- |
 | Phase 1 | Data Architecture (elements, matrix, stats) | ✅ Complete | — |
 | Phase 2 | Core Combat Integration (damage, reactions) | ✅ Complete | `test_reaction_system.gd` — 62 assertions / 10 tests, verified live |
-| Phase 2b | Elemental Reaction Integration (wire `ReactionSystem` + status application into live combat) | ✅ Complete | `test_reaction_integration.gd` — 16 assertions / 5 tests, verified live; `test_reaction_system.gd` — 62 / 10; `test_raw_hero_combat.gd` — 20, verified live |
+| Phase 2b | Elemental Reaction Integration (wire `ReactionSystem` + status application into live combat) | ✅ Complete | `test_reaction_integration.gd` — 16 assertions / 5 tests, verified live; `test_reaction_system.gd` — 62 / 10; `test_raw_hero_combat.gd` — 26 (2026-08-06, reconciled to authored skills), verified live; `test_battle_calculator.gd` — 57 (2026-08-06, +4 star/gear progression knobs) |
 | Phase 3A | Hidden Element Gating (flags, QuestProgression) | ✅ Complete | `test_discovery_progression.gd` — 45 assertions / 7 tests, verified live |
 | Phase 3B | UI gating ("???" until revealed) + reveal animation | ✅ Complete | `test_ui_gating.gd` — 11 assertions / 5 tests, verified live |
 | Phase 3C | Discovery event flow | ✅ Complete | `test_discovery_event_flow.gd` — 23 assertions / 5 tests, verified live |
 | Phase 4 | World & Dungeon Integration | ✅ Complete | `test_world_dungeon_integration.gd` — 156 assertions / 9 tests, verified live |
-| Phase 5 | Polish & Balance | ✅ Complete | Proportional DEF formula, CritDamage 2.5× cap, Shadow Veil rework, resonance reduction (+10/20/35%), Glacies stat reallocation, AccessibilityManager — verified live (`_balance_report.gd` stat-equalized gap 5.93 pts, resonance contribution −0.23%, 0% draws; test suites 204 assertions / 0 failures) |
+| Phase 5 | Polish & Balance | ✅ Complete | Proportional DEF mitigation (`defender_def/(defender_def+600.0)`, replaces flat `DEF×0.5`), **HP_POOL_SCALE = 5.0** (2026-08-06 HP-pool fix), CritDamage 2.5× cap, Shadow Veil rework, resonance reduction (+10/20/35%), Glacies stat reallocation, AccessibilityManager — verified live (`_balance_report.gd` current run: 28.50 pts best/worst gap (**accepted known limitation** — see KNOWN BALANCE LIMITATION), 3.82% reaction damage share, 0% draws; test suites 204 assertions / 0 failures). **Star×gear progression coverage added 2026-08-06** (`_star_gear_matrix.gd`, 1000 battles/pair): the sweep previously tested BASE-stat only — now models star tiers (1★=1.0→5★=2.8) and gear grades (+0/+6/+12, +5%/grade→+12=1.6×). Win-rate gap is NOT flat across tiers: it grows with progression (~28.3% at 1★+0 → ~33.0% at 5★+12, +4.7 pts; gear grade barely moves it). The 5★+12 vs 1★+0 power spread is **4.48×** and a maxed hero beats a fresh hero **100%** of even matchups — a cross-tier cliff the old sweep could not see |
 | Phase 5a | Dead Stat Remediation (Evasion + Luck) | ✅ Complete | `test_dead_stat_remediation.gd` — 5 tests / 580 assertions, verified live |
+| Section 22 | Movement Abilities (Glide, Stamina & Fast Travel) | ✅ Complete | `test_movement_abilities.gd` — 64 assertions / 12 tests, verified live; Section 22 formalizes the in-combat `GameManager` gate + Metroidvania `requires_glide` gate (promoted from old §14.9) |
 | Section 23 | Kill/Drop Rewards (currency, materials, hero shards, cosmetics, pity) | ✅ Complete | `test_kill_drop_rewards.gd` — 58 assertions / 13 tests, verified live |
 | Section 24 | Difficulty Tiers (Normal / Hard; Nightmare deferred) | ✅ Complete | `test_difficulty_tiers.gd` — 24 assertions / 9 tests, verified live |
 | Section 25 | "???" Meme Difficulty Tier (cosmetic-only secret tier) | ✅ Complete | `test_memtier.gd` — 19 assertions / 7 tests, verified live |
-| Phase 6 | Networking Foundation (persistent identity, cross-session storage, ≤4-player real-time sync) | ⏳ Not started | — |
+| Section 26 | Cadence Timing (combat-feel layer) | ✅ Complete | `test_cadence_timing.gd` — 17 assertions / 14 tests, verified live (2026-08-06) |
+| Phase 6 | Networking Foundation (persistent identity, cross-session storage, ≤4-player real-time sync) | ✅ Complete (verified live 2026-08-05, two-process loopback gate) | `test_network_foundation.gd` — verified live; `run_network_acceptance.ps1` exit 0 = pass. `Party`/`PlayerProfile`/`NetworkManager` host-authoritative RPC. See Verification Log 2026-08-05 |
 | Phase 7 | Protagonist & Delve System | 📋 DESIGN ONLY — NOT SCHEDULED | — |
 | Phase 8 | Weekend Feral Siege | 📋 DESIGN ONLY — NOT SCHEDULED | — |
-| Phase 9 | Roster Expansion & Shard Fusion (100→150) | 📋 DESIGN ONLY — NOT SCHEDULED | — |
+| Phase 9 | Roster Expansion & Shard Fusion (100→150) | 🟡 Partial — 150-hero roster shipped (`data/heroes/` = 150 `.tres`, verified 2026-08-06); shard/fusion progression system not yet implemented | `test_wardrobe_shop_integration.gd` — 180 assertions / 0 failures (150-skin zero-stat sweep); roster count confirmed in code |
 | Phase 10 | Items, Cosmetics & Endgame Traversal | 📋 DESIGN ONLY — NOT SCHEDULED | — |
 
 ## Appendix C: Open Questions
@@ -1380,5 +1484,5 @@ The following items are under-specified and require decisions before implementat
 | 9 | Which cosmetic slots are restricted for competitive integrity (e.g., aura effects that reveal position)? | 20 | May need "competitive mode" filtering. |
 | 10 | Should Wall-Delve be available in Deep Delve, or only Mid/Surface Skim? | 14.5 | Interaction between depth and verticality is unresolved. |
 
-*Document Version: 4.1*
-*Status: Phase 5 Complete (Polish & Balance Verified Live)*
+*Document Version: 4.3*
+*Status: Phase 6 Complete (Networking Verified Live); §8.4 DEF now proportional mitigation + HP_POOL_SCALE 5× (2026-08-06 item 1); SECTION 26 Cadence Timing added (2026-08-06); Star×Gear progression balance coverage added (2026-08-06, `_star_gear_matrix.gd`). Sections 13-20 remain pre-existing forward design (DESIGN ONLY / NOT SCHEDULED).*

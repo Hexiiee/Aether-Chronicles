@@ -57,14 +57,6 @@ const MAX_EVASION_CHANCE := 0.25
 static func get_evasion_chance(eva_stat: int) -> float:
 	return clamp(eva_stat / 1000.0, 0.0, MAX_EVASION_CHANCE)
 
-## DEBUG-ONLY: proportional DEF variant for the before/after balance measurement.
-## Defense = DEF*0.5 / (1 + DEF/600). Keeps the §8.4 shape; only the DEF term
-## changes. Not used by the live game or any shipped system.
-static func defense_value(def_stat: int, proportional: bool) -> float:
-	if proportional:
-		return def_stat * 0.5 / (1.0 + def_stat / 600.0)
-	return def_stat * 0.5
-
 ## Roll evasion for a single incoming hit. `rng` is supplied by the caller so
 ## the outcome is reproducible in tests. Returns true when the hit is dodged.
 static func roll_evasion(eva_stat: int, rng: RandomNumberGenerator) -> bool:

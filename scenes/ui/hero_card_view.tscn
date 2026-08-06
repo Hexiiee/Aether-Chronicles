@@ -1,0 +1,104 @@
+[gd_scene format=3 uid="uid://hero_card_view"]
+
+[ext_resource type="Script" path="res://scripts/ui/hero_card_view.gd" id="1_hcv"]
+
+[node name="HeroCardView" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 280.0
+offset_bottom = 400.0
+mouse_filter = 0
+script = ExtResource("1_hcv")
+
+[node name="CardRoot" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_right = 280.0
+offset_bottom = 400.0
+
+[node name="Layers" type="Control" parent="CardRoot"]
+layout_mode = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="CardBackground" type="ColorRect" parent="CardRoot/Layers"]
+layout_mode = 0
+offset_right = 280.0
+offset_bottom = 400.0
+color = Color(0.1, 0.1, 0.15, 0.9)
+
+[node name="PortraitLayer" type="TextureRect" parent="CardRoot/Layers"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 30.0
+offset_right = 260.0
+offset_bottom = 270.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FrameOverlay" type="TextureRect" parent="CardRoot/Layers"]
+layout_mode = 0
+offset_right = 280.0
+offset_bottom = 400.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="RimGlowOverlay" type="ColorRect" parent="CardRoot/Layers"]
+layout_mode = 0
+offset_right = 280.0
+offset_bottom = 400.0
+color = Color(1, 1, 1, 0)
+mouse_filter = 2
+
+[node name="ParticleLayer" type="GPUParticles2D" parent="CardRoot/Layers"]
+position = Vector2(140, 150)
+amount = 12
+lifetime = 2.0
+emitting = false
+
+[node name="InfoPanel" type="VBoxContainer" parent="CardRoot"]
+layout_mode = 2
+offset_left = 12.0
+offset_top = 280.0
+offset_right = 268.0
+offset_bottom = 390.0
+
+[node name="NameLabel" type="Label" parent="CardRoot/InfoPanel"]
+layout_mode = 2
+text = "Hero Name"
+horizontal_alignment = 1
+
+[node name="ElementBadge" type="Label" parent="CardRoot/InfoPanel"]
+layout_mode = 2
+text = "Element"
+horizontal_alignment = 1
+
+[node name="TierLabel" type="Label" parent="CardRoot/InfoPanel"]
+layout_mode = 2
+text = "Standard"
+horizontal_alignment = 1
+
+[node name="RarityStars" type="Label" parent="CardRoot/InfoPanel"]
+layout_mode = 2
+text = "★"
+horizontal_alignment = 1
+
+[node name="Stats" type="HBoxContainer" parent="CardRoot/InfoPanel"]
+layout_mode = 2
+
+[node name="HP" type="Label" parent="CardRoot/InfoPanel/Stats"]
+layout_mode = 2
+text = "HP 0"
+
+[node name="ATK" type="Label" parent="CardRoot/InfoPanel/Stats"]
+layout_mode = 2
+text = "ATK 0"
+
+[node name="DEF" type="Label" parent="CardRoot/InfoPanel/Stats"]
+layout_mode = 2
+text = "DEF 0"
+
+[node name="SPD" type="Label" parent="CardRoot/InfoPanel/Stats"]
+layout_mode = 2
+text = "SPD 0"

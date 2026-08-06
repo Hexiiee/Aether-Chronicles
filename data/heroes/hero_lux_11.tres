@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="HeroData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="HeroData" format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="2_r1gm0"]
 [ext_resource type="Resource" path="res://data/skills/skill_hero_lux_11_1.tres" id="2_s1"]
 [ext_resource type="Resource" path="res://data/skills/skill_hero_lux_11_2.tres" id="3_s2"]
 
@@ -17,7 +18,7 @@ base_spd = 95
 base_eva = 85
 base_crt = 90
 base_lck = 120
-hidden_unlock_flag = ""
-skills = [ExtResource("2_s1"), ExtResource("3_s2")]
-portrait_texture = null
-card_art_texture = null
+skills = Array[ExtResource("2_r1gm0")]([ExtResource("2_s1"), ExtResource("3_s2")])
+card_frame_tier = 4
+custom_vfx_preset = "solar_flare"
+unison_aspect_id = "radiance"

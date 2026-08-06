@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="HeroData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="HeroData" format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="2_0metm"]
 [ext_resource type="Resource" path="res://data/skills/skill_hero_glacies_10_1.tres" id="2_s1"]
 [ext_resource type="Resource" path="res://data/skills/skill_hero_glacies_10_2.tres" id="3_s2"]
 
@@ -10,14 +11,14 @@ id = "hero_glacies_10"
 display_name = "Glacial Mermaid Queen Amphitrite"
 primary_element = 7
 secondary_element = 1
-base_hp = 100
 base_atk = 95
 base_def = 90
 base_spd = 85
 base_eva = 95
 base_crt = 100
 base_lck = 105
+skills = Array[ExtResource("2_0metm")]([ExtResource("2_s1"), ExtResource("3_s2")])
 hidden_unlock_flag = "unlocked_glacies"
-skills = [ExtResource("2_s1"), ExtResource("3_s2")]
-portrait_texture = null
-card_art_texture = null
+card_frame_tier = 4
+custom_vfx_preset = "frost_crystallize"
+unison_aspect_id = "frosttide"

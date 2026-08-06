@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="HeroData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="HeroData" format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="2_ednpt"]
 [ext_resource type="Resource" path="res://data/skills/skill_hero_fulmen_05_1.tres" id="2_s1"]
 [ext_resource type="Resource" path="res://data/skills/skill_hero_fulmen_05_2.tres" id="3_s2"]
 
@@ -9,7 +10,6 @@ script = ExtResource("1_hero")
 id = "hero_fulmen_05"
 display_name = "Tesla Automaton Spark"
 primary_element = 4
-secondary_element = -1
 base_hp = 90
 base_atk = 105
 base_def = 85
@@ -17,7 +17,5 @@ base_spd = 115
 base_eva = 80
 base_crt = 115
 base_lck = 80
-hidden_unlock_flag = ""
-skills = [ExtResource("2_s1"), ExtResource("3_s2")]
-portrait_texture = null
-card_art_texture = null
+skills = Array[ExtResource("2_ednpt")]([ExtResource("2_s1"), ExtResource("3_s2")])
+custom_vfx_preset = "electric_arc"

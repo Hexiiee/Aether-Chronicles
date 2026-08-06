@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="HeroData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="HeroData" format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="2_hrrnv"]
 [ext_resource type="Resource" path="res://data/skills/skill_hero_pyre_06_1.tres" id="2_s1"]
 [ext_resource type="Resource" path="res://data/skills/skill_hero_pyre_06_2.tres" id="3_s2"]
 
@@ -8,7 +9,6 @@
 script = ExtResource("1_hero")
 id = "hero_pyre_06"
 display_name = "Pyromancer Lyra"
-primary_element = 0
 secondary_element = 8
 base_hp = 80
 base_atk = 125
@@ -17,7 +17,6 @@ base_spd = 105
 base_eva = 80
 base_crt = 115
 base_lck = 85
-hidden_unlock_flag = ""
-skills = [ExtResource("2_s1"), ExtResource("3_s2")]
-portrait_texture = null
-card_art_texture = null
+skills = Array[ExtResource("2_hrrnv")]([ExtResource("2_s1"), ExtResource("3_s2")])
+card_frame_tier = 3
+custom_vfx_preset = "ember_drift"

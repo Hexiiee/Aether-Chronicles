@@ -1043,7 +1043,7 @@ Every cosmetic needs a **Delve variant pose** so nothing clips through the groun
 
 ## SECTION 21 — SOCIAL & MULTIPLAYER SYSTEMS
 
-> **PREREQUISITE — Phase 6 (Networking Foundation) is now VERIFIED (2026-08-05, re-confirmed 2026-08-06), so the hard dependency below is satisfied.** The minimum live slice (21.1 Aether Wardens raid + 21.2 Resonance Squads) is implemented and proven across two real connected Godot processes (`run_raid_acceptance.ps1` / `run_resonance_squad_acceptance.ps1`, both exit 0). The remaining subsections (21.3 Guild, 21.4 Bonds) and the weekly rotation scheduler / full synced client combat remain deferred by design.
+> **PREREQUISITE — Phase 6 (Networking Foundation) is now VERIFIED (2026-08-05, re-confirmed 2026-08-06), so the hard dependency below is satisfied.** The minimum live slice (21.1 Aether Wardens raid + 21.2 Resonance Squads) and the Guild (21.3) + Bond (21.4) systems are implemented and proven across two real connected Godot processes (`run_raid_acceptance.ps1` / `run_resonance_squad_acceptance.ps1` / `run_guild_acceptance.ps1` / `run_bond_acceptance.ps1`, all exit 0). The weekly rotation scheduler / full synced client combat remain deferred by design.
 
 **Status:** ✅ Implemented (minimum live slice) — 2026-08-05. The host-authoritative 3-phase raid with matrix-derived weakness rotation, crystal mechanic gate, enrage timer, group-size scaling over `DungeonManager`, and shard+cosmetic (no-material) rewards is proven across two real connected Godot processes (see Verification Log). Weekly rotation *scheduling* and full synced client combat remain deferred by design.
 
@@ -1067,6 +1067,8 @@ Every cosmetic needs a **Delve variant pose** so nothing clips through the groun
 
 ### 21.3 Guild System ("Aether Enclaves")
 
+**Status:** ✅ Implemented & verified — 2026-08-05 (`run_guild_acceptance.ps1` exits 0, prints `GUILD VERIFIED`; `guild_manager.gd` + `guild_data.gd` back the 3-tier structure, leveling, Tech Tree, bounty board, and shop below).
+
 - **3-tier structure:** Leader / Officers / Members.
 - **Guild leveling** from **aggregate member activity** (dungeon clears, raid participation) — explicitly *not* single-player-driven, so a guild only progresses when members play together.
 - **Guild Tech Tree:** passive **account-wide bonuses** for all members, unlocked via **pooled guild currency** (e.g. resource gain, stamina regen). Bonuses are convenience/economy only — no combat-power stats that would break the validated 640-point balance.
@@ -1074,6 +1076,8 @@ Every cosmetic needs a **Delve variant pose** so nothing clips through the groun
 - **Guild Shop:** **cosmetics + hero shards only**, under the same no-power-creep rule as raids.
 
 ### 21.4 Party Affinity ("Bonds")
+
+**Status:** ✅ Implemented & verified — 2026-08-05 (`run_bond_acceptance.ps1` exits 0, prints `BOND VERIFIED`; `bond_manager.gd` + `bond_data.gd` back the bond types, leveling, and co-op questlines below).
 
 Bond types, each with a distinct mechanical flavor when bonded players are in the same party (not purely cosmetic):
 
@@ -1103,7 +1107,7 @@ Bond types, each with a distinct mechanical flavor when bonded players are in th
 | 2 | Bond stacking limits | Max **1 Couple**, max **1 Family**; unlimited Best Friend / Bros / Rival. Flag as needing a final decision. |
 | 3 | Gift preferences per-hero (Genshin-style) vs generic? | **Generic** (any duplicate/material counts equally) for scope; flag as open. |
 
-**Status:** 🟡 Partial — minimum live slice implemented & verified (2026-08-05, re-confirmed 2026-08-06). 21.1 Aether Wardens raid and 21.2 Resonance Squads are proven across two real connected Godot processes; 21.3 Guild, 21.4 Bonds, and 21.5 open questions remain design-only pending the deferred rotation scheduler and full synced client combat. Depends on: Phase 6 (verified 2026-08-05).
+**Status:** ✅ Implemented & verified (2026-08-05, re-confirmed 2026-08-06). 21.1 Aether Wardens raid, 21.2 Resonance Squads, 21.3 Guild, and 21.4 Bonds are all proven across two real connected Godot processes (`run_all_acceptance_gates.ps1` — 5/5 gates exit 0: network/resonance/raid/guild/bond). The weekly rotation scheduler / full synced client combat remain deferred by design; 21.5 open questions remain. Depends on: Phase 6 (verified 2026-08-05).
 
 ---
 

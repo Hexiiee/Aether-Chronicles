@@ -1,10 +1,18 @@
 extends Control
 class_name ElementCard
 
-@onready var panel: PanelContainer = $Panel
-@onready var icon: TextureRect = $Panel/VBox/Icon
-@onready var name_label: Label = $Panel/VBox/NameLabel
-@onready var type_label: Label = $Panel/VBox/TypeLabel
+@onready var panel: PanelContainer = _get_node_by_name("Panel") as PanelContainer
+@onready var icon: TextureRect = _get_node_by_name("Icon") as TextureRect
+@onready var name_label: Label = _get_node_by_name("NameLabel") as Label
+@onready var type_label: Label = _get_node_by_name("TypeLabel") as Label
+
+func _get_node_by_name(node_name: String) -> Node:
+	if node_name == "Panel":
+		return get_node_or_null("Panel")
+	var res = get_node_or_null("Panel/Margin/VBox/" + node_name)
+	if not res: res = get_node_or_null("Panel/VBox/" + node_name)
+	if not res: res = find_child(node_name, true, false)
+	return res
 
 # Helper — route all element colours through AccessibilityManager when available
 func _element_color(element: ElementData.Element) -> Color:
@@ -16,10 +24,8 @@ func _element_color(element: ElementData.Element) -> Color:
 func set_element(element: ElementData.Element) -> void:
 	var is_hidden = ElementData.is_hidden(element)
 	var discovered = true
-	var gm = GameManager
-	if gm == null:
-		gm = get_node_or_null("/root/GameManager") as GameManager
-	if is_hidden and gm != null and gm.element_discovery != null:
+	var gm = get_node_or_null("/root/GameManager")
+	if is_hidden and gm != null and "element_discovery" in gm and gm.element_discovery != null:
 		discovered = gm.element_discovery.is_discovered(element)
 
 	if not discovered:

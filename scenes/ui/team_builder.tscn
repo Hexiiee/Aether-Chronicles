@@ -17,12 +17,23 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 color = Color(0.05, 0.05, 0.1, 1)
 
-[node name="TitleLabel" type="Label" parent="."]
+[node name="TopHBox" type="HBoxContainer" parent="."]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 40.0
-offset_right = 1000.0
-offset_bottom = 100.0
+offset_top = 35.0
+offset_right = 1380.0
+offset_bottom = 85.0
+theme_override_constants/separation = 20
+
+[node name="BackButton" type="Button" parent="TopHBox"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+size_flags_vertical = 4
+text = "← Back"
+
+[node name="TitleLabel" type="Label" parent="TopHBox"]
+layout_mode = 2
+size_flags_vertical = 4
 text = "Build Your Team (Select up to 3 heroes)"
 
 [node name="ScrollContainer" type="ScrollContainer" parent="."]

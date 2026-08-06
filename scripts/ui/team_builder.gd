@@ -4,7 +4,8 @@ class_name TeamBuilder
 @onready var hero_list: GridContainer = $ScrollContainer/GridContainer
 @onready var selected_panel: Control = $SelectedPanel
 @onready var start_button: Button = $StartButton
-@onready var title_label: Label = $TitleLabel
+@onready var back_button: Button = get_node_or_null("TopHBox/BackButton") as Button
+@onready var title_label: Label = get_node_or_null("TopHBox/TitleLabel") as Label
 
 var selected_heroes: Array[HeroData] = []
 var max_team_size: int = 3
@@ -13,10 +14,23 @@ var all_heroes: Array[HeroData] = []
 signal team_confirmed(team: Array[HeroData])
 
 func _ready() -> void:
-	start_button.pressed.connect(_on_start_pressed)
+	if back_button:
+		back_button.focus_mode = Control.FOCUS_NONE
+		back_button.pressed.connect(_on_back_pressed)
+	if start_button:
+		start_button.focus_mode = Control.FOCUS_NONE
+		start_button.pressed.connect(_on_start_pressed)
 	_load_all_heroes()
 	_render_hero_list()
 	_render_selected()
+
+func _on_back_pressed() -> void:
+	queue_free()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_back_pressed()
+		get_viewport().set_input_as_handled()
 
 func _load_all_heroes() -> void:
 	all_heroes.clear()

@@ -9,10 +9,11 @@ func _ready() -> void:
 	_connect_discovery_signal()
 
 func _connect_discovery_signal() -> void:
-	if not GameManager or not GameManager.element_discovery:
+	var gm = get_node_or_null("/root/GameManager")
+	if not gm or not "element_discovery" in gm or not gm.element_discovery:
 		return
-	if not GameManager.element_discovery.element_discovered.is_connected(_on_element_discovered):
-		GameManager.element_discovery.element_discovered.connect(_on_element_discovered)
+	if not gm.element_discovery.element_discovered.is_connected(_on_element_discovered):
+		gm.element_discovery.element_discovered.connect(_on_element_discovered)
 
 func _on_element_discovered(element):
 	_render_elements()

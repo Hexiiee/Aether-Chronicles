@@ -34,9 +34,17 @@ grow_vertical = 2
 
 [node name="TopBar" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="BackButton" type="Button" parent="VBox/TopBar"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+size_flags_vertical = 4
+text = "← Back"
 
 [node name="HeaderLabel" type="Label" parent="VBox/TopBar"]
 layout_mode = 2
+size_flags_vertical = 4
 text = "AETHERIAL WARDROBE & COSMETIC BOUTIQUE"
 
 [node name="Spacer" type="Control" parent="VBox/TopBar"]
@@ -123,18 +131,42 @@ layout_mode = 2
 [node name="VBoxPreview" type="VBoxContainer" parent="VBox/TabContainer/MopletCustomizer/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 15
 
 [node name="Title" type="Label" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
 layout_mode = 2
-text = "Aetherling (Moplet) Free Color Preview:"
+text = "Aetherling (Moplet) Live Character Preview:"
+horizontal_alignment = 1
 
-[node name="PreviewRect" type="ColorRect" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
-custom_minimum_size = Vector2(200, 200)
+[node name="PreviewHBox" type="HBoxContainer" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 30
+
+[node name="MopletSprite" type="TextureRect" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview/PreviewHBox"]
+custom_minimum_size = Vector2(180, 200)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SwatchVBox" type="VBoxContainer" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview/PreviewHBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="SwatchLabel" type="Label" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview/PreviewHBox/SwatchVBox"]
+layout_mode = 2
+text = "Color Swatch"
+horizontal_alignment = 1
+
+[node name="PreviewRect" type="ColorRect" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview/PreviewHBox/SwatchVBox"]
+custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 
 [node name="ColorCodeLabel" type="Label" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
 layout_mode = 2
 text = "Hex Color: #1E90FF (100% Free)"
+horizontal_alignment = 1
 
 [node name="BoutiqueShop" type="Control" parent="VBox/TabContainer"]
 visible = false

@@ -40,7 +40,14 @@ func _wire_signals() -> void:
 	font_scale_slider.value_changed.connect(_on_font_scale_changed)
 	simplified_controls_check.toggled.connect(_on_simplified_toggled)
 	high_contrast_check.toggled.connect(_on_high_contrast_toggled)
-	close_button.pressed.connect(_on_close_pressed)
+	if close_button:
+		close_button.focus_mode = Control.FOCUS_NONE
+		close_button.pressed.connect(_on_close_pressed)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_close_pressed()
+		get_viewport().set_input_as_handled()
 
 func _on_colorblind_selected(index: int) -> void:
 	var am = get_node_or_null("/root/AccessibilityManager")

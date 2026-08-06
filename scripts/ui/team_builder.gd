@@ -2,7 +2,7 @@ extends Control
 class_name TeamBuilder
 
 @onready var hero_list: GridContainer = $ScrollContainer/GridContainer
-@onready var selected_panel: HBoxContainer = $SelectedPanel
+@onready var selected_panel: Control = $SelectedPanel
 @onready var start_button: Button = $StartButton
 @onready var title_label: Label = $TitleLabel
 
@@ -16,6 +16,7 @@ func _ready() -> void:
 	start_button.pressed.connect(_on_start_pressed)
 	_load_all_heroes()
 	_render_hero_list()
+	_render_selected()
 
 func _load_all_heroes() -> void:
 	all_heroes.clear()
@@ -48,6 +49,7 @@ func _render_hero_list() -> void:
 
 func _on_hero_selected(hero: HeroData) -> void:
 	if selected_heroes.size() >= max_team_size:
+		_render_hero_list()
 		return
 	if not selected_heroes.has(hero):
 		selected_heroes.append(hero)
@@ -62,11 +64,15 @@ func _on_hero_deselected(hero: HeroData) -> void:
 func _render_selected() -> void:
 	if not selected_panel:
 		return
+	var selected_label = selected_panel.get_node_or_null("SelectedLabel") as Label
+	if selected_label:
+		selected_label.text = "Selected Heroes (%d / %d):" % [selected_heroes.size(), max_team_size]
 	for child in selected_panel.get_children():
-		child.queue_free()
+		if child != selected_label:
+			child.queue_free()
 	for hero in selected_heroes:
 		var label = Label.new()
-		label.text = hero.display_name
+		label.text = "• " + hero.display_name
 		selected_panel.add_child(label)
 
 func _on_start_pressed() -> void:

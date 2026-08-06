@@ -38,7 +38,7 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 columns = 5
 
-[node name="SelectedPanel" type="HBoxContainer" parent="."]
+[node name="SelectedPanel" type="VBoxContainer" parent="."]
 layout_mode = 0
 offset_left = 1420.0
 offset_top = 120.0
@@ -47,9 +47,7 @@ offset_bottom = 300.0
 
 [node name="SelectedLabel" type="Label" parent="SelectedPanel"]
 layout_mode = 2
-offset_right = 480.0
-offset_bottom = 30.0
-text = "Selected Heroes:"
+text = "Selected Heroes (0 / 3):"
 
 [node name="StartButton" type="Button" parent="."]
 layout_mode = 0

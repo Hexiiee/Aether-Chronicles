@@ -130,7 +130,7 @@ func get_region_buff_summary() -> Dictionary:
 		"multiplier": RegionData.get_stat_multiplier(region_id, RegionData.get_buff_element(region_id))
 	}
 
-func _create_unit(hero_data: HeroData, team: Team, index: int, level: int) -> Dictionary:
+func _create_unit(hero_data: Resource, team: Team, index: int, level: int) -> Dictionary:
 	var stats = hero_data.get_total_stats(level)
 	# The buff belongs to the land, not the team: any combatant of the nation's
 	# native element is buffed inside those borders, player or feral.
@@ -416,7 +416,7 @@ func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData, 
 		coeff,
 		skill.element, target.hero_data.primary_element,
 		crit_chance, crit_damage, synergy,
-		target.lck,
+		target.eva,
 		evasion_rng
 	)
 	var 	final_damage = result["damage"]

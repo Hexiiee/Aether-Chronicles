@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FeralData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/feral_data.gd" id="1_feral"]
+
+[resource]
+script = ExtResource("1_feral")
+id = "feral_cinder_scuttler"
+display_name = "Cinder Scuttler"
+primary_element = 0
+danger_tier = 1
+base_hp = 75
+base_atk = 18
+base_def = 6
+base_spd = 14
+base_eva = 50
+base_crt = 60
+base_lck = 50

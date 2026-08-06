@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FeralData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/feral_data.gd" id="1_feral"]
+
+[resource]
+script = ExtResource("1_feral")
+id = "feral_glimmer_moth"
+display_name = "Glimmer Moth"
+primary_element = 5
+danger_tier = 1
+base_hp = 60
+base_atk = 12
+base_def = 5
+base_spd = 15
+base_eva = 70
+base_crt = 45
+base_lck = 65

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FeralData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/feral_data.gd" id="1_feral"]
+
+[resource]
+script = ExtResource("1_feral")
+id = "feral_spark_beetle"
+display_name = "Spark Beetle"
+primary_element = 4
+danger_tier = 1
+base_hp = 70
+base_atk = 16
+base_def = 7
+base_spd = 16
+base_eva = 55
+base_crt = 65
+base_lck = 55

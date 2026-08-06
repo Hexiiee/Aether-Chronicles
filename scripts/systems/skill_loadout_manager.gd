@@ -38,9 +38,9 @@ static func _ensure_loaded() -> void:
 			file = dir.get_next()
 	_loaded = true
 
-## Returns the default skill loadout (Array[SkillData]) for a hero.
-## Explicitly-authored skills on the HeroData take precedence.
-static func get_skills_for(hero: HeroData) -> Array[SkillData]:
+## Returns the default skill loadout (Array[SkillData]) for a hero or feral.
+## Explicitly-authored skills on the resource take precedence.
+static func get_skills_for(hero: Resource) -> Array[SkillData]:
 	_ensure_loaded()
 	var result: Array[SkillData] = []
 	if hero == null:

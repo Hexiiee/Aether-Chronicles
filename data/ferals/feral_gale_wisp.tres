@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FeralData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/feral_data.gd" id="1_feral"]
+
+[resource]
+script = ExtResource("1_feral")
+id = "feral_gale_wisp"
+display_name = "Gale Wisp"
+primary_element = 3
+danger_tier = 1
+base_hp = 65
+base_atk = 15
+base_def = 5
+base_spd = 18
+base_eva = 80
+base_crt = 50
+base_lck = 60

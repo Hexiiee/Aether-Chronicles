@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FeralData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/feral_data.gd" id="1_feral"]
+
+[resource]
+script = ExtResource("1_feral")
+id = "feral_stonewarren_crawler"
+display_name = "Stonewarren Crawler"
+primary_element = 2
+danger_tier = 1
+base_hp = 90
+base_atk = 14
+base_def = 10
+base_spd = 10
+base_eva = 40
+base_crt = 40
+base_lck = 40

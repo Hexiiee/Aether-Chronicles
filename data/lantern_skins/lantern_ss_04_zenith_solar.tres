@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_2pxlj"]
+
+[resource]
+script = ExtResource("1_2pxlj")
+skin_id = "lantern_ss_04_zenith_solar"
+skin_name = "Zenith Solar Crucible"
+tier = 7
+frame_color = Color(1, 0.7, 0.2, 1)
+glass_tint = Color(1, 0.55, 0.1, 0.85)
+flame_color = Color(1, 0.45, 0, 1)
+flame_energy = 3.4
+orbit_speed = 1.45
+particle_color = Color(1, 0.45, 0, 0.95)
+lore_snippet = "Pulses with the blinding heat of the noon-day sun."
+acquisition_source = "Solar Citadel Clear"

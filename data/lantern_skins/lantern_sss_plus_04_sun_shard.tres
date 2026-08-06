@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_iciw0"]
+
+[resource]
+script = ExtResource("1_iciw0")
+skin_id = "lantern_sss_plus_04_sun_shard"
+skin_name = "God-Emperor's Sun Shard"
+tier = 9
+frame_color = Color(1, 0.8, 0.2, 1)
+glass_tint = Color(1, 0.6, 0.1, 0.95)
+flame_color = Color(1, 0.5, 0, 1)
+flame_energy = 4.2
+orbit_speed = 1.75
+particle_color = Color(1, 0.5, 0, 0.95)
+lore_snippet = "Carries a blinding fragment of a collapsed star inside golden dragon claws."
+acquisition_source = "SSS+ Imperial Siege Grand Prize"

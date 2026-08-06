@@ -26,6 +26,12 @@ var equipped_cosmetics: Dictionary = {}
 ## Equipped hero skin: hero_id -> skin_id  ("" = default base appearance)
 var equipped_hero_skins: Dictionary = {}
 
+func _init() -> void:
+	# Guarantee starter lantern ownership and equip state
+	owned_cosmetics["reliquary_lantern_base"] = true
+	equipped_cosmetics["lantern"] = "reliquary_lantern_base"
+
+
 # ---------------------------------------------------------------------------
 # Cosmetic ownership helpers
 # ---------------------------------------------------------------------------

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_tyarn"]
+
+[resource]
+script = ExtResource("1_tyarn")
+skin_id = "lantern_e_07_field_watcher"
+skin_name = "Field Watcher's Light"
+tier = 1
+frame_color = Color(0.5, 0.42, 0.35, 1)
+glass_tint = Color(0.7, 0.7, 0.5, 0.5)
+flame_color = Color(0.9, 0.8, 0.3, 1)
+flame_energy = 1.2
+orbit_speed = 0.9
+particle_color = Color(0.8, 0.7, 0.3, 0.5)
+lore_snippet = "Standard issue signal light used by crop guards at dusk."
+acquisition_source = "Farmstead Favor Reward"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_jttxk"]
+
+[resource]
+script = ExtResource("1_jttxk")
+skin_id = "lantern_sss_01_archon_loom"
+skin_name = "Archon Shard Loom"
+tier = 8
+frame_color = Color(1, 0.8, 0.3, 1)
+glass_tint = Color(0.9, 0.6, 1, 0.9)
+flame_color = Color(0.95, 0.5, 1, 1)
+flame_energy = 3.6
+orbit_speed = 1.55
+particle_color = Color(0.9, 0.45, 1, 0.95)
+lore_snippet = "Weaves floating light threads directly into hero card panes."
+acquisition_source = "Legendary Shard Fusion"

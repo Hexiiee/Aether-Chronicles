@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_7klnd"]
+
+[resource]
+script = ExtResource("1_7klnd")
+skin_id = "reliquary_lantern_base"
+skin_name = "The Starlight Reliquary"
+tier = 2
+frame_color = Color(0.75, 0.6, 0.35, 1)
+glass_tint = Color(0.7, 0.9, 1, 0.6)
+flame_color = Color(0.35, 0.75, 1, 1)
+particle_color = Color(0.4, 0.8, 1, 0.75)
+lore_snippet = "The foundational floating lantern carried by every Aetherling. Its bronze frame holds card panes crafted from pure crystalised shard-light."
+acquisition_source = "Default Starter Item"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_48n5g"]
+
+[resource]
+script = ExtResource("1_48n5g")
+skin_id = "lantern_sss_plus_03_astral_eye"
+skin_name = "Omniscient Astral Eye"
+tier = 9
+frame_color = Color(0.85, 0.8, 0.95, 1)
+glass_tint = Color(0.8, 0.5, 1, 0.95)
+flame_color = Color(0.85, 0.4, 1, 1)
+flame_energy = 4.0
+orbit_speed = 1.65
+particle_color = Color(0.85, 0.4, 1, 0.95)
+lore_snippet = "An all-seeing cosmic eye orb surrounded by floating stained glass rings."
+acquisition_source = "SSS+ Celestial Lottery (1 in 2,000)"

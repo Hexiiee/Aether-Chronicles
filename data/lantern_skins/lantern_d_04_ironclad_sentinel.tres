@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_4jpvk"]
+
+[resource]
+script = ExtResource("1_4jpvk")
+skin_id = "lantern_d_04_ironclad_sentinel"
+skin_name = "Ironclad Sentinel Cage"
+frame_color = Color(0.35, 0.38, 0.42, 1)
+glass_tint = Color(0.6, 0.75, 0.9, 0.6)
+flame_color = Color(0.2, 0.7, 1, 1)
+flame_energy = 1.85
+particle_color = Color(0.2, 0.65, 0.95, 0.7)
+lore_snippet = "Reinforced steel ribs forged for gatekeeper sentinels."
+acquisition_source = "Gate Patrol Achievement"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_7neel"]
+
+[resource]
+script = ExtResource("1_7neel")
+skin_id = "lantern_e_06_dull_bronze"
+skin_name = "Dull Bronze Jar"
+tier = 1
+frame_color = Color(0.58, 0.45, 0.3, 1)
+glass_tint = Color(0.6, 0.65, 0.7, 0.5)
+flame_color = Color(0.45, 0.75, 0.95, 1)
+flame_energy = 1.25
+orbit_speed = 0.85
+particle_color = Color(0.4, 0.7, 0.9, 0.55)
+lore_snippet = "Simple cast bronze lantern body with neat glass panes."
+acquisition_source = "Basic Merchant"

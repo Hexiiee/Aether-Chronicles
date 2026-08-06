@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_dukey"]
+
+[resource]
+script = ExtResource("1_dukey")
+skin_id = "lantern_a_01_amethyst_reliquary"
+skin_name = "Celestial Amethyst Reliquary"
+tier = 5
+frame_color = Color(0.4, 0.25, 0.55, 1)
+glass_tint = Color(0.75, 0.45, 0.9, 0.75)
+flame_color = Color(0.75, 0.35, 0.95, 1)
+flame_energy = 2.7
+orbit_speed = 1.25
+particle_color = Color(0.7, 0.3, 0.9, 0.9)
+lore_snippet = "Carved amethyst crystals focus shard light into astral beams."
+acquisition_source = "Rare Boss Trophy"

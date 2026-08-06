@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_48q4h"]
+
+[resource]
+script = ExtResource("1_48q4h")
+skin_id = "lantern_d_06_gladesong_lantern"
+skin_name = "Gladesong Floral Cage"
+frame_color = Color(0.55, 0.5, 0.3, 1)
+glass_tint = Color(0.7, 0.85, 0.7, 0.6)
+flame_color = Color(0.6, 0.95, 0.6, 1)
+flame_energy = 1.75
+orbit_speed = 1.1
+particle_color = Color(0.5, 0.9, 0.5, 0.7)
+lore_snippet = "Interwoven bronze ivy leaves glowing with dewdrop essence."
+acquisition_source = "Gladesong Forest Chest"

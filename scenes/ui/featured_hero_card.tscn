@@ -1,0 +1,71 @@
+[gd_scene format=3 uid="uid://featured_hero_card"]
+
+[ext_resource type="Script" path="res://scripts/ui/featured_hero_card.gd" id="1_fhc"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hero_card_view.tscn" id="2_hcv"]
+
+[node name="FeaturedHeroCard" type="Control"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_fhc")
+
+[node name="Flip" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Front" type="Control" parent="Flip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="HeroCardView" parent="Flip/Front" instance=ExtResource("2_hcv")]
+layout_mode = 0
+offset_right = 280.0
+offset_bottom = 400.0
+mouse_filter = 2
+
+[node name="Back" type="PanelContainer" parent="Flip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="Flip/Back"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+alignment = 1
+
+[node name="BackTitle" type="Label" parent="Flip/Back/VBox"]
+layout_mode = 2
+text = "LORE"
+horizontal_alignment = 1
+
+[node name="RarityTier" type="Label" parent="Flip/Back/VBox"]
+layout_mode = 2
+text = "Tier"
+horizontal_alignment = 1
+
+[node name="LoreText" type="Label" parent="Flip/Back/VBox"]
+layout_mode = 2
+text = "Hero lore appears here."
+autowrap_mode = 2
+horizontal_alignment = 1
+
+[node name="BackStars" type="Label" parent="Flip/Back/VBox"]
+layout_mode = 2
+text = "★"
+horizontal_alignment = 1

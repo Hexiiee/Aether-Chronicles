@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_bdf87"]
+
+[resource]
+script = ExtResource("1_bdf87")
+skin_id = "lantern_c_05_glacial_jar"
+skin_name = "Glacial Crystal Jar"
+tier = 3
+frame_color = Color(0.6, 0.75, 0.85, 1)
+glass_tint = Color(0.75, 0.95, 1, 0.65)
+flame_color = Color(0.5, 0.9, 1, 1)
+flame_energy = 2.1
+orbit_speed = 1.1
+particle_color = Color(0.5, 0.9, 1, 0.8)
+lore_snippet = "Carved from un-melting mountain glacier ice."
+acquisition_source = "Glacies favor Vendor"

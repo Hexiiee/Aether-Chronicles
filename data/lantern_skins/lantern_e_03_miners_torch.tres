@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_ix4na"]
+
+[resource]
+script = ExtResource("1_ix4na")
+skin_id = "lantern_e_03_miners_torch"
+skin_name = "Miner's Safety Torch"
+tier = 1
+frame_color = Color(0.45, 0.45, 0.48, 1)
+glass_tint = Color(0.55, 0.6, 0.7, 0.5)
+flame_color = Color(1, 0.7, 0.2, 1)
+flame_energy = 1.3
+orbit_speed = 0.8
+particle_color = Color(0.9, 0.6, 0.2, 0.5)
+lore_snippet = "Heavy iron mesh enclosure designed to survive cave damp and falls."
+acquisition_source = "Stonewarren Outpost"

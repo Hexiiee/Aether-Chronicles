@@ -215,7 +215,7 @@ static func test_grid_rerender_on_signal() -> void:
 	# Before discovery: hidden elements render locked ("???"), never "Umbra".
 	var umbra_before := false
 	for card in grid.get_children():
-		var nl = card.get_node_or_null("Panel/VBox/NameLabel")
+		var nl = card.get_node_or_null("Panel/Margin/VBox/NameLabel")
 		if nl != null and nl.text == "Umbra":
 			umbra_before = true
 	assert_false(umbra_before, "Umbra card shows '???' (locked) before discovery")
@@ -225,13 +225,13 @@ static func test_grid_rerender_on_signal() -> void:
 
 	var umbra_card: Node = null
 	for card in grid.get_children():
-		var nl = card.get_node_or_null("Panel/VBox/NameLabel")
+		var nl = card.get_node_or_null("Panel/Margin/VBox/NameLabel")
 		if nl != null and nl.text == "Umbra":
 			umbra_card = card
 			break
 	assert_true(umbra_card != null, "Umbra card now reveals its real name after the signal")
 	if umbra_card != null:
-		var icon = umbra_card.get_node_or_null("Panel/VBox/Icon")
+		var icon = umbra_card.get_node_or_null("Panel/Margin/VBox/Icon")
 		if icon != null:
 			var expected = ElementData.get_color(ElementData.Element.UMBRA)
 			assert_equals(icon.modulate, expected, "Revealed Umbra card icon is tinted with the element color")
@@ -250,7 +250,7 @@ static func test_grid_rerender_on_signal() -> void:
 	var card2 = preload("res://scenes/ui/element_card.tscn").instantiate()
 	card2.set_element(ElementData.Element.UMBRA)  # wrong order: before add_child
 	tree.current_scene.add_child(card2)
-	var nl2 = card2.get_node_or_null("Panel/VBox/NameLabel")
+	var nl2 = card2.get_node_or_null("Panel/Margin/VBox/NameLabel")
 	assert_true(nl2 == null or nl2.text != "Umbra", "set_element before add_child leaves label unset (order dependency)")
 	card2.queue_free()
 

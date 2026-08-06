@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_vifa5"]
+
+[resource]
+script = ExtResource("1_vifa5")
+skin_id = "reliquary_lantern_prismatic_voidbloom"
+skin_name = "Prismatic Voidbloom Reliquary"
+tier = 9
+frame_color = Color(0.2, 0.15, 0.3, 1)
+glass_tint = Color(0.9, 0.4, 1, 0.8)
+flame_color = Color(1, 0.4, 0.9, 1)
+flame_energy = 3.2
+orbit_speed = 1.5
+particle_color = Color(0.9, 0.5, 1, 0.95)
+lore_snippet = "An ultra-rare Aetherial lantern forged from dark void-steel and iridescent cosmic bloom petals. Radiates shifting prismatic energy when summoning champions."
+acquisition_source = "SSS+ Reliquary Lottery / Weekend Siege Trophy"

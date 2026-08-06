@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_nkfgu"]
+
+[resource]
+script = ExtResource("1_nkfgu")
+skin_id = "lantern_s_05_thunder_capacitor"
+skin_name = "Thunder-Spire Capacitor"
+tier = 6
+frame_color = Color(0.4, 0.5, 0.7, 1)
+glass_tint = Color(0.6, 0.85, 1, 0.8)
+flame_color = Color(0.4, 0.9, 1, 1)
+flame_energy = 3.05
+orbit_speed = 1.45
+particle_color = Color(0.4, 0.85, 1, 0.95)
+lore_snippet = "Continuous electric arcs leap between its card pane holders."
+acquisition_source = "Voltspire Raid Boss"

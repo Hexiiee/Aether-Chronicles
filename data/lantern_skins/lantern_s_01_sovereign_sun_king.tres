@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_ogbxq"]
+
+[resource]
+script = ExtResource("1_ogbxq")
+skin_id = "lantern_s_01_sovereign_sun_king"
+skin_name = "Sovereign Sun-King Reliquary"
+tier = 6
+frame_color = Color(0.95, 0.75, 0.2, 1)
+glass_tint = Color(1, 0.8, 0.3, 0.8)
+flame_color = Color(1, 0.75, 0.1, 1)
+flame_energy = 3.0
+orbit_speed = 1.35
+particle_color = Color(1, 0.75, 0.1, 0.95)
+lore_snippet = "Royal solar vessel forged for ancient Aetherling monarchs."
+acquisition_source = "Weekend Siege Champion"

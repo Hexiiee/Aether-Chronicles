@@ -8,9 +8,25 @@ This document defines the **10-element system**: 6 core elements known from the 
 
 ---
 
-## Verification Log (as of 2026-08-04)
+## Verification Log (as of 2026-08-04; audited 2026-08-06)
 
-As of 2026-08-04, Phases 1–3C and Phase 4 have been independently verified against running code and tests in a live game launch (autoloads loaded), not merely marked complete by their original implementation. Each phase below states its verification level, the backing test file(s) with last-known pass count, and the verification date. Phase 4 was executed live on 2026-08-04 — 9 tests, 156 assertions, 0 failures. Sections 13–16 remain design-only.
+> ## ⚠ DOCUMENTATION AUDIT — 2026-08-06 (read this first)
+>
+> A full doc-vs-code reconciliation pass was run on 2026-08-06 (Godot 4.7.1, `run_all_tests.ps1` — every non-P2P suite re-executed live, plus `run_all_acceptance_gates.ps1`). **No code, scenes, or tests were changed by that pass**; only the status markers in this document were corrected. Everything below in this Verification Log is a *historical* record and is preserved as written. Where a historical entry conflicts with the audit, **the audit wins**. Headline corrections:
+>
+> - **`test_ui_gating` executes 0 assertions.** All five of its tests abort on the first `get_node("Panel/VBox/…")` because `element_card.tscn` / `hero_card.tscn` gained a `Margin` container (paths are now `Panel/Margin/VBox/…`). The runner reports `passed=0 failed=0` and the wrapper scores that as "PASS". **Phase 3B currently has no effective automated coverage** — the documented "11 assertions / 5 tests" is not being executed.
+> - **`test_discovery_event_flow` FAILS: 21 passed / 1 failed** (Test 4, "Umbra card now reveals its real name after the signal"). Same stale `Panel/VBox/…` path. Documented as 23/0.
+> - **`test_save_load_roundtrip` HANGS** (killed at the 300 s harness ceiling). Same stale path, reached via `get_node()` → null deref before `_finish()`/`quit()` runs. Documented as 10/0.
+> - **`test_hero_card_system` is 364/0**, not the documented 343.
+> - Five suites that exist and pass were **never recorded in this document at all**: `test_character_25d` 37/0, `test_menu_feedback` 82/0, `test_reliquary_lantern_3d` 32/0, `test_team_builder_fix` 14/0, `test_ui_items_2_to_4` 17/0 (plus `test_raid_boss` 71/0, `test_guild_manager` 44/0, `test_bond_manager` 38/0, which were only ever referenced via their P2P gates).
+> - **Sections 13, 14, 17, 18, 19 and 20 are NOT "design only".** Real shipped code, scenes, assets and passing tests exist for the protagonist, the Delve stance prototype, the 150-hero roster, the F→SSS+ cosmetic tier ladder, the Reliquary Lantern and the wardrobe/cosmetics economy. Their status markers have been rewritten below. Section 15 (Weekend Feral Siege) and §16.1 (Freewing Mantle flight) are the only parts of 13–20 that are still genuinely design-only.
+> - Two scenes emit load-time errors (see the per-section notes): `scenes/ui/featured_hero_card.tscn` assigns a **PackedScene** to a node's `script` property (`Cannot set object script`), which propagates into `scenes/main.tscn`; and `scenes/combat/combat_arena_25d.tscn`'s `CombatUI` has four dangling `@onready` node paths.
+> - Referenced-but-missing harness files: `_phase5_sweep.gd`, `_phase5_report.gd`, `_def_probe.gd`, `_def_probe2.gd`, `_eva_probe.gd` are all cited below but **do not exist on disk**. `_balance_report.gd`, `_reaction_optimized.gd`, `_star_gear_matrix.gd`, `_live_count_runner.tscn` do exist.
+> - All 5 peer-to-peer acceptance gates re-ran green on 2026-08-06 (`run_all_acceptance_gates.ps1` — network / resonance / raid / guild / bond, 5/5 exit 0). Phase 6 and Section 21 claims hold.
+>
+> Live totals for the 2026-08-06 audit run: **31 non-P2P suites, 2156 assertions passed, 1 failed, 1 timeout, 1 vacuous (0 assertions).**
+
+As of 2026-08-04, Phases 1–3C and Phase 4 have been independently verified against running code and tests in a live game launch (autoloads loaded), not merely marked complete by their original implementation. Each phase below states its verification level, the backing test file(s) with last-known pass count, and the verification date. Phase 4 was executed live on 2026-08-04 — 9 tests, 156 assertions, 0 failures. *[2026-08-06 audit: the trailing claim "Sections 13–16 remain design-only" was true when written and is now false — see the audit block above and the rewritten Sections 13–16 status markers.]*
 
 > **Counting method (important).** All assertion counts in this document are **runtime** counts taken from a live engine run with autoloads loaded — the value of the suite's own `_passed`/`_failed` counters at the end of `run_all_tests()`. They are *not* counts of `assert_` lines in the source. The two differ whenever assertions sit inside `for` loops: e.g. `test_world_dungeon_integration.gd` has 131 `assert_` call sites but executes 156 assertions, and `test_discovery_progression.gd` has 28 call sites but executes 45. Do not "correct" these figures by grepping the source — re-run the suite instead. Suites must be run as a **scene** (`godot --headless --path . <scene>`), not with `--script`, because `--script` does not instantiate the `GameManager` autoload these suites depend on.
 >
@@ -18,7 +34,7 @@ As of 2026-08-04, Phases 1–3C and Phase 4 have been independently verified aga
 > `$env:LIVE_TARGET="test_world_dungeon_integration"; & <godot.exe> --headless --path . "res://_live_count_runner.tscn"`
 > It prints `LIVECOUNT <suite> passed=N failed=N total=N` from the suite's own counters. Live results on 2026-08-04 (Godot 4.7.1, all 0 failures): `test_damage_formula` 9, `test_ui_gating` 11, `test_discovery_event_flow` 23, `test_balance_simulation` 36, `test_discovery_progression` 45, `test_battle_calculator` 57, `test_reaction_system` 67, `test_world_dungeon_integration` 156.
 >
-> **Harness distinction (do not rediscover by trial and error):** every `test_*.gd` suite except `test_save_load_roundtrip.gd` exposes a `static func run_all_tests()`, so it is runnable via `_live_count_runner.tscn` above. `test_save_load_roundtrip.gd` is the ONLY `SceneTree`/`--script` suite (it self-runs from `_init()` → `_run_tests()` and has no `run_all_tests()`); running it through the runner errors `Nonexistent function 'run_all_tests'` — that is a harness mismatch, NOT a test failure. Run it directly: `& <godot.exe> --headless --path . --script "res://tests/test_save_load_roundtrip.gd"` (it prints `Passed: N | Failed: N`). See the header comment in `_live_count_runner.gd` for the full per-suite list.
+> **Harness distinction (do not rediscover by trial and error):** suites that expose a `static func run_all_tests()` are runnable via `_live_count_runner.tscn`; suites that `extends SceneTree` and self-run from `_init()` → `_run_tests()` must be run with `--script` and print `Passed: N | Failed: N`. Running a `--script`-style suite through the runner errors `Nonexistent function 'run_all_tests'` — that is a harness mismatch, NOT a test failure. **CORRECTED 2026-08-06:** the original text here claimed "every `test_*.gd` suite except `test_save_load_roundtrip.gd`" is `run_all_tests()`-style and that `test_save_load_roundtrip.gd` is "the ONLY" `--script` suite. Both statements are now false. Live classification on 2026-08-06: **21 `run_all_tests()` suites**, and **6 non-P2P `--script` suites** (`test_character_25d`, `test_delve_demo_sprite_check`, `test_menu_feedback`, `test_save_load_roundtrip`, `test_team_builder_fix`, `test_ui_items_2_to_4`) plus the 5 P2P gate scripts. Do not maintain this list by hand — `run_all_tests.ps1` classifies each file by inspecting its source and dispatches automatically; run that instead. Note also that `run_all_tests.ps1` scores a suite as **PASS when `failed == 0`, even if `passed == 0`** — a suite that errors out before executing any assertion looks green (this is exactly what happened to `test_ui_gating`). Always read the `PASSED` column, not just `STATUS`.
 >
 > **UPDATE — recompression + live sweep (2026-08-04, after the verification above).** The §2.1 base-stat table was recompressed: the old uniform 120-per-element peak was flattened into per-element maxima in the 108–122 band, while every row still totals exactly 640. **Aether** (`element_data.gd` line 70) was the final row brought to the compressed values — it had carried stale pre-compression numbers until this fix. All 10 rows sum to 640, confirmed both by `test_balance_simulation` (§11.2, 36/0) and by the live Phase-5 sweep's §11.2 check (Pyre…Aether all = 640).
 >
@@ -26,9 +42,9 @@ As of 2026-08-04, Phases 1–3C and Phase 4 have been independently verified aga
 >
 > **12-suite regression (re-run live this session):** 9 suites still match their documented 0-failure counts — `damage_formula` 9, `ui_gating` 11, `balance_simulation` 34, `discovery_progression` 45, `battle_calculator` 49, `reaction_system` 62, `dead_stat_remediation` 580, `raw_hero_combat` 26, `reaction_integration` 16. **CORRECTION (2026-08-04, fresh live re-run against files on disk):** the three suites listed below as "regressed" in the original write-up of this block were **not reproducible** in a fresh live run (autoloads loaded). They are already reconciled to the recompressed table and currently pass with 0 failures — the earlier "regressed" figures were inaccurate and are corrected here:
 >
-> - `test_world_dungeon_integration.gd`: **156/0** (not 142/14) — already asserts the compressed Pyre ATK = 106 (not the pre-compression 120; see lines 198/213/224), so no stale-constant failure occurs.
-> - `test_discovery_event_flow.gd`: **23/0** (not 21/2) — the discovery-notification `icon.modulate` and the re-rendered ElementGrid card are correctly tinted with the element colour; the "white tint" failure was not present.
-> - `test_save_load_roundtrip.gd`: **10/0** (not 9/1) — the Umbra card correctly reveals ("???" → "Umbra") on discovery and survives save → reload; the "???" re-render failure was not present.
+> - `test_world_dungeon_integration.gd`: **156/0** (not 142/14) — already asserts the compressed Pyre ATK = 106 (not the pre-compression 120; see lines 198/213/224), so no stale-constant failure occurs. *[Still 156/0 on the 2026-08-06 audit re-run.]*
+> - `test_discovery_event_flow.gd`: **23/0** (not 21/2) — the discovery-notification `icon.modulate` and the re-rendered ElementGrid card are correctly tinted with the element colour; the "white tint" failure was not present. *[SUPERSEDED 2026-08-06: this suite now runs **21 passed / 1 FAILED**. The failing assertion is Test 4's "Umbra card now reveals its real name after the signal" — the test hard-codes `Panel/VBox/NameLabel`, but `element_card.tscn` now nests the labels under `Panel/Margin/VBox/`, so no card is ever matched. Total executed assertions drop to 22 because the nested icon-colour assertion is skipped when the card lookup returns null.]*
+> - `test_save_load_roundtrip.gd`: **10/0** (not 9/1) — the Umbra card correctly reveals ("???" → "Umbra") on discovery and survives save → reload; the "???" re-render failure was not present. *[SUPERSEDED 2026-08-06: this suite no longer completes. It calls `get_node("Panel/VBox/NameLabel")` (line 63) against the restructured `element_card.tscn`, gets null, and dereferences it — the exception aborts `_run_tests()` before `_finish()`/`quit()` is reached, so the process never exits. `run_all_tests.ps1` kills it at the 300 s ceiling and reports TIMEOUT. Save/load persistence itself is untested at present.]*
 >
 > **Phase 6 — Networking Foundation (verified 2026-08-05, live two-process gate).** Minimum slice implemented and proven: `NetworkManager` autoload (transport-agnostic ENet listen-server; `host`/`join`/`disconnect_peer` + `peer_connected`/`connected_to_server`/etc. signals), `PlayerProfile` (local anonymous id, `to_dict`/`from_dict`), host-authoritative `Party` (member list + ready state + generic `state_bag`), and the Q7 preset-phrase/emote-only social API (no free-text method exists). Acceptance = two separate Godot processes on loopback (127.0.0.1:19140), host + client, converging `Party` state: both printed `NETWORK VERIFIED` with identical member lists (`[1, <client_peer_id>]`) and `member_count = 2`. Repeatable via `run_network_acceptance.ps1` (exit 0 = pass). No accounts, no hosting cost (Q1–Q3); transport factory kept swappable for later mobile NAT traversal (Q5). Section 21 (parties/raids/guilds/bonds) can now build on `Party`.
 >
@@ -285,7 +301,7 @@ Self-targeting elements (Terra, Umbra, Ventus) write the flag to their own team 
 
 ### Phase 1: Data Architecture (Complete First)
 
-**Status:** Verified complete — `element_data.gd` (§8.1) and `element_matrix` (§8.2) exist as Godot Resources and are exercised by every downstream suite (`test_damage_formula.gd` and `test_battle_calculator.gd` call `ElementMatrix.get_multiplier` / `ElementData` stat + resonance helpers; `test_discovery_progression.gd` and `test_world_dungeon_integration.gd` use `ElementData.is_unlocked` / `get_base_stats`). In-doc math (§2.1: every row = 640 pts; §2.2: 0.8×1.25 = 1.0 reciprocity) is confirmed in the source tables. No standalone Phase 1 test exists; verification is indirect via the dependent suites: `test_damage_formula.gd` (9 assertions / 6 tests), `test_battle_calculator.gd` (57 assertions / 9 tests), `test_discovery_progression.gd` (45 assertions / 7 tests), `test_world_dungeon_integration.gd` (156 assertions / 9 tests). [2026-08-04; all four re-executed live on 2026-08-04, 0 failures. An intermediate edit had lowered these to 46/19/119 from a static grep of `assert_` lines — that was an undercount, because these suites assert inside loops. The live figures above supersede it.]
+**Status:** Verified complete *(re-confirmed live 2026-08-06)* — `element_data.gd` (§8.1) and `element_matrix` (§8.2) exist as Godot Resources and are exercised by every downstream suite (`test_damage_formula.gd` and `test_battle_calculator.gd` call `ElementMatrix.get_multiplier` / `ElementData` stat + resonance helpers; `test_discovery_progression.gd` and `test_world_dungeon_integration.gd` use `ElementData.is_unlocked` / `get_base_stats`). In-doc math (§2.1: every row = 640 pts; §2.2: 0.8×1.25 = 1.0 reciprocity) is confirmed in the source tables. No standalone Phase 1 test exists; verification is indirect via the dependent suites: `test_damage_formula.gd` (9 assertions), `test_battle_calculator.gd` (57 assertions), `test_discovery_progression.gd` (45 assertions), `test_world_dungeon_integration.gd` (156 assertions). **All four re-executed live 2026-08-06 and still report exactly 9 / 57 / 45 / 156, 0 failures.** [2026-08-04; re-audited 2026-08-06. An intermediate edit had lowered these to 46/19/119 from a static grep of `assert_` lines — that was an undercount, because these suites assert inside loops. The live figures above supersede it.]
 
 Create the element database, interaction matrix, and balance constants as Godot Resources so they can be tweaked without code changes.
 
@@ -293,20 +309,23 @@ Create the element database, interaction matrix, and balance constants as Godot 
 
 Hook the element system into the existing damage formula, skill system, and hero database. Implement core reactions.
 
-**Status:** Verified complete — `combat_manager.gd` → `BattleCalculator.calculate_damage` implements the full Section 8.4 / 2.3 formula, checked line-by-line; all 6 sub-checks pass: real `ElementMatrix.get_multiplier` lookup (combat_manager.gd:163), CritChance clamped to 75% (battle_calculator.gd:36-37), CritDamage term uses `(crit_damage - 1.0)` (battle_calculator.gd:25), SynergyBonus from same-element team resonance (combat_manager.gd:166-169 → battle_calculator.gd:49-61), 25%-of-raw soft floor (battle_calculator.gd:27), Defense = proportional mitigation `defender_def / (defender_def + 600.0)` (battle_calculator.gd:26, adopted 2026-08-06 — replaces the old flat `DEF × 0.5`). `test_damage_formula.gd` (9 assertions / 6 tests, all pass) locks the formula with known input/output pairs; core reactions (§3.1) separately covered by `test_reaction_system.gd` (67 assertions / 10 tests). Minor note: code applies an extra `max(…, 1.0)` floor beyond the spec's two-arg `max` — stricter, not a violation. [2026-08-04; both suites re-executed live on 2026-08-04, 0 failures. The reaction suite's earlier "65 assertions" was a source-derived over-count; the live counter reports 62. Its "10 tests" is confirmed.]
+**Status:** Verified complete *(re-confirmed live 2026-08-06)* — `combat_manager.gd` → `BattleCalculator.calculate_damage` implements the full Section 8.4 / 2.3 formula, re-checked line-by-line on 2026-08-06; all 6 sub-checks pass: real `ElementMatrix.get_multiplier` lookup, CritChance clamped to 75%, CritDamage term uses `(crit_damage - 1.0)`, SynergyBonus from same-element team resonance, 25%-of-raw soft floor, Defense = proportional mitigation `defender_def / (defender_def + 600.0)` (adopted 2026-08-06 — replaces the old flat `DEF × 0.5`). `test_damage_formula.gd` (9 assertions, live 2026-08-06, 0 failures) locks the formula with known input/output pairs; core reactions (§3.1) separately covered by `test_reaction_system.gd` (67 assertions, live 2026-08-06, 0 failures). Minor note: code applies an extra `max(…, 1.0)` floor beyond the spec's two-arg `max` — stricter, not a violation.
 
-> **INTEGRATION GAP — RESOLVED (2026-08-04).** The note above accurately captured the then-state: `combat_manager.gd` did not call `ReactionSystem` and wrote no statuses, so reactions could not fire in live combat. That gap is now **closed**: `combat_manager.gd::_resolve_skill` calls `ReactionSystem.check_reaction` (combat_manager.gd:303) and applies each element's signature status via `_apply_status` (combat_manager.gd:301, mapping at combat_manager.gd:340-352) *before* the reaction check; `_apply_reaction_side_effects` (combat_manager.gd:385) handles non-damage consequences (Shatter / Freeze stun / Burn spread / Magnetize chain / Void Crush / Echo). The Phase 5 reaction measurements are therefore now backed by the real in-combat reaction layer (see Step 4 re-run). The original blockquote is retained for audit; its "must be closed" condition is satisfied.
+> **LINE NUMBERS CORRECTED 2026-08-06.** The previous version of this Status block cited exact line numbers (`combat_manager.gd:163`, `battle_calculator.gd:25/26/27/36-37/49-61`). Every one of them had drifted and pointed at unrelated code. Current locations, verified 2026-08-06: element multiplier `battle_calculator.gd:31` (it is no longer looked up in `combat_manager.gd` at all); crit-damage `(x - 1.0)` term `battle_calculator.gd:33`; proportional mitigation `battle_calculator.gd:36`; 25% soft floor `battle_calculator.gd:37`; `MAX_CRIT_DAMAGE = 2.5` cap `battle_calculator.gd:17` applied at `:32`; CritChance 75% clamp `battle_calculator.gd:124-125`; resonance `battle_calculator.gd:138` / `:204`, called from `combat_manager.gd:401`. **Do not re-cite line numbers here without re-verifying them** — they have now drifted twice.
 
-**Phase 2b — Elemental Reaction Integration** *(Verified complete — the §3.1 reaction layer is wired into live combat, not just the engine.)*
+> **INTEGRATION GAP — RESOLVED (2026-08-04).** The note above accurately captured the then-state: `combat_manager.gd` did not call `ReactionSystem` and wrote no statuses, so reactions could not fire in live combat. That gap is now **closed**: `combat_manager.gd::_resolve_skill` calls `ReactionSystem.check_reaction` and applies each element's signature status via `_apply_status` *before* the reaction check; `_apply_reaction_side_effects` handles non-damage consequences (Shatter / Freeze stun / Burn spread / Magnetize chain / Void Crush / Echo). The Phase 5 reaction measurements are therefore now backed by the real in-combat reaction layer (see Step 4 re-run). The original blockquote is retained for audit; its "must be closed" condition is satisfied.
 
-- `combat_manager.gd::_resolve_skill` calls `ReactionSystem.check_reaction` (combat_manager.gd:303) and applies statuses via `_apply_status` (combat_manager.gd:301); the per-element status-application rule is recorded in §3.1 (Aqua→wet, Pyre→pyre_aoe_zone, Terra→self shield, Aether→pull, Umbra→allies stealth, Ventus→allies dodge; Fulmen/Lux/Sona apply none).
-- `_apply_reaction_side_effects` (combat_manager.gd:385) handles Shatter / Freeze / Burn / Magnetize / Void Crush / Echo.
-- End-to-end live proof (2026-08-04): a real Quick Battle with raw `.tres` heroes (skills resolved autonomously by `SkillLoadoutManager`) deals damage AND fires reactions — confirmed by `test_reaction_integration.gd` (16 assertions / 5 tests, 0 failures, live) and `test_reaction_system.gd` (67 assertions / 10 tests, 0 failures, live), plus `test_raw_hero_combat.gd` (26 assertions / 0 failures, live; 2026-08-06 — reconciled to authored-skills reality: heroes now ship with real `skills`, and the non-mutation guard snapshots the loadout and asserts it is unaffected because CombatManager hands each unit a `duplicate()` of the loadout) — loads raw `.tres` heroes and proves non-zero `damage_dealt` with no manual skill injection (the Step-1 skill-assignment gate). `test_discovery_event_flow.gd` Test 4 (23/5) re-renders the ElementGrid on discovery.
-- [2026-08-04; all relevant suites re-executed live, 0 failures. The §3.1 status-application rule was added to the doc on 2026-08-04 to match the in-code mapping in `combat_manager.gd`.]
+**Phase 2b — Elemental Reaction Integration** *(Verified complete, re-confirmed live 2026-08-06 — the §3.1 reaction layer is wired into live combat, not just the engine.)*
+
+- `combat_manager.gd::_resolve_skill` calls `ReactionSystem.check_reaction` (`combat_manager.gd:437` as of 2026-08-06; previously documented as `:303`) and applies statuses via `_apply_status` (call at `:435`, definition + per-element mapping at `:497`+; previously documented as `:301` / `:340-352`); the per-element status-application rule is recorded in §3.1 (Aqua→wet, Pyre→pyre_aoe_zone, Terra→self shield, Aether→pull, Umbra→allies stealth, Ventus→allies dodge; Fulmen/Lux/Sona apply none).
+- `_apply_reaction_side_effects` (call at `combat_manager.gd:467`, definition at `:534`; previously documented as `:385`) handles Shatter / Freeze / Burn / Magnetize / Void Crush / Echo.
+- End-to-end live proof (originally 2026-08-04, **all figures re-confirmed live 2026-08-06**): a real Quick Battle with raw `.tres` heroes (skills resolved autonomously by `SkillLoadoutManager`) deals damage AND fires reactions — confirmed by `test_reaction_integration.gd` (16 assertions, 0 failures), `test_reaction_system.gd` (67 assertions, 0 failures) and `test_raw_hero_combat.gd` (26 assertions, 0 failures; reconciled to authored-skills reality — heroes now ship with real `skills`, and the non-mutation guard snapshots the loadout and asserts it is unaffected because CombatManager hands each unit a `duplicate()` of the loadout).
+- ⚠ `test_discovery_event_flow.gd` Test 4 (ElementGrid re-render on discovery) is **currently failing** — see the audit block at the top of this document. It is not a Phase 2b dependency, but it is cited elsewhere in this doc as green and is not.
+- [2026-08-04; re-audited live 2026-08-06. The §3.1 status-application rule was added to the doc on 2026-08-04 to match the in-code mapping in `combat_manager.gd`.]
 
 ### Phase 3: Hidden Element Gating
 
-**3A — Progression flags & single source of truth** *(Verified complete — test_discovery_progression.gd: 45 assertions / 7 tests, 0 failures, live run [2026-08-04])*
+**3A — Progression flags & single source of truth** *(Verified complete — `test_discovery_progression.gd`: 45 assertions / 7 tests, 0 failures; re-confirmed live 2026-08-06 at 45/0)*
 
 - **Single source of truth:** `ElementDiscoveryManager` is the authoritative store for all player progress flags. `GameManager.get_player_flag`/`set_player_flag` delegate to `ElementDiscoveryManager.get_flag`/`set_flag` (added at `element_discovery_manager.gd:65-76`).
 - **Pre-migration conflict check:** Verified all 3 stores agree before consolidation — `ElementData.is_unlocked(elem, edm_flags)`, `ElementData.is_unlocked(elem, gm_flags)`, and `ElementDiscoveryManager.is_discovered(elem)` all returned `false` for all 4 hidden elements on a fresh project (no save file). 0 conflicts.
@@ -318,24 +337,37 @@ Hook the element system into the existing damage formula, skill system, and hero
 - **Signal count verification:** Umbra (0→1, stays 1 through 4 repeats), Glacies (2 total signals: 1 Umbra + 1 Glacies), Aether (0→1, stays 1 through 3 repeats).
 - **Test:** `tests/test_discovery_progression.gd` — 7 tests, all pass.
 
-**3B — UI gating ("???" until revealed)** *(Verified complete — test_ui_gating.gd: 11 assertions / 5 tests, 0 failures, live run [2026-08-04])*
+**3B — UI gating ("???" until revealed) + reveal animation** — **⚠ IMPLEMENTED BUT UNVERIFIED (test coverage is currently non-functional)**
 
-- **`ElementCard` gating** (`element_card.gd:9-18`): Hidden undiscovered elements render "???" name, "Locked" type label, gray icon (modulate 0.3). Discovered elements reveal full data with correct color/type. Core elements always visible.
-- **`HeroCard` gating** (`hero_card.gd:14-24`): Hidden undiscovered primary element renders "???" element label with gray modulate. Discovered elements show full name + element color.
-- **`ElementGrid` re-render** (`element_grid.gd:9-11`): Connects to `element_discovered` signal and calls `_render_elements()` on discovery, so the grid updates live when an element is revealed.
-- **Reveal animation** (`element_discovery_notification.tscn`): Created "reveal" AnimationPlayer clip — 0.5s, fade-in (modulate.a 0→1) + pop-scale (0.5→1.1→1.0) with element-color burst via `panel.modulate` set per-element in `show_notification` before playing.
+> **STATUS CORRECTED 2026-08-06.** This was marked *"Verified complete — test_ui_gating.gd: 11 assertions / 5 tests, 0 failures, live run [2026-08-04]"*. That is no longer true. On a live re-run (2026-08-06) `test_ui_gating` reports **`passed=0 failed=0`** — it executes **zero** assertions. All five of its tests abort at their first `get_node("Panel/VBox/NameLabel")` / `"Panel/VBox/TypeLabel"` / `"Panel/VBox/Icon"` / `"Panel/VBox/ElementLabel"` call, because `element_card.tscn` and `hero_card.tscn` were restructured to nest their labels under an added `Margin` container (`Panel/Margin/VBox/…`). The suite then hits `Invalid access to property 'text' on a base object of type 'null instance'` and the test body ends. `run_all_tests.ps1` still colours it PASS because its rule is `failed == 0`.
+>
+> **The gating behaviour itself still looks correct in the shipped code** — `element_card.gd` resolves its children through the tolerant `_get_node_by_name()` helper, which tries `Panel/Margin/VBox/…` first and falls back — and `test_ui_items_2_to_4` (17/0, live 2026-08-06) independently confirms `ElementGrid` populates all 10 cards. But **nothing currently asserts the "???"-until-revealed behaviour**, so the claim is downgraded from *Verified* to *Implemented but unverified* until the suite's hard-coded node paths are repaired. **Not repaired in this documentation pass by instruction.**
 
-**3C — Discovery event flow** *(Verified complete — two live bugs fixed (icon.modulate, render-order); test_discovery_event_flow.gd: 23 assertions / 5 tests, 0 failures, live run [2026-08-04])*
+The implemented behaviour, as read from source on 2026-08-06:
+
+- **`ElementCard` gating** (`element_card.gd:24-44`): Hidden undiscovered elements render "???" name, "Locked" type label, gray icon (modulate 0.3). Discovered elements reveal full data with correct color/type. Core elements always visible.
+- **`HeroCard` gating** (`hero_card.gd`): Hidden undiscovered primary element renders "???" element label with gray modulate. Discovered elements show full name + element color.
+- **`ElementGrid` re-render** (`element_grid.gd:11-19`): Connects to `element_discovered` signal and calls `_render_elements()` on discovery, so the grid updates live when an element is revealed.
+- **Reveal animation** (`element_discovery_notification.tscn`): "reveal" AnimationPlayer clip — 0.5s, fade-in (modulate.a 0→1) + pop-scale (0.5→1.1→1.0) with element-color burst via `panel.modulate` set per-element in `show_notification` before playing.
+
+**3C — Discovery event flow** — **⚠ IMPLEMENTED, PARTIALLY VERIFIED (1 failing assertion + 1 hung suite)**
+
+> **STATUS CORRECTED 2026-08-06.** This was marked *"Verified complete — two live bugs fixed (icon.modulate, render-order); test_discovery_event_flow.gd: 23 assertions / 5 tests, 0 failures, live run [2026-08-04]"*. Live re-run 2026-08-06:
+>
+> - `test_discovery_event_flow.gd` → **21 passed / 1 FAILED** (22 executed, not 23). The failure is Test 4's `"Umbra card now reveals its real name after the signal"`; the test scans for `card.get_node_or_null("Panel/VBox/NameLabel")`, which is null for every card since `element_card.tscn` gained its `Margin` container, so the Umbra card is never found. The 23rd assertion (revealed-icon tint) is skipped for the same reason. Tests 1, 2, 3 and 5 still pass, so **signal emission, the GameManager handler, the `icon.modulate` regression guard and idempotency are all still genuinely verified**; only the live grid re-render assertion is broken/unverified.
+> - `test_save_load_roundtrip.gd` → **hangs**, killed at 300 s. Same stale path via `get_node()` (line 63) → null deref → the script never reaches `quit()`. **Discovery save/load persistence is therefore currently unverified.**
+>
+> Neither is repaired in this documentation pass, by instruction.
 
 - **Signal chain:** `ElementDiscoveryManager.element_discovered` → `GameManager._on_element_discovered` (game_manager.gd:16,20) → `player_flags_updated` emit + `_show_discovery_notification` (game_manager.gd:24).
 - **Reveal notification** (element_discovery_notification.tscn / .gd): spawned under `current_scene`, plays the `reveal` clip, tints by element color, self-frees on finish.
 - **ElementGrid re-render** (element_grid.gd:11-18): listens on the same signal and re-renders all 10 element cards, so a newly discovered hidden element flips from "???" to revealed live.
 - **Fixes during 3C close-out:** (1) notification assigned `icon.color` on a `TextureRect` (no such property) → changed to `icon.modulate`; (2) `ElementGrid._render_elements` called `set_element` before `add_child`, so `@onready` label refs were null and cards rendered blank → reordered to `add_child` first. Both fixed; full flow confirmed via live game eval (discovered + notification spawned + grid revealed).
-- **Automated coverage:** `tests/test_discovery_event_flow.gd` (23 assertions / 5 tests) — signal emission with element id, GameManager handler firing, notification `icon.modulate` regression guard, grid re-render + render-order regression guard, and idempotency. Run via the live game (`load("res://tests/test_discovery_event_flow.gd").new()`); legacy `SceneTree` style like 3A/3B.
+- **Automated coverage:** `tests/test_discovery_event_flow.gd` — signal emission with element id, GameManager handler firing, notification `icon.modulate` regression guard, grid re-render + render-order regression guard, and idempotency. **Live 2026-08-06: 21 passed / 1 failed** (the grid-re-render assertion; see the correction block above). It is a `run_all_tests()`-style suite and is run through `_live_count_runner.tscn`, not by instantiating it manually.
 
 ### Phase 4: World & Dungeon Integration
 
-**Status:** Verified complete — executed live in the Godot engine on 2026-08-04 (autoloads loaded, main scene loaded); `test_world_dungeon_integration.gd` — 156 assertions / 9 tests, 0 failures. Covers 4A (nation buffs +10%, borders only), 4B (hidden-dungeon hazard scaling by unlock count), 4C (Philippines calamity element selection + secrecy rule). [2026-08-04; re-executed live on 2026-08-04 and reconfirmed at 156/0. An intermediate edit had replaced this with "119" from a static grep of `assert_` call sites — that was an undercount: the suite has 131 call sites, but 25 of them sit inside `for` loops over the 6 core elements, 4 hidden elements, 6 nations, 3 progressive unlocks and 5 tier-4 hazard ids, so 156 assertions actually execute.] **Depends on:** Phase 1 (ElementData / ElementMatrix), Phase 2 (CombatManager / BattleCalculator), Phase 3A (ElementDiscoveryManager single source of truth + QuestProgression).
+**Status:** Verified complete *(re-confirmed live 2026-08-06 at 156/0)* — executed live in the Godot engine on 2026-08-04 (autoloads loaded, main scene loaded); `test_world_dungeon_integration.gd` — 156 assertions / 9 tests, 0 failures. Covers 4A (nation buffs +10%, borders only), 4B (hidden-dungeon hazard scaling by unlock count), 4C (Philippines calamity element selection + secrecy rule). [2026-08-04; re-executed live 2026-08-04 and again 2026-08-06, both times exactly 156/0. An intermediate edit had replaced this with "119" from a static grep of `assert_` call sites — that was an undercount: the suite has 131 call sites, but 25 of them sit inside `for` loops over the 6 core elements, 4 hidden elements, 6 nations, 3 progressive unlocks and 5 tier-4 hazard ids, so 156 assertions actually execute.] **Depends on:** Phase 1 (ElementData / ElementMatrix), Phase 2 (CombatManager / BattleCalculator), Phase 3A (ElementDiscoveryManager single source of truth + QuestProgression).
 
 - **4A — Elemental Nations Buffs:** Implemented in `RegionData` and `WorldManager`. Nations buff their native element by +10% to all stats (HP, ATK, DEF, SPD, EVA, CRT, LCK) inside their borders. Verified on 640-point base blocks. Scoped strictly to nation borders (dungeons and wild regions grant no nation buff). `CombatManager` applies the region buff dynamically to all combat units (both player and enemy).
 - **4B — Hidden Dungeon Hazard Scaling:** Implemented in `DungeonManager`. Hidden dungeons scale hazard difficulty (tier 0 to 4, intensity 1.0 to 1.6) based on the number of hidden elements the player has unlocked. Ordinary dungeons remain fixed at tier 0.
@@ -344,17 +376,17 @@ Hook the element system into the existing damage formula, skill system, and hero
 
 ### Phase 5: Polish & Balance
 
-**Status:** Executed live on 2026-08-04 — 10 scenarios, 5.44M battles, 13.4 min (harness in `_phase5_sweep.gd`, report in `_phase5_report.gd`). The §11 static protocol checks PASS: matrix symmetry, 2/2 strengths per element, **640-point stat budget for all 10 elements** (incl. the recompressed Aether), and the synergy cap. The §5 balance *targets* still FAIL — headline best-vs-worst win-rate gap is **28.5 pts** (Terra highest → Glacies lowest; re-measured 2026-08-06 with proportional DEF + HP_POOL_SCALE = 5.0), still outside the <5pt target but superseding the earlier 41-pt pre-fix figure (see KNOWN BALANCE LIMITATION); synergy bonus measures +46pts (doc wants +20–30). **Reaction damage share now PASSES its §5 target** — re-measured live 2026-08-06 at **22.42%** on the arbitrary 3v3 sweep (`_balance_report.gd`, 400 battles/pair, HP_POOL_SCALE = 5.0), inside the 15–25% band; the stale 2.4% (2026-08-04, pre-HP-scale-fix) and 3.82% (2026-08-06 ~10:56, pre-reaction-rebalance) figures are superseded. The report's four recommended fixes (wake up dead stats EVA/LCK, stop one-shots, halve resonance, rebuild Shadow Veil) remain unactioned. **Depends on:** Phase 2, Phase 4, §3.1 — all complete. [2026-08-04]
+**Status:** Executed live on 2026-08-04 — 10 scenarios, 5.44M battles, 13.4 min. ⚠ **The named harness files for that run, `_phase5_sweep.gd` and `_phase5_report.gd`, no longer exist on disk (checked 2026-08-06); the 5.44M-battle figure is therefore a historical record that cannot currently be reproduced.** The surviving, runnable balance harnesses are `_balance_report.gd`, `_reaction_optimized.gd` and `_star_gear_matrix.gd`. The §11 static protocol checks PASS: matrix symmetry, 2/2 strengths per element, **640-point stat budget for all 10 elements** (incl. the recompressed Aether), and the synergy cap — re-confirmed live 2026-08-06 by `test_balance_simulation` (36/0). The §5 balance *targets* still FAIL — headline best-vs-worst win-rate gap is **28.5 pts** (Terra highest → Glacies lowest; re-measured 2026-08-06 with proportional DEF + HP_POOL_SCALE = 5.0), still outside the <5pt target but superseding the earlier 41-pt pre-fix figure (see KNOWN BALANCE LIMITATION); synergy bonus measures +46pts (doc wants +20–30). **Reaction damage share now PASSES its §5 target** — re-measured live 2026-08-06 at **22.42%** on the arbitrary 3v3 sweep (`_balance_report.gd`, 400 battles/pair, HP_POOL_SCALE = 5.0), inside the 15–25% band; the stale 2.4% (2026-08-04, pre-HP-scale-fix) and 3.82% (2026-08-06 ~10:56, pre-reaction-rebalance) figures are superseded. Of the report's four recommended fixes, resonance reduction and the Shadow Veil rebuild have shipped; **"wake up dead stats EVA/LCK" is still only half-done — LCK is wired, EVA is not** (see Phase 5a). **Depends on:** Phase 2, Phase 4, §3.1 — all complete. [2026-08-04; audited 2026-08-06]
 
 Run simulation tests (10,000 battles per matchup) to validate the matrix. Adjust multipliers in 0.1x increments.
 
 ### Phase 5a: Dead Stat Remediation (Evasion + Luck)
 
-**Status:** Verified complete — `test_dead_stat_remediation.gd` (5 tests, 580 assertions, 0 failures, live run [2026-08-04]). Closes the Phase 5 balance-audit finding that EVA and LCK were stored, buffed, and tested for existence but never read by any combat formula. Implemented in `battle_calculator.gd` + `combat_manager.gd`; the §8.4 damage math, the §3.1 reaction system, and all Phase 1–4 systems are untouched.
+**Status:** ⚠ **PARTIALLY IMPLEMENTED — LCK is live, EVA is still dead in real combat.** `test_dead_stat_remediation.gd` passes (5 tests, 580 assertions, 0 failures; re-confirmed live 2026-08-06 at 580/0), but it exercises `BattleCalculator` in isolation. **In the live combat path, `combat_manager.gd:419` still passes `target.lck` into the `eva_stat` parameter of `BattleCalculator.resolve_hit()` (verified on disk 2026-08-06), so the evasion formula never sees a hero's EVA stat.** This is the same defect recorded in the 2026-08-05 DEF/EVA investigation block above; the recommended fix was explicitly *not applied* then and is *still* not applied. Implemented in `battle_calculator.gd` + `combat_manager.gd`; the §8.4 damage math, the §3.1 reaction system, and all Phase 1–4 systems are untouched.
 
-- **Evasion (EVA):** `EvasionChance = EVA / 1000`, capped at **25%** (deliberately below CRT's 75% cap — full damage negation is a larger swing than bonus crit). Rolled **before** `calculate_damage()` on every incoming hit via `BattleCalculator.resolve_hit()`. On a dodge: damage = 0, no reaction status applied, surfaced through a new `CombatManager.evasion_occurred` signal so it is never a silent zero.
-- **Luck (LCK) — turn-order tiebreak:** `_generate_turn_order` now breaks equal-SPD ties by LCK (higher LCK first). This also fixes a latent Phase 2 bug where the old tiebreak was decided by build/append order (player team first), i.e. non-deterministic across runs.
-- **Luck (LCK) — post-battle reward scaling (formula only):** `avg_party_lck = mean(surviving party LCK)`; `factor = clamp((avg_party_lck − 85) / 220, 0, 0.25)`; `multiplier = 1.0 + factor` → always in **[1.0, 1.25]**. Never touches combat power, damage, or crit. Floor 85 = the median authored hero LCK, so a *typical* party (real authored average **86.8**, median 85) earns ≈ +0.9% by default; reaching the +25% cap requires deliberate LCK investment (avg ≥ 140, e.g. luck-built parties / the +10% nation buff / levelling). Constants calibrated from the actual `data/heroes/*.tres` LCK spread (range 60–120), not the default stat table. NOTE: no reward-payout system (currency/shards) exists in `scripts/` yet, so this is a ready-to-call formula + test with a documented hook; the actual disbursement is a separate integration task.
+- **Evasion (EVA) — ⚠ formula implemented, NOT wired:** `EvasionChance = EVA / 1000`, capped at **25%** (`battle_calculator.gd:55-58`), rolled **before** `calculate_damage()` via `BattleCalculator.resolve_hit()`. On a dodge: damage = 0, no reaction status applied, surfaced through the `CombatManager.evasion_occurred` signal. **But live combat feeds LCK into that parameter, not EVA** — so what actually runs is a luck-driven dodge roll, and EVA remains an unread stat consuming ~60–110 pts of every 640-pt budget.
+- **Luck (LCK) — turn-order tiebreak — implemented:** `_generate_turn_order` breaks equal-SPD ties by LCK (higher LCK first) (`combat_manager.gd:205-206`). This also fixes a latent Phase 2 bug where the old tiebreak was decided by build/append order (player team first), i.e. non-deterministic across runs.
+- **Luck (LCK) — post-battle reward scaling:** `avg_party_lck = mean(surviving party LCK)`; `factor = clamp((avg_party_lck − 85) / 220, 0, 0.25)`; `multiplier = 1.0 + factor` → always in **[1.0, 1.25]** (`battle_calculator.gd:104`). Never touches combat power, damage, or crit. Floor 85 = the median authored hero LCK, so a *typical* party (real authored average **86.8**, median 85) earns ≈ +0.9% by default; reaching the +25% cap requires deliberate LCK investment (avg ≥ 140, e.g. luck-built parties / the +10% nation buff / levelling). Constants calibrated from the actual `data/heroes/*.tres` LCK spread (range 60–120), not the default stat table. **CORRECTED 2026-08-06:** this bullet used to end "no reward-payout system (currency/shards) exists in `scripts/` yet … the actual disbursement is a separate integration task." That is no longer true — Section 23 shipped `scripts/systems/reward_manager.gd` and `scripts/systems/player_wallet.gd`, and `RewardManager.roll_kill_drop` already calls `BattleCalculator.get_luck_reward_multiplier`. The hook is connected.
 
 ### Phase 6: Networking Foundation
 
@@ -362,11 +394,34 @@ Run simulation tests (10,000 battles per matchup) to validate the matrix. Adjust
 
 Scope: persistent player identity (a stable account/ID that survives sessions), cross-session player data storage (roster, progression, cosmetics, bonds saved server-side), and real-time state sync for **up to 4 players** (authoritative simulation; host-authoritative RPC pattern established in Section 21; lag-compensation / host-migration TBD for later mobile/turn-based phases). The Section 21 systems (Co-op Raids, Parties, Guilds, Bonds) are now built on top of this `Party`/`NetworkManager` foundation — they reuse existing single-player systems (§8.2 matrix, §3.1 reactions, §2.4 resonance, Phase 4 hazard scaling) and connect them across players via the networking layer.
 
-### Sections 13–16 (Protagonist / Delve / Weekend Siege / Endgame)
+### Phase 7 / Sections 13–16 (Protagonist / Delve / Weekend Siege / Endgame Traversal)
 
-**Status:** Not started (design-only) — already marked "DESIGN ONLY — NOT SCHEDULED"; unchanged.
+**Status: MIXED — corrected 2026-08-06 after a live file/scene/test audit. The previous "Not started (design-only) — unchanged" marker was wrong for three of the four.**
 
-**Depends on:** Phases 1–4 foundation (hero data, element system, combat, world/dungeon, discovery). The Delve / Siege systems additionally depend on Phase 2 + Phase 3 + Phase 4.
+| Part | Real status (verified 2026-08-06) |
+| --- | --- |
+| **§13 Protagonist (Aetherlings / Moplet)** | 🟢 **PARTIALLY IMPLEMENTED — playable.** Concept A (Moplet) is built, male + female, with real art and a passing test suite. |
+| **§14 Delve traversal** | 🟡 **PARTIALLY IMPLEMENTED — stance prototype only.** The stance, burrow pose and mound trail exist and are playable; none of the *systems* (Encounter Meter, depth tiers, terrain media, Courage / Brave Walk, Wall-Delve, delve verbs, traversal item ladder) exist. |
+| **§15 Weekend Feral Siege** | 📋 **DESIGN ONLY — confirmed accurate.** Zero code. A repo-wide search for siege/tower/Feral-Tide/wave/orb logic returns only flavour strings inside lantern-skin metadata. |
+| **§16 Endgame traversal** | 🟡 **SPLIT.** §16.1 Freewing Mantle (flight) — 📋 design only, zero code. §16.2 Shard Beacons — ✅ **implemented** as `WaypointRegistry` + `FastTravel` (see §14.9 / Section 22), covered by `test_movement_abilities` (64/0 live 2026-08-06). |
+
+**§13 — what actually exists on disk (all verified 2026-08-06):**
+
+- `scripts/entities/character_25d.gd` — shared 2.5D base class (billboarded `AnimatedSprite3D`, `world_height`→`pixel_size` scaling, alpha-cut shader, ground offset, facing).
+- `scripts/entities/aetherling_protagonist_25d.gd` + `scenes/entities/aetherling_protagonist_25d.tscn` — the Moplet controller: `Gender.MALE/FEMALE` switch, `toggle_delve()`, `update_visuals()`, dirt particles, procedural dirt-mound trail, `OmniLight3D` lantern light, `Label3D`, WardrobeManager `equipment_changed` hookup, `summon_hero()` → lantern bloom.
+- `data/assets/aetherling/` — real authored art, not placeholders: `moplet_male_*.png` and `moplet_female_*.png` for **idle / walk / scared / delve**, plus `moplet_male_frames.tres` / `moplet_female_frames.tres` `SpriteFrames`.
+- `scenes/world/aetherling_delve_demo.tscn` + `scripts/ui/aetherling_delve_demo.gd` — a playable demo: `SubViewport` 3D stage, follow camera, HUD with Back / Male / Female / Delve buttons and a live status line.
+- Input map: `char_left/right/forward/back/delve/interact/sprint` are all registered in `project.godot`.
+- Reachable from the shipped main menu — `main_menu.gd::_on_open_delve()` changes scene to `aetherling_delve_demo.tscn` (the "🌍 DELVE WORLD" button).
+- **Tests:** `tests/test_character_25d.gd` — **37 assertions / 0 failures, live 2026-08-06**, including a dedicated `_test_protagonist_scene()` (scene loads, sprite is `AnimatedSprite3D`, shared `ShaderMaterial`, Moplet surface height ≈ 1.1 m, `toggle_delve()` flips stance, delve stance plays the `delve` animation and lowers `ground_offset` to −0.1). `tests/test_delve_demo_sprite_check.gd` is a diagnostic (no assertions) and runs clean: camera current, protagonist visible, `sprite_frames` = `["delve","idle","scared","walk"]`, live frame texture bound, shader params set.
+- **Still design-only inside §13:** concepts B (Nibb) and C (Wispkin); the male/female silhouette-accent table (13.3) beyond the two frame sets; the six nation personality bibles (13.5) — no NPC, dialogue, greeting or Courage-Boon code exists anywhere; the 64px-readability constraint is unproven.
+
+**§14 — what actually exists vs. what is still text:**
+
+- ✅ Exists: Delve Stance as a togglable state, the `delve` animation, burrowed `ground_offset`, shadow suppression while burrowed, `GPUParticles3D` dirt, the fading mound-trail spawner, a separate `delve_speed` (8.5) vs `surface_speed` (5.0), lantern re-positioning for delve stance, and the edge-triggered (`is_action_just_pressed`) delve toggle.
+- ❌ Does not exist: the **Encounter Meter** (14.7) — no fill-rate code, no eruption spawn, no grace window; **depth tiers** (14.3 Skim / Mid / Deep); **terrain media modifiers** (14.4); **Courage meter and Brave Walk** (14.2) — "Courage" in the codebase refers only to *Courage Tokens*, the cosmetic shop currency, which is unrelated; **safe-zone detection / auto-stance switching**; **Wall-Delve** (14.5); all five **delve verbs** (14.6 Periscope Peek / Dive-Dash / Burrow Ambush / Hold Breath / Mound Bait); and the entire **traversal progression ladder** (14.8 Skitter-Socks → Freewing Mantle).
+
+**Depends on:** Phases 1–4 foundation (hero data, element system, combat, world/dungeon, discovery). The Siege systems additionally depend on Phase 2 + Phase 3 + Phase 4.
 
 ---
 
@@ -671,11 +726,25 @@ Each nation's element determines its national temperament, which drives NPC dial
 
 **Mechanical tie-in:** existing rule stands — a nation buffs its native element +10% all stats inside its borders. Add: each nation grants one **Courage Boon** (a small traversal or morale perk) once the player earns its favor.
 
-## Status: 📋 DESIGN ONLY — NOT SCHEDULED
+## Status: 🟢 PARTIALLY IMPLEMENTED — Concept A (Moplet) is built and playable
+
+*(Corrected 2026-08-06. This section carried "📋 DESIGN ONLY — NOT SCHEDULED", which was false: `scripts/entities/aetherling_protagonist_25d.gd`, `scenes/entities/aetherling_protagonist_25d.tscn`, the male/female Moplet `SpriteFrames` under `data/assets/aetherling/`, and `tests/test_character_25d.gd` — 37/0 live — all exist and pass.)*
+
+**Built:** Moplet (concept A) male + female base variants; idle / walk / scared / delve animations; Delve Stance toggle; Reliquary Lantern attachment; wardrobe equip hookup; playable demo scene reachable from the main menu.
+**Still design-only inside this section:** concepts B (Nibb) and C (Wispkin); the finer 13.3 silhouette-accent and voice-set differences; the story frame's in-game delivery (13.4); and all six nation personality bibles (13.5) — no NPC, dialogue, greeting-animation, architecture or Courage-Boon code exists.
+See the Phase 7 / Sections 13–16 status table in Section 4 for the full file-by-file inventory.
 
 ---
 
 ## SECTION 14 — TRAVERSAL: THE DELVE SYSTEM *(replaces "tall grass")*
+
+## Status: 🟡 PARTIALLY IMPLEMENTED — stance prototype only; every Delve *system* below is still unbuilt
+
+*(Added 2026-08-06. This section previously had no status marker of its own and was covered by the blanket "Sections 13–16: not started (design-only)" line in Section 4, which was inaccurate.)*
+
+**Built and playable:** Delve Stance as a togglable state with its own `delve` animation and burrowed `ground_offset`, shadow suppression while burrowed, dirt particles, a fading procedural mound trail, and a distinct delve movement speed — all in `scripts/entities/aetherling_protagonist_25d.gd`, demonstrable in `scenes/world/aetherling_delve_demo.tscn`.
+
+**NOT built — read the rest of this section as specification, not as shipped behaviour:** §14.2 Brave Walk + the Courage meter (the "Courage Tokens" in the codebase are the cosmetic-shop currency and are a different thing entirely); §14.2 automatic stance switching on safe-zone boundaries; §14.3 depth tiers; §14.4 terrain-media speed modifiers; §14.5 Wall-Delve; §14.6 all five delve verbs; §14.7 the Encounter Meter and eruption encounters; §14.8 the traversal item ladder. §14.9 (Glide / Stamina / Fast Travel) **is** implemented and has its own accurate status marker further down.
 
 ## 14.1 The Core Idea
 
@@ -797,7 +866,7 @@ Fast Travel modules:
 
 ### 14.9.2 Glide-gated progression locations
 
-Glide is not a free perk — it gates real content. Three locations are wired to the `unlocked_glide` flag at the flag/region layer (reachability checks are real and testable now; the actual chasm/sinkhole *geometry* is deferred to the §13/§14 protagonist, which is still DESIGN ONLY — NOT SCHEDULED):
+Glide is not a free perk — it gates real content. Three locations are wired to the `unlocked_glide` flag at the flag/region layer (reachability checks are real and testable now; the actual chasm/sinkhole *geometry* is still deferred — **corrected 2026-08-06:** the old wording deferred it to "the §13/§14 protagonist, which is still DESIGN ONLY — NOT SCHEDULED", but the §13 protagonist now exists and is playable, so the remaining blocker is level geometry/art, not the character):
 
 | Location | Type | Gate | What it unlocks |
 | --- | --- | --- | --- |
@@ -807,7 +876,7 @@ Glide is not a free perk — it gates real content. Three locations are wired to
 
 Implementation: `WaypointRegistry.get_glide_required(id)` (and `RegionData.get_glide_required(region_id)`) flag the sinkhole, the cliff perch, and the Aether Rift region. `FastTravel.discover_waypoint` / `can_travel_to` refuse glide-gated waypoints without `unlocked_glide`; `WorldManager.enter_region` returns `false` for a glide-gated region without the flag. All three cases are covered by `test_movement_abilities` Tests 10–12 (locked without glide, reachable with it).
 
-**Status:** ✅ Implemented (logic modules + live tests) — 2026-08-04. Geometry / visuals deferred to the §13/§14 protagonist.
+**Status:** ✅ Implemented (logic modules + live tests) — 2026-08-04, **re-verified live 2026-08-06: `test_movement_abilities` 64 assertions / 0 failures**. Level geometry / visuals still deferred.
 
 ---
 
@@ -881,7 +950,7 @@ The in-siege progression loop:
 
 Cosmetics, traversal-item upgrades, hero shards, and item drops on the F→SSS+ ladder (Section 18). **No monetized-only rewards.**
 
-**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+**Status:** 📋 DESIGN ONLY — NOT SCHEDULED *(re-confirmed accurate 2026-08-06 — this is the one section in 13–20 that is genuinely 100% unbuilt. A repo-wide search for siege / tower / Feral-Tide / wave / lane / placement / orb logic in `scripts/`, `scenes/` and `tests/` returns nothing but flavour strings inside `scripts/tools/generate_70_lantern_skins.gd` cosmetic metadata.)*
 
 ---
 
@@ -897,12 +966,23 @@ Design notes: flight is intended as an **endgame reward, not a mid-game convenie
 
 Genshin-style fast travel. Every notable landmark holds a dormant **Shard Beacon**. Beacons cannot be used remotely — they must be **physically visited once** to light them, after which they become permanent teleport destinations from the map screen. This preserves the value of first-time exploration and the Delve system while removing late-game backtracking tedium.
 
-**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+**Status:** 🟡 SPLIT — corrected 2026-08-06.
+
+- **§16.1 Freewing Mantle (full flight, Level 100)** — 📋 **DESIGN ONLY.** No `Freewing`, mantle, or flight code exists anywhere in `scripts/`.
+- **§16.2 Shard Beacons (teleport waypoints)** — ✅ **IMPLEMENTED** under a different name. `scripts/systems/waypoint_registry.gd` + `scripts/systems/fast_travel.gd` are the shipped form of this concept (`discover_waypoint` = "physically visit once to light it", `can_travel_to` / `travel_to` = map-screen teleport, `glide_required` = the Metroidvania gate). Verified live 2026-08-06 by `test_movement_abilities` (64/0). The canonical spec now lives in **Section 22**; the "Shard Beacon" name is not used in code.
 
 ---
 
 ## SECTION 17 — HERO ROSTER: 100 → 150
 
+## Status: 🟡 PARTIALLY IMPLEMENTED — the 150-hero roster shipped; shard/fusion did not
+
+*(Corrected 2026-08-06. This section carried "📋 DESIGN ONLY — NOT SCHEDULED", which contradicted both reality and Appendix B's own Phase 9 row.)*
+
+- ✅ **§17.1 Expansion — done.** `data/heroes/` contains exactly **150** `HeroData` `.tres` files (counted 2026-08-06). `data/skills/` contains **310** `SkillData` `.tres` (the 150 × 2 authored signature skills plus 10 element-fallback skills). `tests/test_team_builder_fix.gd` (14/0 live 2026-08-06) asserts the Team Builder loads the full 150-hero roster and renders 150 cards.
+- ✅ **§17.2 Humanoid constraint** — an art rule; no code to verify. Unchanged.
+- 🟡 **§17.3 Acquisition by elemental trait** — partial. `RewardManager.roll_kill_drop` (Section 23) drops element-keyed hero shards from the dungeon's native element, so "which shard you get depends on what you kill" is real; there is no per-hero trait-targeted drop table.
+- ❌ **§17.4 Shard & Fusion — NOT implemented.** `PlayerWallet` accrues per-element shards and `RewardManager` grants them, but there is **no fusion step anywhere in the codebase**: no "3 matching shards → 1 hero card", no duplicate-shard → star-upgrade path, and no star-rarity progression system. (`_star_gear_matrix.gd` *models* star tiers for balance simulation only; it is not a gameplay system.)
 ## 17.1 Expansion
 
 The roster grows from **100 to 150 unique hero cards**, distributed across the existing 10 elements with the current rarity/hidden-element philosophy intact.
@@ -935,7 +1015,7 @@ Heroes are obtained by **killing enemies with specific elemental traits.** Use t
 
 **Note for the doc:** hero rarity uses the **star system**. The F→SSS+ ladder in Section 18 is **items only**. Keep these two systems visually and terminologically separate so players never confuse them.
 
-**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+*(Section 17 status marker is at the top of this section — corrected 2026-08-06.)*
 
 ---
 
@@ -964,7 +1044,11 @@ Rates above are the **global baseline**. Zone danger tier, boss kills, and siege
 
 **SSS+ is deliberately a lottery** (1 in 2,000) and must never gate progression. Its unique passives are build-defining flourishes, not requirements.
 
-**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+**Status:** 🟡 PARTIALLY IMPLEMENTED — corrected 2026-08-06.
+
+- ✅ **The 10-tier F→SSS+ ladder itself exists in code**, as a *cosmetic* rarity taxonomy: `ReliquaryLanternSkinData.Tier` = `F, E, D, C, B, A, S, SS, SSS, SSS_PLUS` with the exact §18.1 tier names (Scrap / Common / Sturdy / Fine / Superior / Rare / Epic / Mythic / Legendary / Aetherial) and per-tier colours. **70 lantern-skin `.tres` files** in `data/lantern_skins/` populate all 10 tiers. Verified live 2026-08-06 by `tests/test_reliquary_lantern_3d.gd` (**32 assertions / 0 failures**), whose Test 1 is an explicit "F → SSS+ Item Rarity Tier Ladder" check (`SSS_PLUS == 9`, label `"Aetherial (SSS+)"`, colour `#FF6EFF`, all 10 tiers represented in the catalog).
+- ❌ **The §18.1 drop-rate column (35.00% … 0.05%) and the ×1.15 stat-multiplier column are NOT in code.** No `DROP_RATES` table, no substat-slot data, no frame-colour data, and — importantly — the tiers as shipped are **zero-stat cosmetics** (asserted by the test suite), which is the opposite of the "Stat Multiplier" column above.
+- ❌ **§11 protocol item 6, the "Item Rarity Sum Check", has no test.** Nothing in `tests/` programmatically verifies that the rates sum to 100.00% or that the multipliers follow the ×1.15 step. The "Validation: rates sum to exactly 100.00%" claim above is an in-document arithmetic claim only.
 
 ---
 
@@ -994,7 +1078,14 @@ The Lantern is a **full cosmetic platform**, all earnable in-game:
 
 Every nation forges its Lantern parts in its own tradition (Emberhold brass and open flame; Dawnvault gilded symmetry; Stonewarren carved rootwood), so Lantern style becomes a visible statement of allegiance and playtime.
 
-**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+**Status:** ✅ IMPLEMENTED — corrected 2026-08-06 (was "📋 DESIGN ONLY — NOT SCHEDULED", which was false).
+
+- `scripts/entities/reliquary_lantern_3d.gd` + `scenes/entities/reliquary_lantern_3d.tscn` — the floating shoulder-orbiting lantern, with a `summon_bloom()` open-like-a-flower animation, a delve-stance offset (`set_delve_stance()`), and `apply_skin_by_id()`.
+- `scripts/systems/reliquary_lantern_skin_data.gd` — the cosmetic resource type (frame / glass tint / flame / charms / orbit / bloom layers per §19.2), with the F→SSS+ tier enum.
+- `data/lantern_skins/` — **70 authored skin `.tres` files**, generated by `scripts/tools/generate_70_lantern_skins.gd`.
+- Auto-attached to the protagonist (`aetherling_protagonist_25d.gd` instantiates it if absent) and driven by `WardrobeManager`'s `"lantern"` equip slot, including the `equipment_changed` live-swap signal.
+- **Verified live 2026-08-06:** `tests/test_reliquary_lantern_3d.gd` — **32 assertions / 0 failures** (tier ladder, catalog coverage, zero-stat guarantee on an SSS+ skin, skin application, delve-stance behaviour). The scene also loads clean headless with no errors.
+- Still design-only inside this section: the Hearthspool / Shard Loom backup concepts, and hero cards actually rendering as stained-glass panes for the live active team.
 
 ---
 
@@ -1037,7 +1128,21 @@ Every cosmetic needs a **Delve variant pose** so nothing clips through the groun
 
 **All cosmetics are obtainable through play** — exploration, siege rewards, nation favor, boss firsts, achievement chains, and seasonal Tide events. Monetization, if it ever exists, must never be the *only* route to a look. Record this as a **standing design principle**, not a launch-window promise. It is thematically load-bearing: for a species this frightened, dressing up is defiance, and defiance should not be for sale.
 
-**Status:** 📋 DESIGN ONLY — NOT SCHEDULED
+**Status:** 🟡 PARTIALLY IMPLEMENTED — corrected 2026-08-06 (was "📋 DESIGN ONLY — NOT SCHEDULED").
+
+**What exists (all verified live 2026-08-06):**
+
+- A full cosmetic **economy and ownership layer**: `WardrobeManager` (autoload) + `WardrobeInventoryData` (owned cosmetics, owned hero skins, equipped-per-slot, equipped-hero-skin, `to_dict`/`from_dict`), `CosmeticShopManager` (rotation, duplicate → Courage Token refund), `LoginRewardManager` (28-day streak → tokens + tiered skins), `PlayerWallet` (currency / materials / shards / owned cosmetics / titles).
+- **Content:** 150 hero-skin `.tres` in `data/hero_skins/` and 70 lantern-skin `.tres` in `data/lantern_skins/`.
+- **UI:** `scenes/ui/wardrobe_journal_ui.tscn` — Moplet Customizer tab (with a live character preview that recolours in real time), Skins tab, Shop tab, Login tab; reachable from the main menu.
+- **The zero-stat guarantee is enforced and tested**: `test_wardrobe_shop_integration` — **180 assertions / 0 failures** (includes a 150-skin zero-stat sweep). `test_ui_items_2_to_4` — 17/0, confirms the live Moplet preview updates.
+
+**What does NOT exist:**
+
+- ❌ **§20.2's 11-slot paperdoll.** The slot store is generic (`equip_cosmetic(slot, id)`), but only **two** slot keys are used anywhere in the codebase: `"lantern"` and `"moplet_color"`. There is no Head / Face / Ears / Neck / Body / Back / Hands / Waist / Feet / Aura slot, and no per-finger-nub ring rendering.
+- ❌ **§20.1 "everything equipped is worn" on the character.** The Moplet's appearance is a colour tint plus a fixed `SpriteFrames` set; no cosmetic layers are composited onto the body. Only the Lantern is a genuinely visible, swappable worn object.
+- ❌ **§20.3 Delve-variant poses** for cosmetics (nothing to adapt yet, since nothing but the lantern is worn — the lantern *does* have a delve offset).
+- ⚠ **§20.4 "all cosmetics earnable"** — `HeroSkinData` and `ReliquaryLanternSkinData` both carry a `price_usd` field (0.49–29.99) and `CosmeticShopManager` has a `_process_real_money_payment()` stub alongside the Courage Token path. The token path exists, so the principle is not violated, but real-money pricing is already modelled in data.
 
 ---
 
@@ -1451,29 +1556,33 @@ perfect-brace negation + status-survives path, determinism stub). Added
 
 ## Appendix B: Phase Completion Log
 
-| Phase | Description | Status | Tests |
+> **AUDITED 2026-08-06.** Every row below was re-checked against the live project on 2026-08-06 (Godot 4.7.1): file existence, scene load, and a fresh headless execution of each named suite via `run_all_tests.ps1` / `run_all_acceptance_gates.ps1`. **All assertion counts in the Tests column are from that run**, not from earlier records. Rows whose status changed are flagged. Aggregate: 31 non-P2P suites, **2156 assertions passed, 1 failed, 1 suite timed out, 1 suite executed zero assertions**; 5/5 P2P gates exit 0.
+
+| Phase | Description | Status | Tests (live 2026-08-06) |
 | ------- | -------------- | -------- | ------- |
-| Phase 1 | Data Architecture (elements, matrix, stats) | ✅ Complete | — |
-| Phase 2 | Core Combat Integration (damage, reactions) | ✅ Complete | `test_reaction_system.gd` — 67 assertions / 10 tests, verified live (2026-08-06 re-run) |
-| Phase 2b | Elemental Reaction Integration (wire `ReactionSystem` + status application into live combat) | ✅ Complete | `test_reaction_integration.gd` — 16 assertions / 5 tests, verified live; `test_reaction_system.gd` — 67 / 10; `test_raw_hero_combat.gd` — 26 (2026-08-06, reconciled to authored skills), verified live; `test_battle_calculator.gd` — 57 (2026-08-06, +4 star/gear progression knobs) |
-| Phase 3A | Hidden Element Gating (flags, QuestProgression) | ✅ Complete | `test_discovery_progression.gd` — 45 assertions / 7 tests, verified live |
-| Phase 3B | UI gating ("???" until revealed) + reveal animation | ✅ Complete | `test_ui_gating.gd` — 11 assertions / 5 tests, verified live |
-| Phase 3C | Discovery event flow | ✅ Complete | `test_discovery_event_flow.gd` — 23 assertions / 5 tests, verified live |
-| Phase 4 | World & Dungeon Integration | ✅ Complete | `test_world_dungeon_integration.gd` — 156 assertions / 9 tests, verified live |
-| Phase 5 | Polish & Balance | ✅ Complete | Proportional DEF mitigation (`defender_def/(defender_def+600.0)`, replaces flat `DEF×0.5`), **HP_POOL_SCALE = 5.0** (2026-08-06 HP-pool fix), CritDamage 2.5× cap, Shadow Veil rework, resonance reduction (+10/20/35%), Glacies stat reallocation, AccessibilityManager — verified live (`_balance_report.gd` current run: 28.50 pts best/worst gap (**accepted known limitation** — see KNOWN BALANCE LIMITATION), **22.42% reaction damage share** (re-measured live 2026-08-06 after the reaction rebalance — inside the §5 15–25% target; supersedes the stale 3.82% recorded from the pre-rebalance ~10:56 run), 0% draws; test suites 204 assertions / 0 failures). **Star×gear progression coverage added 2026-08-06** (`_star_gear_matrix.gd`, 1000 battles/pair): the sweep previously tested BASE-stat only — now models star tiers (1★=1.0→5★=2.8) and gear grades (+0/+6/+12, +5%/grade→+12=1.6×). Win-rate gap is NOT flat across tiers: it grows with progression (~28.3% at 1★+0 → ~33.0% at 5★+12, +4.7 pts; gear grade barely moves it). The 5★+12 vs 1★+0 power spread is **4.48×** and a maxed hero beats a fresh hero **100%** of even matchups — a cross-tier cliff the old sweep could not see |
-| Phase 5a | Dead Stat Remediation (Evasion + Luck) | ✅ Complete | `test_dead_stat_remediation.gd` — 5 tests / 580 assertions, verified live |
-| Section 22 | Movement Abilities (Glide, Stamina & Fast Travel) | ✅ Complete | `test_movement_abilities.gd` — 64 assertions / 12 tests, verified live; Section 22 formalizes the in-combat `GameManager` gate + Metroidvania `requires_glide` gate (promoted from old §14.9) |
-| Section 23 | Kill/Drop Rewards (currency, materials, hero shards, cosmetics, pity) | ✅ Complete | `test_kill_drop_rewards.gd` — 58 assertions / 13 tests, verified live |
-| Section 24 | Difficulty Tiers (Normal / Hard; Nightmare deferred) | ✅ Complete | `test_difficulty_tiers.gd` — 24 assertions / 9 tests, verified live |
-| Section 25 | "???" Meme Difficulty Tier (cosmetic-only secret tier) | ✅ Complete | `test_memtier.gd` — 19 assertions / 7 tests, verified live |
-| Section 26 | Cadence Timing (combat-feel layer) | ✅ Complete | `test_cadence_timing.gd` — 17 assertions / 14 tests, verified live (2026-08-06) |
-| Section 21 | Social & Multiplayer (Co-op Raids, Resonance Squads, Guilds, Bonds) | ✅ Implemented & verified (2026-08-05, re-confirmed 2026-08-06) | `run_all_acceptance_gates.ps1` — 5/5 gates exit 0 (network/resonance/raid/guild/bond, 2026-08-05, re-confirmed 2026-08-06). 21.1 Aether Wardens raid + 21.2 Resonance Squads verified; 21.3 Guild + 21.4 Bonds implemented & verified (GUILD VERIFIED / BOND VERIFIED); only 21.5 open questions remain |
-| Hero-Card Presentation System | Card views, procedural portrait generator, card VFX shaders (foil/parallax/rim), card-frame-tier + custom-VFX-preset metadata, update tool | ✅ Committed (2026-08-06) | `test_hero_card_system.gd` — 343 assertions / 0 failures, verified live (2026-08-06) |
-| Phase 6 | Networking Foundation (persistent identity, cross-session storage, ≤4-player real-time sync) | ✅ Complete (verified live 2026-08-05, two-process loopback gate) | `test_network_foundation.gd` — verified live; `run_network_acceptance.ps1` exit 0 = pass. `Party`/`PlayerProfile`/`NetworkManager` host-authoritative RPC. See Verification Log 2026-08-05 |
-| Phase 7 | Protagonist & Delve System | 📋 DESIGN ONLY — NOT SCHEDULED | — |
-| Phase 8 | Weekend Feral Siege | 📋 DESIGN ONLY — NOT SCHEDULED | — |
-| Phase 9 | Roster Expansion & Shard Fusion (100→150) | 🟡 Partial — 150-hero roster shipped (`data/heroes/` = 150 `.tres`, verified 2026-08-06); shard/fusion progression system not yet implemented | `test_wardrobe_shop_integration.gd` — 180 assertions / 0 failures (150-skin zero-stat sweep); roster count confirmed in code |
-| Phase 10 | Items, Cosmetics & Endgame Traversal | 📋 DESIGN ONLY — NOT SCHEDULED | — |
+| Phase 1 | Data Architecture (elements, matrix, stats) | ✅ Complete | No direct suite; covered indirectly — `test_damage_formula` 9/0, `test_battle_calculator` 57/0, `test_discovery_progression` 45/0, `test_world_dungeon_integration` 156/0 |
+| Phase 2 | Core Combat Integration (damage, reactions) | ✅ Complete | `test_damage_formula` — 9/0; `test_reaction_system` — 67/0. *(All line-number citations in the Phase 2 Status block were stale and have been corrected in place.)* |
+| Phase 2b | Elemental Reaction Integration (wire `ReactionSystem` + status application into live combat) | ✅ Complete | `test_reaction_integration` — 16/0; `test_reaction_system` — 67/0; `test_raw_hero_combat` — 26/0; `test_battle_calculator` — 57/0 |
+| Phase 3A | Hidden Element Gating (flags, QuestProgression) | ✅ Complete | `test_discovery_progression` — 45/0 |
+| Phase 3B | UI gating ("???" until revealed) + reveal animation | ⚠ **CHANGED — Implemented but UNVERIFIED** (was "✅ Complete / 11 assertions / 5 tests") | `test_ui_gating` — **0 assertions executed** (`passed=0 failed=0`). All 5 tests abort on stale `Panel/VBox/…` node paths after `element_card.tscn` / `hero_card.tscn` gained a `Margin` container. The harness scores it PASS because `failed == 0`. Shipped gating code itself looks correct; nothing currently proves it. |
+| Phase 3C | Discovery event flow | ⚠ **CHANGED — Implemented, partially verified** (was "✅ Complete / 23 assertions / 0 failures") | `test_discovery_event_flow` — **21 passed / 1 FAILED** (Test 4, ElementGrid re-render; same stale node path). `test_save_load_roundtrip` — **TIMEOUT / hangs** (same stale path → null deref before `quit()`), so save→reload persistence is currently unverified. |
+| Phase 4 | World & Dungeon Integration | ✅ Complete | `test_world_dungeon_integration` — 156/0 |
+| Phase 5 | Polish & Balance | ✅ Complete (targets partly missed by decision) | `test_balance_simulation` — 36/0; `test_battle_calculator` — 57/0; `test_damage_formula` — 9/0; `test_reaction_system` — 67/0; `test_accessibility` — 79/0; `test_level_500_and_world_scaling` — 14/0. Proportional DEF mitigation, **HP_POOL_SCALE = 5.0**, CritDamage 2.5× cap, Shadow Veil rework, resonance reduction (+10/20/35%), Glacies stat reallocation, AccessibilityManager. `_balance_report.gd` current run: 28.50 pts best/worst gap (**accepted known limitation** — see KNOWN BALANCE LIMITATION), **22.42% reaction damage share**, 0% draws. Star×gear coverage via `_star_gear_matrix.gd` (5★+12 vs 1★+0 power spread **4.48×**; gap grows ~28.3 → ~33.0 pts across progression). ⚠ The originally cited `_phase5_sweep.gd` / `_phase5_report.gd` harnesses **no longer exist on disk**. |
+| Phase 5a | Dead Stat Remediation (Evasion + Luck) | ⚠ **CHANGED — 🟡 Partial** (was "✅ Complete") | `test_dead_stat_remediation` — 580/0 (unit level). But **EVA is still not wired into live combat**: `combat_manager.gd:419` passes `target.lck` into `resolve_hit`'s `eva_stat` parameter, so `get_evasion_chance` never reads a hero's EVA. LCK (turn order + reward multiplier) is genuinely live. |
+| Section 22 | Movement Abilities (Glide, Stamina & Fast Travel) | ✅ Complete | `test_movement_abilities` — 64/0 |
+| Section 23 | Kill/Drop Rewards (currency, materials, hero shards, cosmetics, pity) | ✅ Complete | `test_kill_drop_rewards` — 58/0 |
+| Section 24 | Difficulty Tiers (Normal / Hard; Nightmare deferred) | ✅ Complete (logic only) | `test_difficulty_tiers` — 24/0. Confirmed 2026-08-06: the enemy-stat multiplier still has **no hook in `CombatManager._create_unit`** — accurately described as deferred in §24. |
+| Section 25 | "???" Meme Difficulty Tier (cosmetic-only secret tier) | ✅ Complete (logic only; visuals deferred) | `test_memtier` — 19/0 |
+| Section 26 | Cadence Timing (combat-feel layer) | ✅ Complete | `test_cadence_timing` — 17/0 |
+| Section 21 | Social & Multiplayer (Co-op Raids, Resonance Squads, Guilds, Bonds) | ✅ Implemented & verified (re-confirmed live 2026-08-06) | `run_all_acceptance_gates.ps1` — **5/5 gates exit 0** on 2026-08-06 (network / resonance / raid / guild / bond). Single-process suites also green and previously unrecorded here: `test_raid_boss` — 71/0, `test_guild_manager` — 44/0, `test_bond_manager` — 38/0. Only 21.5 open questions remain. |
+| Hero-Card Presentation System | Card views, procedural portrait generator, card VFX shaders (foil/parallax/rim), card-frame-tier + custom-VFX-preset metadata, update tool | ⚠ **Committed, but one scene is broken** | `test_hero_card_system` — **364/0** (doc previously said 343). ⚠ `scenes/ui/featured_hero_card.tscn` assigns the **PackedScene** `hero_card_view.tscn` to its `HeroCardView` node's `script` property → Godot logs `Cannot set object script` on every load, and the node ends up scriptless. This propagates into `scenes/main.tscn`. Not covered by any test. |
+| Phase 6 | Networking Foundation (persistent identity, cross-session storage, ≤4-player real-time sync) | ✅ Complete (verified live 2026-08-05, re-confirmed 2026-08-06) | `run_network_acceptance.ps1` exit 0. `Party`/`PlayerProfile`/`NetworkManager` host-authoritative RPC. Note the known flake documented in the DEF/EVA investigation block (17/20 pass rate over a 20× sweep — the host records success only after its grace window, by which time the client has already exited). |
+| Phase 7 | Protagonist & Delve System | 🟡 **CHANGED — PARTIALLY IMPLEMENTED** (was "📋 DESIGN ONLY — NOT SCHEDULED", which was wrong) | **Built:** `scripts/entities/character_25d.gd`, `scripts/entities/aetherling_protagonist_25d.gd`, `scenes/entities/aetherling_protagonist_25d.tscn`, `scenes/world/aetherling_delve_demo.tscn`, `scripts/ui/aetherling_delve_demo.gd`, male+female Moplet art + `SpriteFrames` in `data/assets/aetherling/` (idle/walk/scared/delve), delve-stance toggle + burrow offset + dirt-mound trail, lantern attachment, main-menu entry point, and the `char_*` input map. **Tests:** `test_character_25d` — **37/0** (incl. 6 protagonist-scene assertions); `test_delve_demo_sprite_check` — diagnostic, runs clean. **Missing:** Encounter Meter, depth tiers, terrain media, Courage/Brave Walk, Wall-Delve, all 5 delve verbs, traversal item ladder, safe-zone auto-stance. |
+| Phase 8 | Weekend Feral Siege | 📋 DESIGN ONLY — NOT SCHEDULED *(re-confirmed accurate 2026-08-06: zero code)* | — |
+| Phase 9 | Roster Expansion & Shard Fusion (100→150) | 🟡 Partial — 150-hero roster shipped (`data/heroes/` = 150 `.tres`, re-counted 2026-08-06; `data/skills/` = 310 `.tres`); shard/fusion progression system still not implemented | `test_wardrobe_shop_integration` — 180/0 (150-skin zero-stat sweep); `test_team_builder_fix` — 14/0 (asserts the Team Builder loads all 150 heroes) |
+| Phase 10 | Items, Cosmetics & Endgame Traversal | 🟡 **CHANGED — PARTIALLY IMPLEMENTED** (was "📋 DESIGN ONLY — NOT SCHEDULED") | **Built:** Reliquary Lantern 3D entity + 70 lantern skins + the full F→SSS+ tier enum/labels/colours (§18/§19); WardrobeManager + WardrobeInventoryData + CosmeticShopManager + LoginRewardManager + Wardrobe Journal UI + 150 hero skins (§20); Fast Travel / waypoints as the shipped form of Shard Beacons (§16.2). **Tests:** `test_reliquary_lantern_3d` — 32/0; `test_wardrobe_shop_integration` — 180/0; `test_ui_items_2_to_4` — 17/0. **Missing:** §18 drop-rate table + stat multipliers + the §11 item-6 sum check; §20.2's 11-slot paperdoll (only `lantern` and `moplet_color` slots exist) and §20.1 worn-gear rendering; §16.1 Freewing Mantle flight. |
+| *(unrecorded until now)* | Main-menu feedback / showcase layer | ✅ Present and green | `test_menu_feedback` — 82/0; `test_main_menu` — 20/0 |
+| *(unrecorded until now)* | 2.5D combat arena (`combat_arena_25d.tscn`) | ⚠ Loads with errors | No suite covers it. On headless load its `CombatUI` reports 4 missing nodes: `../PlayerGrid`, `../EnemyGrid`, `../TopPanel/TurnOrderContainer`, `../BottomPanel/EndTurnButton`. |
 
 ## Appendix C: Open Questions
 
@@ -1493,4 +1602,4 @@ The following items are under-specified and require decisions before implementat
 | 10 | Should Wall-Delve be available in Deep Delve, or only Mid/Surface Skim? | 14.5 | Interaction between depth and verticality is unresolved. |
 
 *Document Version: 4.4*
-*Status: Phase 6 Complete (Networking Verified Live); §8.4 DEF now proportional mitigation + HP_POOL_SCALE 5× (2026-08-06 item 1); SECTION 26 Cadence Timing added (2026-08-06); Star×Gear progression balance coverage added (2026-08-06, `_star_gear_matrix.gd`); §5 reaction damage share re-verified live 2026-08-06 (22.42% arbitrary 3v3 / 31.15% build-around — now PASSES the 15–25% target; stale 2.4% and 3.82% figures superseded). Sections 13-20 remain pre-existing forward design (DESIGN ONLY / NOT SCHEDULED).*
+*Status: Phase 6 Complete (Networking Verified Live); §8.4 DEF now proportional mitigation + HP_POOL_SCALE 5× (2026-08-06 item 1); SECTION 26 Cadence Timing added (2026-08-06); Star×Gear progression balance coverage added (2026-08-06, `_star_gear_matrix.gd`); §5 reaction damage share re-verified live 2026-08-06 (22.42% arbitrary 3v3 / 31.15% build-around — now PASSES the 15–25% target; stale 2.4% and 3.82% figures superseded). Sections 13-20 were re-audited live 2026-08-06: §13, §14, §16, §17, §18, §19, §20 are now PARTIALLY/IMPLEMENTED (no longer NOT SCHEDULED); only §15 (Freewing Mantle flight) and §16.1 remain DESIGN ONLY, and §8 (Weekend Feral Siege, Phase 8) is still unbuilt.*

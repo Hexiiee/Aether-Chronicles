@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_j48xs"]
+
+[resource]
+script = ExtResource("1_j48xs")
+skin_id = "lantern_sss_plus_05_cosmic_supernova"
+skin_name = "Cosmic Supernova Reliquary"
+tier = 9
+frame_color = Color(0.9, 0.4, 0.95, 1)
+glass_tint = Color(0.4, 0.8, 1, 0.95)
+flame_color = Color(0.9, 0.5, 1, 1)
+flame_energy = 4.5
+orbit_speed = 1.8
+particle_color = Color(0.9, 0.5, 1, 0.95)
+lore_snippet = "The pinnacle Aetherial lantern. Explodes in a soft planetary supernova flare whenever a hero is summoned."
+acquisition_source = "SSS+ Ultimate Collection Mastery"

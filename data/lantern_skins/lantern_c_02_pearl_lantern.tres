@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_cm1aj"]
+
+[resource]
+script = ExtResource("1_cm1aj")
+skin_id = "lantern_c_02_pearl_lantern"
+skin_name = "Tide-Carved Pearl Lantern"
+tier = 3
+frame_color = Color(0.8, 0.82, 0.85, 1)
+glass_tint = Color(0.6, 0.9, 0.95, 0.65)
+flame_color = Color(0.3, 0.85, 0.9, 1)
+flame_energy = 2.0
+orbit_speed = 1.15
+particle_color = Color(0.3, 0.85, 0.9, 0.8)
+lore_snippet = "Iridescent mother-of-pearl housing carved by ocean currents."
+acquisition_source = "Tide Vault Chest"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_0hvfg"]
+
+[resource]
+script = ExtResource("1_0hvfg")
+skin_id = "lantern_d_03_carved_root"
+skin_name = "Stonewarren Carved Root"
+frame_color = Color(0.4, 0.28, 0.15, 1)
+glass_tint = Color(0.6, 0.8, 0.5, 0.6)
+flame_color = Color(0.4, 0.9, 0.4, 1)
+flame_energy = 1.7
+orbit_speed = 0.95
+particle_color = Color(0.3, 0.8, 0.3, 0.7)
+lore_snippet = "Ancient Ironwood root hollowed into an ornate herb-scented lantern."
+acquisition_source = "Stonewarren Favor"

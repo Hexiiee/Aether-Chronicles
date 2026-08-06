@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_3f3u1"]
+
+[resource]
+script = ExtResource("1_3f3u1")
+skin_id = "lantern_f_07_driftwood_casket"
+skin_name = "Driftwood Casket"
+tier = 0
+frame_color = Color(0.42, 0.34, 0.26, 1)
+glass_tint = Color(0.4, 0.45, 0.5, 0.4)
+flame_color = Color(0.5, 0.7, 0.8, 1)
+flame_energy = 0.85
+orbit_speed = 0.75
+particle_color = Color(0.4, 0.6, 0.7, 0.4)
+lore_snippet = "Bleached wood slats bound with dried seaweed."
+acquisition_source = "Coastal Drift Exploration"

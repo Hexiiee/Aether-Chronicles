@@ -16,17 +16,19 @@ func _get_node_by_name(node_name: String) -> Node:
 
 # Helper — route all element colours through AccessibilityManager when available
 func _element_color(element: ElementData.Element) -> Color:
-	var am = get_node_or_null("/root/AccessibilityManager")
-	if am:
-		return am.get_element_color(int(element))
+	if is_inside_tree():
+		var am = get_node_or_null("/root/AccessibilityManager")
+		if am:
+			return am.get_element_color(int(element))
 	return ElementData.get_color(element)
 
 func set_element(element: ElementData.Element) -> void:
 	var is_hidden = ElementData.is_hidden(element)
 	var discovered = true
-	var gm = get_node_or_null("/root/GameManager")
-	if is_hidden and gm != null and "element_discovery" in gm and gm.element_discovery != null:
-		discovered = gm.element_discovery.is_discovered(element)
+	if is_hidden and is_inside_tree():
+		var gm = get_node_or_null("/root/GameManager")
+		if gm != null and "element_discovery" in gm and gm.element_discovery != null:
+			discovered = gm.element_discovery.is_discovered(element)
 
 	if not discovered:
 		_set_locked_state()

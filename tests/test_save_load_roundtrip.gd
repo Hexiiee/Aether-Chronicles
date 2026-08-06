@@ -60,7 +60,7 @@ func _run_tests() -> void:
 	# Umbra is the 7th element (index 6) in ElementData.get_all() order:
 	# PYRE, AQUA, TERRA, VENTUS, FULMEN, LUX, UMBRA, ...
 	var umbra_card = grid.get_child(6)
-	var umbra_label = umbra_card.get_node("Panel/VBox/NameLabel") as Label
+	var umbra_label = umbra_card.get_node("Panel/Margin/VBox/NameLabel") as Label
 	assert_equals(umbra_label.text, "???", "grid starts with Umbra card LOCKED before discovery")
 
 	# --- DISCOVERY (real path: QuestProgression -> ElementDiscoveryManager -> signal) ---
@@ -74,7 +74,7 @@ func _run_tests() -> void:
 
 	# Grid re-rendered on the signal: Umbra card is now revealed.
 	umbra_card = grid.get_child(6)
-	umbra_label = umbra_card.get_node("Panel/VBox/NameLabel") as Label
+	umbra_label = umbra_card.get_node("Panel/Margin/VBox/NameLabel") as Label
 	assert_equals(umbra_label.text, "Umbra", "ElementGrid re-rendered Umbra card as REVEALED")
 
 	# Let the 0.5s reveal animation finish -> notification queue_frees.

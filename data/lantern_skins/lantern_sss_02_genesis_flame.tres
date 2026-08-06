@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_50bm7"]
+
+[resource]
+script = ExtResource("1_50bm7")
+skin_id = "lantern_sss_02_genesis_flame"
+skin_name = "Genesis World-Flame"
+tier = 8
+frame_color = Color(0.95, 0.65, 0.2, 1)
+glass_tint = Color(1, 0.7, 0.3, 0.9)
+flame_color = Color(1, 0.6, 0.1, 1)
+flame_energy = 3.7
+orbit_speed = 1.5
+particle_color = Color(1, 0.55, 0.1, 0.95)
+lore_snippet = "Carries a spark from the world's creation hearth."
+acquisition_source = "World Boss First Defeat"

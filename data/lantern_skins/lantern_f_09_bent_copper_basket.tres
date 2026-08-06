@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_1flkg"]
+
+[resource]
+script = ExtResource("1_1flkg")
+skin_id = "lantern_f_09_bent_copper_basket"
+skin_name = "Bent Copper Wire Basket"
+tier = 0
+frame_color = Color(0.48, 0.32, 0.22, 1)
+glass_tint = Color(0.55, 0.45, 0.35, 0.4)
+flame_color = Color(0.9, 0.6, 0.2, 1)
+flame_energy = 0.95
+orbit_speed = 0.8
+particle_color = Color(0.7, 0.45, 0.2, 0.4)
+lore_snippet = "Hand-twisted copper wire housing a dim ember shard."
+acquisition_source = "Tinker's Trash Box"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_h3ja1"]
+
+[resource]
+script = ExtResource("1_h3ja1")
+skin_id = "lantern_c_01_cobalt_brass"
+skin_name = "Cobalt Brass Reliquary"
+tier = 3
+frame_color = Color(0.2, 0.4, 0.7, 1)
+glass_tint = Color(0.4, 0.7, 1, 0.65)
+flame_color = Color(0.2, 0.6, 1, 1)
+flame_energy = 2.1
+orbit_speed = 1.1
+particle_color = Color(0.2, 0.6, 1, 0.8)
+lore_snippet = "Deep cobalt alloy frame with striking azure shard brilliance."
+acquisition_source = "Cobalt Mine Dungeon"

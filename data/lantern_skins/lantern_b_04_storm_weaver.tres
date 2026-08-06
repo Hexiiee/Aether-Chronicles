@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_6b0or"]
+
+[resource]
+script = ExtResource("1_6b0or")
+skin_id = "lantern_b_04_storm_weaver"
+skin_name = "Storm-Weaver Capacitor"
+tier = 4
+frame_color = Color(0.3, 0.4, 0.55, 1)
+glass_tint = Color(0.6, 0.8, 1, 0.7)
+flame_color = Color(0.3, 0.9, 1, 1)
+flame_energy = 2.55
+orbit_speed = 1.25
+particle_color = Color(0.3, 0.85, 1, 0.85)
+lore_snippet = "Crackles with lightning arcs trapped inside glass panes."
+acquisition_source = "Fulmen Tower Clear"

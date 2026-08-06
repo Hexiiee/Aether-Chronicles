@@ -52,6 +52,9 @@ func _ready() -> void:
 	_refresh_stats()
 	_setup_menu_feedback()
 	_setup_featured_showcase()
+	_setup_roster_strip()
+	_setup_moplet_companion()
+	_setup_new_unlock_spotlight()
 
 	# Refresh stats whenever wardrobe/login changes
 	var wm = get_node_or_null("/root/WardrobeManager")
@@ -65,11 +68,129 @@ func _ready() -> void:
 
 @onready var showcase: Node = get_node_or_null("MenuShowcase")
 
+## Step 4: Silhouette Roster Strip (isolated bottom-edge node).
+@onready var roster_strip: Node = get_node_or_null("RosterStrip")
+@onready var roster_hbox: Node = get_node_or_null("RosterStrip/RosterHBox")
+const ROSTER_PORTRAIT_SIZE := Vector2(28, 28)
+
 func _setup_featured_showcase() -> void:
 	if showcase == null or not is_instance_valid(showcase):
 		return
 	# Cycle the rarest/strongest owned heroes (real roster loaded in _count_heroes_async).
 	showcase.set_pool(_showcase_heroes(4), 5.0)
+
+func _setup_roster_strip() -> void:
+	if roster_hbox == null or not is_instance_valid(roster_hbox):
+		return
+	if _all_heroes.is_empty():
+		_all_heroes = _load_hero_pool()
+	for hero in _all_heroes:
+		var cell := TextureRect.new()
+		cell.name = "RosterCell"
+		cell.custom_minimum_size = ROSTER_PORTRAIT_SIZE
+		cell.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cell.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		if hero.portrait_texture != null:
+			cell.texture = hero.portrait_texture
+		if _is_hero_owned(hero):
+			# Owned heroes render full colour.
+			cell.modulate = Color(1, 1, 1, 1)
+		else:
+			# Unowned heroes render as a dark, element-coloured silhouette.
+			cell.modulate = ElementData.get_color(hero.primary_element).darkened(0.55)
+		roster_hbox.add_child(cell)
+
+## Ownership source for the roster strip. This codebase has no per-hero unlock
+## gate (the full 150-card roster is the collection), so every loaded hero
+## counts as owned. Wire a real unlock source here when one is added; the
+## silhouette branch above already handles the unowned case.
+func _is_hero_owned(_hero: HeroData) -> bool:
+	return true
+
+# ── Step 5: Moplet menu companion (isolated, additive) ──────────────────────
+const MOPLET_COMPANION_TEXTURE := "res://data/assets/aetherling/moplet_male_idle.png"
+
+@onready var moplet_companion: Node = get_node_or_null("MopletCompanion")
+var _moplet_breath_tween: Tween = null
+
+func _setup_moplet_companion() -> void:
+	if moplet_companion == null or not is_instance_valid(moplet_companion):
+		return
+	if ResourceLoader.exists(MOPLET_COMPANION_TEXTURE):
+		moplet_companion.texture = load(MOPLET_COMPANION_TEXTURE)
+	# Breathing idle animation (subtle vertical squash/stretch loop).
+	if _moplet_breath_tween != null and _moplet_breath_tween.is_valid():
+		_moplet_breath_tween.kill()
+	_moplet_breath_tween = create_tween().set_loops()
+	_moplet_breath_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_moplet_breath_tween.tween_property(moplet_companion, "scale", Vector2(1.0, 0.94), 1.1)
+	_moplet_breath_tween.tween_property(moplet_companion, "scale", Vector2(1.0, 1.0), 1.1)
+	moplet_companion.mouse_entered.connect(_on_moplet_hover)
+	moplet_companion.mouse_exited.connect(_on_moplet_unhover)
+	moplet_companion.gui_input.connect(_on_moplet_input)
+
+func _on_moplet_hover() -> void:
+	if _moplet_breath_tween != null and _moplet_breath_tween.is_valid():
+		_moplet_breath_tween.pause()
+	var t := create_tween()
+	t.tween_property(moplet_companion, "scale", Vector2(1.12, 1.12), 0.15)
+
+func _on_moplet_unhover() -> void:
+	var t := create_tween()
+	t.tween_property(moplet_companion, "scale", Vector2(1.0, 1.0), 0.18)
+	if _moplet_breath_tween != null and _moplet_breath_tween.is_valid():
+		_moplet_breath_tween.play()
+
+func _on_moplet_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_moplet_emote()
+
+func _moplet_emote() -> void:
+	# Local visual + sound emote (reuses the Step 1 sting generator).
+	if _moplet_breath_tween != null and _moplet_breath_tween.is_valid():
+		_moplet_breath_tween.pause()
+	var pop := create_tween()
+	pop.tween_property(moplet_companion, "scale", Vector2(1.25, 1.25), 0.1)
+	pop.tween_property(moplet_companion, "scale", Vector2(1.0, 1.0), 0.25)
+	pop.finished.connect(func():
+		if _moplet_breath_tween != null and _moplet_breath_tween.is_valid():
+			_moplet_breath_tween.play())
+	var sfx = get_node_or_null("MenuHoverSfx")
+	if sfx != null and sfx.has_method("play"):
+		sfx.stream = _build_hover_sting()
+		sfx.play()
+	# Reuse the Bonds/Guilds preset-phrase emote system when a network session exists.
+	if is_inside_tree():
+		var nm = get_node_or_null("/root/NetworkManager")
+		if nm != null and nm.has_method("send_emote"):
+			nm.send_emote(randi_range(0, 4))
+
+# ── Step 6: New-unlock spotlight (lowest priority, additive) ──────────────────
+# The most recently unlocked hero/skin gets a one-time "steps into the light"
+# entrance the next time the menu opens, then joins the normal showcase rotation.
+func _setup_new_unlock_spotlight() -> void:
+	if is_inside_tree():
+		var gm = get_node_or_null("/root/GameManager")
+		if gm != null and gm.get("recently_unlocked_hero") != null:
+			play_new_unlock_spotlight(gm.recently_unlocked_hero)
+
+## Plays a one-time spotlight entrance on the featured card for `hero`. Safe no-op
+## if the showcase/card isn't present. Caller is responsible for feeding the
+## recently-unlocked hero (GameManager.recently_unlocked_hero when wired).
+func play_new_unlock_spotlight(hero: HeroData) -> void:
+	if showcase == null or not is_instance_valid(showcase):
+		return
+	if showcase.has_method("set_pool"):
+		showcase.set_pool([hero], 0.0)  # freeze rotation on the spotlighted hero
+	var card = showcase.get_node_or_null("FeaturedHeroCard")
+	if card == null or not is_instance_valid(card):
+		return
+	# "Steps into the light": fade up from black + a gentle scale pop.
+	card.modulate = Color(0, 0, 0, 1)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(card, "modulate", Color(1, 1, 1, 1), 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "scale", Vector2(1.08, 1.08), 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_property(card, "scale", Vector2(1.0, 1.0), 0.25)
 
 func _wire_buttons() -> void:
 	play_button.pressed.connect(_on_play)

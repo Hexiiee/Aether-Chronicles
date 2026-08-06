@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_f7o7w"]
+
+[resource]
+script = ExtResource("1_f7o7w")
+skin_id = "lantern_sss_05_nova_sovereign"
+skin_name = "Nova Sovereign Reliquary"
+tier = 8
+frame_color = Color(1, 0.75, 0.3, 1)
+glass_tint = Color(1, 0.45, 0.8, 0.9)
+flame_color = Color(1, 0.4, 0.7, 1)
+flame_energy = 3.75
+orbit_speed = 1.6
+particle_color = Color(1, 0.4, 0.7, 0.95)
+lore_snippet = "Radiates pulsing nova waves that illuminate the whole screen."
+acquisition_source = "Grand Siege Leaderboard #1"

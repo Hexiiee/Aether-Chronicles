@@ -9,6 +9,8 @@ func _ready() -> void:
 	_connect_discovery_signal()
 
 func _connect_discovery_signal() -> void:
+	if not is_inside_tree():
+		return
 	var gm = get_node_or_null("/root/GameManager")
 	if not gm or not "element_discovery" in gm or not gm.element_discovery:
 		return

@@ -147,6 +147,8 @@ var dodge_stat: String = "lck"
 var _stat_cache: Dictionary = {}
 
 
+var base_stats_override: Dictionary = {}
+
 func configure(cfg: Dictionary) -> void:
 	level = cfg.get("level", level)
 	max_actions = cfg.get("max_actions", max_actions)
@@ -160,6 +162,8 @@ func configure(cfg: Dictionary) -> void:
 	coefficient_pool = cfg.get("coefficient_pool", coefficient_pool)
 	equalize_stat = cfg.get("equalize_stat", "")
 	count_status_apply = cfg.get("count_status_apply", false)
+	base_stats_override = cfg.get("base_stats_override", {})
+	dodge_stat = cfg.get("dodge_stat", dodge_stat)
 	status_apply_count = 0
 	star_mult = cfg.get("star_mult", star_mult)
 	star_mult_a = cfg.get("star_mult_a", -1.0)
@@ -168,6 +172,7 @@ func configure(cfg: Dictionary) -> void:
 	gear_a = cfg.get("gear_a", gear_stats)
 	gear_b = cfg.get("gear_b", gear_stats)
 	rng.seed = cfg.get("seed", 20260804)
+	_stat_cache.clear()   # clear cache when configuration changes
 
 
 func _synergy_for(team_idx: int, team: Array) -> float:
@@ -182,12 +187,48 @@ func _synergy_for(team_idx: int, team: Array) -> float:
 # -----------------------------------------------------------------------------
 
 func _get_stats(element: int, lvl: int) -> Dictionary:
-	var key := element * 10000 + lvl
+	# Cache key: include a flag for whether override is active so live and
+	# candidate sweeps never share a cached entry.
+	var cache_prefix: int = 1 if base_stats_override.is_empty() else 2
+	var key := cache_prefix * 1000000 + element * 10000 + lvl
 	if _stat_cache.has(key):
 		return _stat_cache[key]
-	var hero := HeroData.new()
-	hero.primary_element = element
-	var stats := hero.get_total_stats(lvl)
+
+	var stats: Dictionary
+	if not base_stats_override.is_empty() and base_stats_override.has(element):
+		# Override path: build stats dict directly from the candidate table,
+		# then apply the same level-scaling formula HeroData.get_total_stats()
+		# uses (mirrored here exactly so numbers are comparable). We bypass
+		# get_total_stats() because it calls get_elemental_stats() which always
+		# reads ElementData.BASE_STATS, ignoring any HeroData instance fields.
+		var ov: Dictionary = base_stats_override[element]
+		stats = {
+			"HP": ov.get("HP", 100),
+			"ATK": ov.get("ATK", 50),
+			"DEF": ov.get("DEF", 30),
+			"SPD": ov.get("SPD", 50),
+			"EVA": ov.get("EVA", 50),
+			"CRT": ov.get("CRT", 50),
+			"LCK": ov.get("LCK", 50),
+		}
+		# Mirror HeroData.get_total_stats() growth curve (same constants)
+		var clamped_lvl: int = int(clamp(lvl, 1, 500))
+		var growth: float = 1.0
+		if clamped_lvl <= 100:
+			growth = 1.0 + (clamped_lvl - 1) * 0.015
+		elif clamped_lvl <= 300:
+			growth = 2.485 + (clamped_lvl - 100) * 0.0075
+		else:
+			growth = 3.985 + (clamped_lvl - 300) * 0.0035
+		for k in stats.keys():
+			stats[k] = int(stats[k] * growth)
+		# HP budget → HP pool (HP_POOL_SCALE = 5.0 — same constant as HeroData)
+		stats["HP"] = int(stats.get("HP", 100) * HeroData.HP_POOL_SCALE)
+	else:
+		# Live path: use the real HeroData pipeline unchanged.
+		var hero := HeroData.new()
+		hero.primary_element = element
+		stats = hero.get_total_stats(lvl)
 	# Diagnostic: force this stat (or stats) to the cross-element mean (on the
 	# 640-point base layer for HP) so the per-stat ablation can isolate its
 	# contribution. Accepts a single stat name String or an Array of names.

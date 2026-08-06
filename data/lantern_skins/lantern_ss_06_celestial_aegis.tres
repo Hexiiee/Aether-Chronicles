@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_2hp0j"]
+
+[resource]
+script = ExtResource("1_2hp0j")
+skin_id = "lantern_ss_06_celestial_aegis"
+skin_name = "Celestial Aegis Reliquary"
+tier = 7
+frame_color = Color(0.8, 0.8, 0.85, 1)
+glass_tint = Color(0.6, 0.85, 1, 0.85)
+flame_color = Color(0.4, 0.85, 1, 1)
+flame_energy = 3.35
+orbit_speed = 1.4
+particle_color = Color(0.4, 0.85, 1, 0.95)
+lore_snippet = "Projects mini shield halos around the floating lantern."
+acquisition_source = "100 Siege Defense Wins"

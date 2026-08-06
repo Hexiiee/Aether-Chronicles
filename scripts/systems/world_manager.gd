@@ -19,6 +19,14 @@ signal region_buff_changed(buff_element: int, multiplier: float)
 
 const DEFAULT_REGION: String = "hollow_wilds"
 
+## Region id -> scene file. Each nation registers its hub scene here so a single
+## WorldManager call (`enter_region`) both updates world state AND loads the
+## matching scene. Nations 2-6 only need to add one line; no hub code changes.
+## (Section 13-20 / Stonewarren is the first and template entry.)
+const REGION_SCENES: Dictionary = {
+	"stonewarren": "res://scenes/world/stonewarren_hub.tscn",
+}
+
 var current_region_id: String = DEFAULT_REGION
 var visited_regions: Dictionary = {}
 
@@ -55,7 +63,46 @@ func enter_region(region_id: String) -> bool:
 	var new_buff := RegionData.get_buff_element(region_id)
 	if new_buff != previous_buff:
 		region_buff_changed.emit(new_buff, get_native_buff_multiplier(region_id))
+
+	# Scene transition for regions that have a registered hub scene. Guarded so
+	# headless test suites (whose current_scene lives under res://tests/) are
+	# never ripped out of their running test; gameplay scenes transition.
+	var scene_path := get_region_scene_path(region_id)
+	if not scene_path.is_empty() and _should_auto_load_scene():
+		if ResourceLoader.exists(scene_path):
+			get_tree().change_scene_to_file(scene_path)
+		else:
+			push_warning("WorldManager: region scene missing: " + scene_path)
+
 	return true
+
+
+## Scene file registered for `region_id`, or "" if none.
+func get_region_scene_path(region_id: String) -> String:
+	return REGION_SCENES.get(region_id, "")
+
+
+## Enter a region AND load its registered hub scene (the UI entry point used by
+## the main menu / opening flow). Returns false if the region is unknown;
+## otherwise the region state is updated and, if a scene is registered, the
+## scene is swapped in. Equivalent to enter_region for state, plus the scene.
+func enter_region_scene(region_id: String) -> bool:
+	if not RegionData.has_region(region_id):
+		push_warning("WorldManager: unknown region '%s'" % region_id)
+		return false
+	return enter_region(region_id)
+
+
+## True only when it is safe to replace the running scene: the tree exists and
+## the current scene is NOT a test script (keeps the test harness intact).
+func _should_auto_load_scene() -> bool:
+	var tree := get_tree()
+	if tree == null or tree.current_scene == null:
+		return false
+	var path := tree.current_scene.scene_file_path
+	if path.is_empty():
+		return false
+	return not path.contains("/tests/")
 
 
 func has_visited(region_id: String) -> bool:

@@ -73,7 +73,9 @@ func _on_inventory_updated() -> void:
 	_refresh_login_grid()
 
 func _update_currency_display() -> void:
-	var gm = get_node_or_null("/root/GameManager")
+	var gm = null
+	if is_inside_tree():
+		gm = get_node_or_null("/root/GameManager")
 	var tokens: int = 0
 	if gm and gm.get("wallet") != null:
 		tokens = gm.wallet.soft_currency
@@ -421,13 +423,19 @@ func _on_claim_daily_login() -> void:
 # ---------------------------------------------------------------------------
 
 func _get_wardrobe():
-	return get_node_or_null("/root/WardrobeManager")
+	if is_inside_tree():
+		return get_node_or_null("/root/WardrobeManager")
+	return null
 
 func _get_shop():
-	return get_node_or_null("/root/CosmeticShopManager")
+	if is_inside_tree():
+		return get_node_or_null("/root/CosmeticShopManager")
+	return null
 
 func _get_login_manager():
-	return get_node_or_null("/root/LoginRewardManager")
+	if is_inside_tree():
+		return get_node_or_null("/root/LoginRewardManager")
+	return null
 
 func _load_skin_catalog() -> void:
 	_skin_catalog.clear()

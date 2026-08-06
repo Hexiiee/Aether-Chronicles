@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_qhl5k"]
+
+[resource]
+script = ExtResource("1_qhl5k")
+skin_id = "lantern_a_06_astral_brass"
+skin_name = "Astral Brass Cage"
+tier = 5
+frame_color = Color(0.8, 0.68, 0.3, 1)
+glass_tint = Color(0.5, 0.8, 1, 0.75)
+flame_color = Color(0.3, 0.85, 1, 1)
+flame_energy = 2.8
+orbit_speed = 1.3
+particle_color = Color(0.3, 0.8, 1, 0.9)
+lore_snippet = "Constellation maps etched directly onto stained glass panes."
+acquisition_source = "Astral Observatory"

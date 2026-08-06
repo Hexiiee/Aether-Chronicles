@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_fbjtb"]
+
+[resource]
+script = ExtResource("1_fbjtb")
+skin_id = "lantern_b_03_frostfire_crystal"
+skin_name = "Frostfire Crystal Lantern"
+tier = 4
+frame_color = Color(0.5, 0.7, 0.85, 1)
+glass_tint = Color(0.8, 0.5, 0.9, 0.7)
+flame_color = Color(0.7, 0.4, 0.95, 1)
+flame_energy = 2.5
+orbit_speed = 1.2
+particle_color = Color(0.7, 0.4, 0.9, 0.85)
+lore_snippet = "Rare blue-violet flame that glows cold to the touch."
+acquisition_source = "Glacies Peak Boss"

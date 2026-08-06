@@ -66,19 +66,37 @@ func equip_hero_skin(hero_id: String, skin_id: String) -> void:
 # ---------------------------------------------------------------------------
 
 func has_cosmetic(cosmetic_id: String) -> bool:
-	return inventory.has_cosmetic(cosmetic_id)
+	return inventory != null and inventory.has_cosmetic(cosmetic_id)
 
 func has_hero_skin(hero_id: String, skin_id: String) -> bool:
-	return inventory.has_hero_skin(hero_id, skin_id)
+	return inventory != null and inventory.has_hero_skin(hero_id, skin_id)
 
 func get_equipped_cosmetic(slot: String) -> String:
-	return inventory.get_equipped_cosmetic(slot)
+	return inventory.get_equipped_cosmetic(slot) if inventory != null else ""
 
 func get_equipped_hero_skin(hero_id: String) -> String:
-	return inventory.get_equipped_hero_skin(hero_id)
+	return inventory.get_equipped_hero_skin(hero_id) if inventory != null else ""
 
 func get_owned_skins_for_hero(hero_id: String) -> Array:
-	return inventory.get_owned_skins_for_hero(hero_id)
+	return inventory.get_owned_skins_for_hero(hero_id) if inventory != null else []
+
+## Returns Array of all ReliquaryLanternSkinData resources loaded from res://data/lantern_skins/
+func get_all_lantern_skins() -> Array:
+	var catalog: Array = []
+	var dir := DirAccess.open("res://data/lantern_skins/")
+	if dir == null:
+		return catalog
+	dir.list_dir_begin()
+	var fname := dir.get_next()
+	while fname != "":
+		if fname.ends_with(".tres"):
+			var res = load("res://data/lantern_skins/" + fname)
+			if res:
+				catalog.append(res)
+		fname = dir.get_next()
+	dir.list_dir_end()
+	return catalog
+
 
 # ---------------------------------------------------------------------------
 # Persistence
@@ -99,3 +117,8 @@ func load_wardrobe() -> void:
 		f.close()
 		if data is Dictionary:
 			inventory = InventoryClass.from_dict(data)
+	if inventory:
+		inventory.grant_cosmetic("reliquary_lantern_base")
+		if inventory.get_equipped_cosmetic("lantern") == "":
+			inventory.equip_cosmetic("lantern", "reliquary_lantern_base")
+

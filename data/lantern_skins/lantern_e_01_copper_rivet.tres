@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_hpe53"]
+
+[resource]
+script = ExtResource("1_hpe53")
+skin_id = "lantern_e_01_copper_rivet"
+skin_name = "Copper Rivet Lantern"
+tier = 1
+frame_color = Color(0.55, 0.38, 0.25, 1)
+glass_tint = Color(0.6, 0.7, 0.8, 0.45)
+flame_color = Color(0.4, 0.8, 0.9, 1)
+flame_energy = 1.2
+orbit_speed = 0.85
+particle_color = Color(0.4, 0.75, 0.9, 0.55)
+lore_snippet = "Cleanly riveted copper cage with clear glass panes."
+acquisition_source = "Town Blacksmith"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_b3efa"]
+
+[resource]
+script = ExtResource("1_b3efa")
+skin_id = "lantern_f_01_scrap_tin"
+skin_name = "Rustbucket Tin Canister"
+tier = 0
+frame_color = Color(0.4, 0.4, 0.4, 1)
+glass_tint = Color(0.3, 0.3, 0.3, 0.4)
+flame_color = Color(0.9, 0.5, 0.2, 1)
+flame_energy = 0.9
+orbit_speed = 0.7
+particle_color = Color(0.8, 0.4, 0.2, 0.5)
+lore_snippet = "A makeshift lantern punched out of discarded scrap metal. It sputters constantly but keeps the dark at bay."
+acquisition_source = "Scrap Heap Salvage"

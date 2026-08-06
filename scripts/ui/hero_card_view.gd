@@ -63,7 +63,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if is_hovered and hero != null:
-		_update_parallax_mouse()
+		_update_parallax_self()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -163,7 +163,7 @@ func _apply_frame_tier() -> void:
 
 	# Dual-aspect gradient for Tier 4.
 	if tier == CardDesignData.TIER_MYTHIC and hero.unison_aspect_id != "":
-		var aspect := CardDesignData.get_dual_aspect(hero.unison_aspect_id)
+		var aspect = CardDesignData.get_dual_aspect(hero.unison_aspect_id)
 		if aspect != null and _foil_material:
 			_foil_material.set_shader_parameter("element_color", aspect["primary_color"])
 			_foil_material.set_shader_parameter("accent_color", aspect["secondary_color"])
@@ -355,20 +355,26 @@ func _on_mouse_exited() -> void:
 	_reset_parallax()
 
 
-func _update_parallax_mouse() -> void:
+## Public parallax hook — reused by the main-menu Featured Hero showcase so the
+## card leans toward the cursor even when the cursor is tracked by an external
+## (parent) control. Pure reuse of the existing parallax/foil shader parameters.
+func set_parallax(norm: Vector2) -> void:
 	if _parallax_material == null:
 		return
-	# Get mouse position relative to this control, normalised to 0..1.
+	_parallax_material.set_shader_parameter("mouse_position", norm)
+	if _foil_material:
+		_foil_material.set_shader_parameter("mouse_position", norm)
+
+## Self-driven parallax when the cursor is directly over this card (in-card hover).
+func _update_parallax_self() -> void:
+	if _parallax_material == null:
+		return
 	var local_pos := get_local_mouse_position()
 	var norm := Vector2(
 		clampf(local_pos.x / size.x, 0.0, 1.0),
 		clampf(local_pos.y / size.y, 0.0, 1.0)
 	)
-	_parallax_material.set_shader_parameter("mouse_position", norm)
-
-	# Also feed the foil glare.
-	if _foil_material:
-		_foil_material.set_shader_parameter("mouse_position", norm)
+	set_parallax(norm)
 
 
 func _reset_parallax() -> void:

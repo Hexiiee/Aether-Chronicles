@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_1tt50"]
+
+[resource]
+script = ExtResource("1_1tt50")
+skin_id = "lantern_e_02_birch_bark"
+skin_name = "Birch Bark Lantern"
+tier = 1
+frame_color = Color(0.65, 0.6, 0.5, 1)
+glass_tint = Color(0.7, 0.75, 0.65, 0.5)
+flame_color = Color(0.6, 0.85, 0.4, 1)
+flame_energy = 1.15
+orbit_speed = 0.9
+particle_color = Color(0.5, 0.8, 0.3, 0.5)
+lore_snippet = "Carved white birch bark surrounding a soft green wood-light."
+acquisition_source = "Forest Ranger Shop"

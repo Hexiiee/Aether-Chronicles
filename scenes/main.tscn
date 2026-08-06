@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="Script" path="res://scripts/ui/element_grid.gd" id="2_grid"]
+[ext_resource type="PackedScene" path="res://scenes/ui/featured_hero_card.tscn" id="3_fhc"]
+[ext_resource type="Script" path="res://scripts/ui/menu_showcase.gd" id="4_show"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -180,3 +182,38 @@ layout_mode = 2
 layout_mode = 2
 text = "\"No Pay-To-Win. No Stat Purchases.\nAll cosmetics are visual only.\nEvery hero is earnable through play.\""
 autowrap_mode = 2
+
+[node name="MenuShowcase" type="Control" parent="."]
+layout_mode = 0
+offset_left = 1050.0
+offset_top = 280.0
+offset_right = 1330.0
+offset_bottom = 700.0
+script = ExtResource("4_show")
+
+[node name="FeaturedHeroCard" parent="MenuShowcase" instance=ExtResource("3_fhc")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="RosterStrip" type="ScrollContainer" parent="."]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 1040.0
+offset_right = 1700.0
+offset_bottom = 1076.0
+horizontal_scroll_mode = 1
+
+[node name="RosterHBox" type="HBoxContainer" parent="RosterStrip"]
+layout_mode = 2
+
+[node name="MopletCompanion" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 1720.0
+offset_top = 940.0
+offset_right = 1800.0
+offset_bottom = 1020.0
+stretch_mode = 5
+mouse_filter = 0
+

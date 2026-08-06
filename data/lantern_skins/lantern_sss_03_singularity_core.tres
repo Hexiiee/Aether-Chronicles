@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReliquaryLanternSkinData" format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/reliquary_lantern_skin_data.gd" id="1_idc63"]
+
+[resource]
+script = ExtResource("1_idc63")
+skin_id = "lantern_sss_03_singularity_core"
+skin_name = "Singularity Void-Core"
+tier = 8
+frame_color = Color(0.15, 0.1, 0.25, 1)
+glass_tint = Color(0.8, 0.2, 1, 0.9)
+flame_color = Color(0.7, 0.1, 0.95, 1)
+flame_energy = 3.65
+orbit_speed = 1.6
+particle_color = Color(0.75, 0.15, 0.95, 0.95)
+lore_snippet = "A gravitational void core surrounded by orbiting star dust."
+acquisition_source = "Endless Void Floor 100"

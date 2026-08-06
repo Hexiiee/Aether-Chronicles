@@ -27,6 +27,7 @@ const FEMALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet
 @onready var dirt_particles: GPUParticles3D = $DirtParticles3D
 @onready var lantern_light: OmniLight3D = $LanternLight
 @onready var label_3d: Label3D = $Label3D
+@onready var reliquary_lantern: ReliquaryLantern3D = get_node_or_null("ReliquaryLantern3D") as ReliquaryLantern3D
 
 var _trail_timer: float = 0.0
 var _parent: Node = null
@@ -49,7 +50,35 @@ func _ready() -> void:
 		apply_gender_frames()
 
 	_parent = get_parent()
+
+	# Ensure ReliquaryLantern3D node exists
+	if reliquary_lantern == null:
+		var lantern_scene = load("res://scenes/entities/reliquary_lantern_3d.tscn")
+		if lantern_scene:
+			reliquary_lantern = lantern_scene.instantiate() as ReliquaryLantern3D
+			add_child(reliquary_lantern)
+
+	# Connect Wardrobe equipment changes
+	var wardrobe = get_node_or_null("/root/WardrobeManager")
+	if wardrobe:
+		if not wardrobe.is_connected("equipment_changed", Callable(self, "_on_equipment_changed")):
+			wardrobe.connect("equipment_changed", Callable(self, "_on_equipment_changed"))
+		var equipped_lantern: String = wardrobe.get_equipped_cosmetic("lantern")
+		if equipped_lantern != "" and reliquary_lantern != null:
+			reliquary_lantern.apply_skin_by_id(equipped_lantern)
+
 	update_visuals()
+
+
+func _on_equipment_changed(slot: String, cosmetic_id: String) -> void:
+	if slot == "lantern" and reliquary_lantern != null:
+		reliquary_lantern.apply_skin_by_id(cosmetic_id)
+
+
+func summon_hero(hero_data = null) -> void:
+	if reliquary_lantern != null:
+		reliquary_lantern.summon_bloom()
+
 
 
 func apply_gender_frames() -> void:
@@ -72,8 +101,12 @@ func toggle_delve() -> void:
 
 
 func update_visuals() -> void:
+	if reliquary_lantern != null:
+		reliquary_lantern.set_delve_stance(is_delving)
+
 	if sprite == null:
 		return
+
 
 	if is_delving:
 		play_animation(&"delve")

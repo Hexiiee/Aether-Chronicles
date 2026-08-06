@@ -42,12 +42,19 @@ offset_top = 20.0
 offset_right = 1900.0
 offset_bottom = 80.0
 
-[node name="TitleLabel" type="Label" parent="HUD/TopPanel"]
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/TopPanel"]
 layout_mode = 2
-offset_left = 10.0
-offset_top = 10.0
-offset_right = 1000.0
-offset_bottom = 50.0
+theme_override_constants/separation = 15
+
+[node name="BackButton" type="Button" parent="HUD/TopPanel/HBoxContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+size_flags_vertical = 4
+text = "← Back"
+
+[node name="TitleLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 4
 text = "Aetherling Protagonist (Moplet) — 2.5D Delve Burrowing Demo"
 
 [node name="StatusPanel" type="PanelContainer" parent="HUD"]

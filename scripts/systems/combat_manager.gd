@@ -419,7 +419,20 @@ func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData, 
 		target.eva,
 		evasion_rng
 	)
-	var 	final_damage = result["damage"]
+
+	# §5a — a DODGE is a true miss and must short-circuit here. Without this
+	# gate the dodge result is discarded: `damage` 0.0 falls through to the
+	# max(1, ...) floor below and lands as a 1-damage hit that still applies
+	# status and still triggers reactions, which is why EVA had no observable
+	# effect on hit/miss in live combat. Emitting evasion_occurred keeps the
+	# miss visible (never a silent zero). `turn_ended` is intentionally NOT
+	# emitted here — both callers (player_select_target / _execute_enemy_turn)
+	# emit it after _resolve_skill returns.
+	if result.get("dodged", false):
+		evasion_occurred.emit(target.node, skill.element)
+		return
+
+	var final_damage = result["damage"]
 	# Section 26 — perfect brace: incoming_mult 0.0 means full negation. This is
 	# applied AFTER the §8.4 formula and short-circuits its `max(1, ...)` floor,
 	# so a perfectly-braced hit deals exactly 0 (the §8.4 floor is a defense

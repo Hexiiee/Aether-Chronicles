@@ -41,9 +41,9 @@ static func test_element_card_locked_state() -> void:
 	var card = preload("res://scenes/ui/element_card.tscn").instantiate()
 	tree.current_scene.add_child(card)
 	card.set_element(ElementData.Element.UMBRA)
-	var name_label = card.get_node("Panel/VBox/NameLabel") as Label
-	var type_label = card.get_node("Panel/VBox/TypeLabel") as Label
-	var icon = card.get_node("Panel/VBox/Icon") as TextureRect
+	var name_label = card.get_node("Panel/Margin/VBox/NameLabel") as Label
+	var type_label = card.get_node("Panel/Margin/VBox/TypeLabel") as Label
+	var icon = card.get_node("Panel/Margin/VBox/Icon") as TextureRect
 	assert_equals(name_label.text, "???", "Locked element name shows '???'")
 	assert_equals(type_label.text, "Locked", "Locked element type shows 'Locked'")
 	assert_null(icon.texture, "Locked element icon has no texture")
@@ -66,8 +66,8 @@ static func test_element_card_revealed_state() -> void:
 	var card = preload("res://scenes/ui/element_card.tscn").instantiate()
 	tree.current_scene.add_child(card)
 	card.set_element(ElementData.Element.UMBRA)
-	var name_label = card.get_node("Panel/VBox/NameLabel") as Label
-	var type_label = card.get_node("Panel/VBox/TypeLabel") as Label
+	var name_label = card.get_node("Panel/Margin/VBox/NameLabel") as Label
+	var type_label = card.get_node("Panel/Margin/VBox/TypeLabel") as Label
 	assert_equals(name_label.text, "Umbra", "Revealed element name shows 'Umbra'")
 	assert_equals(type_label.text, "Hidden Element", "Revealed element type shows 'Hidden Element'")
 	card.queue_free()
@@ -90,7 +90,7 @@ static func test_hero_card_locked_state() -> void:
 	var card = preload("res://scenes/ui/hero_card.tscn").instantiate()
 	tree.current_scene.add_child(card)
 	card.set_hero(hero)
-	var element_label = card.get_node("Panel/VBox/ElementLabel") as Label
+	var element_label = card.get_node("Panel/Margin/VBox/ElementLabel") as Label
 	assert_equals(element_label.text, "???", "Locked hero element shows '???'")
 	assert_equals(element_label.modulate, Color(0.5, 0.5, 0.5, 1), "Locked hero element is grayed")
 	card.queue_free()
@@ -114,7 +114,7 @@ static func test_hero_card_revealed_state() -> void:
 	var card = preload("res://scenes/ui/hero_card.tscn").instantiate()
 	tree.current_scene.add_child(card)
 	card.set_hero(hero)
-	var element_label = card.get_node("Panel/VBox/ElementLabel") as Label
+	var element_label = card.get_node("Panel/Margin/VBox/ElementLabel") as Label
 	assert_equals(element_label.text, "Umbra", "Revealed hero element shows 'Umbra'")
 	assert_equals(element_label.modulate, ElementData.get_color(ElementData.Element.UMBRA), "Revealed hero element has correct color")
 	card.queue_free()
@@ -134,7 +134,7 @@ static func test_element_grid_re_render() -> void:
 	var card = preload("res://scenes/ui/element_card.tscn").instantiate()
 	tree.current_scene.add_child(card)
 	card.set_element(ElementData.Element.GLACIES)
-	var name_label = card.get_node("Panel/VBox/NameLabel") as Label
+	var name_label = card.get_node("Panel/Margin/VBox/NameLabel") as Label
 	var name_before = name_label.text
 	d.discover_element(ElementData.Element.GLACIES)
 	card.set_element(ElementData.Element.GLACIES)

@@ -17,13 +17,14 @@ class_name RaidBoss
 #     formula already folds in the matrix multiplier. RaidBoss only applies the
 #     *encounter layer* on top of that already-computed number: crystal gate ->
 #     phase HP -> phase transition -> enrage bookkeeping. CombatManager is NOT
-#     reused (it is single-player, turn-ordered, max_turns=50 -> would force a
+#     reused (it is single-player, turn-ordered, its round-based stalemate cap
+#     -> would force a
 #     draw mid-raid). Rewards are NOT minted here (see raid_rewards.gd) to keep
 #     the no-power-creep economy in one place.
 #
 # This is a NEW script. Raid logic deliberately does NOT live in combat_manager.gd
 # (verified single-player core, zero network awareness, hard-scoped to one local
-# team; max_turns=50 would force-draw a multi-phase raid). It also does NOT live
+# team; its round-based stalemate cap would force-draw a multi-phase raid). It also does NOT live
 # in Party.state_bag (would rebroadcast the whole member/active_party payload on
 # every raid tick); replication goes through a dedicated NetworkManager RPC.
 #

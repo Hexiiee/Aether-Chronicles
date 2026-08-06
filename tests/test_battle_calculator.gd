@@ -42,6 +42,8 @@ static func run_all_tests() -> void:
 	print()
 	test_full_pipeline_hand_check()
 	print()
+	test_star_gear_progression()
+	print()
 
 # -----------------------------------------------------------------------------
 # TEST 1: Element multipliers (advantage/disadvantage/neutral)
@@ -439,6 +441,55 @@ static func test_full_pipeline_hand_check() -> void:
 	print("  ENGINE RESULT: " + str(dmg))
 	print("  MATCH (within 0.02): " + str(abs(dmg - 217.620) < 0.02))
 	assert_near(dmg, 217.620, 0.02, "Hand check calculation matches proportional DEF engine formula")
+
+# -----------------------------------------------------------------------------
+# TEST 9: Star-rank / gear-grade progression knobs (item 2 — balance-coverage gap)
+# -----------------------------------------------------------------------------
+
+static func test_star_gear_progression() -> void:
+	print("--- Test 9: Star-rank / gear-grade progression knobs ---")
+
+	# The Phase-5 sweep only ever tested base-stat, no-star, no-gear heroes.
+	# This guards the BattleSimulator knobs that model progression so the
+	# star x gear matrix (_star_gear_matrix.gd) keeps measuring what it claims:
+	#   - star_mult applies a uniform stat+HP multiplier
+	#   - per-team star_mult_a / star_mult_b + gear_a / gear_b let a baseline
+	#     team be pitted directly against a maxed team.
+	const Sim = preload("res://scripts/systems/battle_simulator.gd")
+
+	# 1) star_mult scales HP (and stats) uniformly.
+	var base_sim = Sim.new()
+	base_sim.configure({"level": 1, "star_mult": 1.0})
+	var u_base = base_sim._make_unit(ElementData.Element.PYRE, 0)
+	var star_sim = Sim.new()
+	star_sim.configure({"level": 1, "star_mult": 2.8})
+	var u_star = star_sim._make_unit(ElementData.Element.PYRE, 0)
+	assert_near(u_star["max_hp"] / float(u_base["max_hp"]), 2.8, 0.01,
+		"star_mult 2.8 multiplies HP by 2.8x")
+	assert_near(u_star["atk"] / float(u_base["atk"]), 2.8, 0.01,
+		"star_mult 2.8 multiplies ATK by 2.8x")
+
+	# 2) gear bonus per stat (each +1 grade = +5%, so +12 = 1.6x).
+	var gear_sim = Sim.new()
+	gear_sim.configure({"level": 1, "gear_stats": {"ATK": 0.60, "HP": 0.60}})
+	var u_gear = gear_sim._make_unit(ElementData.Element.PYRE, 0)
+	assert_near(u_gear["atk"] / float(u_base["atk"]), 1.6, 0.01,
+		"+12 gear (0.60) multiplies ATK by 1.6x")
+
+	# 3) per-team overrides produce a 5*+12 team that beats a 1*+0 team.
+	#    This is the cross-tier cliff the old sweep could never see: a maxed
+	#    hero must win ~100% of even matchups against a fresh one.
+	var cross = Sim.new()
+	cross.configure({"level": 1, "crit_mode": "rolled", "coefficient_pool": [1.4],
+		"star_mult_a": 1.0, "gear_a": {},
+		"star_mult_b": 2.8, "gear_b": {"ATK": 0.60, "HP": 0.60, "DEF": 0.60,
+			"SPD": 0.60, "EVA": 0.60, "CRT": 0.60, "LCK": 0.60}})
+	var r = cross.run_series([ElementData.Element.PYRE], [ElementData.Element.TERRA], 200)
+	# team A = 1*+0 Pyre, team B = 5*+12 Terra. Maxed team B should win ~all.
+	var b_win_rate: float = 100.0 * float(r["b_wins"]) / float(r["battles"])
+	assert_true(b_win_rate > 95.0,
+		"5*+12 team beats 1*+0 team in even matchup (got %.1f%%)" % b_win_rate)
+	print("✓ 5*+12 vs 1*+0: maxed team win rate = %.1f%% (cross-tier cliff confirmed)" % b_win_rate)
 
 # -----------------------------------------------------------------------------
 # HELPERS

@@ -57,7 +57,7 @@ static func check_reaction(
 	if _has_status(target_status_effects, STATUS_FROZEN):
 		result[RES_REACTION] = "Shatter"
 		result[RES_TRIGGERED] = true
-		result[RES_DAMAGE_MULT] = 2.0
+		result[RES_DAMAGE_MULT] = 3.5
 		return result
 
 	# 2. Shadow Veil (passive defensive)
@@ -68,6 +68,7 @@ static func check_reaction(
 		result[RES_IMMUNITY] = 2
 		result["evasion_boost"] = 0.50
 		result["damage_reduction"] = 0.30
+		result[RES_DAMAGE_MULT] = 2.0
 		return result
 
 	# 3. Burn
@@ -75,7 +76,7 @@ static func check_reaction(
 	if attacker_element == ElementData.Element.PYRE and _has_status(target_status_effects, STATUS_WET):
 		result[RES_REACTION] = "Burn"
 		result[RES_TRIGGERED] = true
-		result[RES_DAMAGE_MULT] = 1.5
+		result[RES_DAMAGE_MULT] = 2.5
 		result[RES_SPREAD] = true
 		return result
 
@@ -84,6 +85,7 @@ static func check_reaction(
 	if attacker_element == ElementData.Element.GLACIES and _has_status(target_status_effects, STATUS_WET):
 		result[RES_REACTION] = "Freeze"
 		result[RES_TRIGGERED] = true
+		result[RES_DAMAGE_MULT] = 2.0
 		result[RES_STUN] = 1
 		result[RES_SHATTER] = true
 		return result
@@ -93,7 +95,7 @@ static func check_reaction(
 	if attacker_element == ElementData.Element.FULMEN and _has_status(target_status_effects, STATUS_SHIELD):
 		result[RES_REACTION] = "Magnetize"
 		result[RES_TRIGGERED] = true
-		result[RES_DAMAGE_MULT] = 2.0
+		result[RES_DAMAGE_MULT] = 3.0
 		result[RES_CHAIN] = 3
 		return result
 
@@ -102,6 +104,7 @@ static func check_reaction(
 	if attacker_element == ElementData.Element.SONA and incoming_skill_tags.has(SKILL_TAG_BUFF) and _has_status(target_status_effects, STATUS_LUX_SUPPORT):
 		result[RES_REACTION] = "Echo"
 		result[RES_TRIGGERED] = true
+		result[RES_DAMAGE_MULT] = 2.0
 		result[RES_BUFF_DUR_MULT] = 2.0
 		return result
 
@@ -113,7 +116,7 @@ static func check_reaction(
 	   (attacker_element == ElementData.Element.AETHER and incoming_skill_tags.has(SKILL_TAG_PULL) and _has_status(target_status_effects, STATUS_PYRE_AOE)):
 		result[RES_REACTION] = "Void Crush"
 		result[RES_TRIGGERED] = true
-		result[RES_DAMAGE_MULT] = 2.0
+		result[RES_DAMAGE_MULT] = 3.0
 		return result
 
 	return result

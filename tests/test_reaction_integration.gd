@@ -129,7 +129,7 @@ static func test_status_applied_on_hit() -> void:
 # -----------------------------------------------------------------------------
 
 static func test_reaction_triggers_burn() -> void:
-	print("--- Test 2: Wet target + Pyre -> Burn (1.5x damage) ---")
+	print("--- Test 2: Wet target + Pyre -> Burn (2.5x damage) ---")
 	var aqua := make_hero(ElementData.Element.AQUA)
 	aqua.skills = [make_skill(ElementData.Element.AQUA, 1.0)]
 	var pyre := make_hero(ElementData.Element.PYRE)
@@ -165,8 +165,8 @@ static func test_reaction_triggers_burn() -> void:
 	cm_b._resolve_skill(pyre_b, foe_b, pyre_skill)
 	var baseline: int = hp_b - foe_b.hp
 	var mult := float(burn_dmg) / float(baseline)
-	assert_near(mult, 1.5, 0.001, "Wet target multiplies Pyre damage by Burn's 1.5x (got %.3f)" % mult)
-	print("✓ Pyre hit on Wet target: Burn applied, damage x1.5 (hit=%d, dry baseline=%d)" % [burn_dmg, baseline])
+	assert_near(mult, 2.5, 0.001, "Wet target multiplies Pyre damage by Burn's 2.5x (got %.3f)" % mult)
+	print("✓ Pyre hit on Wet target: Burn applied, damage x2.5 (hit=%d, dry baseline=%d)" % [burn_dmg, baseline])
 	cm.queue_free()
 	cm_b.queue_free()
 
@@ -205,7 +205,7 @@ static func test_reaction_triggers_freeze() -> void:
 # -----------------------------------------------------------------------------
 
 static func test_reaction_triggers_magnetize() -> void:
-	print("--- Test 4: Shielded target + Fulmen -> Magnetize (2x dmg, shield gone) ---")
+	print("--- Test 4: Shielded target + Fulmen -> Magnetize (3x dmg, shield gone) ---")
 	var terra := make_hero(ElementData.Element.TERRA)
 	terra.skills = [make_skill(ElementData.Element.TERRA, 0.0)]
 	var fulmen := make_hero(ElementData.Element.FULMEN)
@@ -236,9 +236,9 @@ static func test_reaction_triggers_magnetize() -> void:
 	cm_b._resolve_skill(fulmen_b, target_b, f_skill)
 	var baseline: int = hp_b - target_b.hp
 	var mult := float(mag_dmg) / float(baseline)
-	assert_near(mult, 2.0, 0.001, "Shielded target multiplies Fulmen damage by Magnetize's 2.0x (got %.3f)" % mult)
+	assert_near(mult, 3.0, 0.001, "Shielded target multiplies Fulmen damage by Magnetize's 3.0x (got %.3f)" % mult)
 	assert_false(target_unit.status_effects.has(ReactionSystem.STATUS_SHIELD), "Magnetize consumes the shield")
-	print("✓ Fulmen hit on shielded target: Magnetize applied, damage x2.0 (hit=%d, dry baseline=%d), shield consumed" % [mag_dmg, baseline])
+	print("✓ Fulmen hit on shielded target: Magnetize applied, damage x3.0 (hit=%d, dry baseline=%d), shield consumed" % [mag_dmg, baseline])
 	cm.queue_free()
 	cm_b.queue_free()
 

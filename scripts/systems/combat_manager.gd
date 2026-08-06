@@ -22,7 +22,27 @@ var current_turn_index: int = 0
 var player_team: Array[Dictionary] = []
 var enemy_team: Array[Dictionary] = []
 var turn_count: int = 0
-var max_turns: int = 50
+
+# =============================================================================
+# STALEMATE CAP (§8.4a) — expressed in ROUNDS, not raw actions.
+#
+# `turn_count` counts individual ACTIONS, so a flat action cap tightens as the
+# battle gets bigger: the old flat 50 was 25 rounds in a 1v1 but only 6.25
+# rounds in a 4v4. That was invisible while one-shots ended every fight in ~2
+# actions; once HP_POOL_SCALE gave units real HP pools it started force-drawing
+# large battles (measured 77% draws in a 4v4 Aqua mirror).
+#
+# Measured round counts are team-size invariant (1v1 -> 4v4 all land in 3.4-16.7
+# rounds depending on skill coefficient; the slowest mirror is 8.7). MAX_ROUNDS
+# = 25 keeps the exact 1v1 behaviour the flat 50 gave (50 actions / 2 units =
+# 25 rounds) and leaves ~1.5x headroom over the slowest measured battle at
+# every team size. Draw rate at this cap is 0.0% across the whole sweep.
+# =============================================================================
+const MAX_ROUNDS: int = 25
+
+## Effective ACTION cap for this battle. Recomputed per battle in start_combat
+## as MAX_ROUNDS * combatant_count. Assign after start_combat to override.
+var max_turns: int = MAX_ROUNDS * 2
 
 # §5a — Evasion RNG. Injected per battle so tests can seed it deterministically.
 # Defaults to a fresh random stream for real play.
@@ -73,6 +93,9 @@ func start_combat(player_heroes: Array, enemy_heroes: Array, level: int = 1, reg
 			enemy_units.append(unit.node)
 
 	_generate_turn_order()
+	# Round-based stalemate cap (see MAX_ROUNDS): scale the action budget with
+	# the number of combatants so a 4v4 gets the same number of ROUNDS as a 1v1.
+	max_turns = MAX_ROUNDS * max(2, player_team.size() + enemy_team.size())
 	state = State.IDLE
 	_advance_turn()
 
@@ -148,7 +171,9 @@ func _create_unit(hero_data: HeroData, team: Team, index: int, level: int) -> Di
 		# Phase — resolved skill loadout (non-mutating of the shared HeroData
 		# resource). Assigned by SkillLoadoutManager at unit creation so every
 		# combat entry path (menu, team builder, sim) has skills without UI hacks.
-		"skills": SkillLoadoutManager.get_skills_for(hero_data)
+		# duplicate() so that any per-combat mutation (cooldowns, swaps) never
+		# bleeds back into the cached .tres HeroData the loadout came from.
+		"skills": SkillLoadoutManager.get_skills_for(hero_data).duplicate()
 	}
 	if team == Team.PLAYER:
 		unit.grid_x = 0
@@ -412,8 +437,16 @@ func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData, 
 	var reaction := ReactionSystem.check_reaction(
 		skill.element, target.status_effects, skill.tags)
 
-	# Shadow Veil: defender is untouchable for the exchange.
+	# Shadow Veil: defender is untouchable for the exchange, but the veil
+	# RETALIATES — the attacker takes a reflect hit (its own would-be damage *
+	# the reaction's damage_multiplier). Defender still takes 0.
 	if reaction[ReactionSystem.RES_IMMUNITY] > 0:
+		var sv_mult: float = reaction.get(ReactionSystem.RES_DAMAGE_MULT, 1.0)
+		var reflect: int = int(final_damage * sv_mult)
+		attacker.hp -= reflect
+		if attacker.hp <= 0:
+			attacker.hp = 0
+			attacker.alive = false
 		evasion_occurred.emit(target.node, skill.element)
 		turn_ended.emit(attacker)
 		return
@@ -455,7 +488,8 @@ func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData, 
 #   Glacies -> target  frozen         (reaction result; see _apply_reaction_side_effects)
 #   Umbra   -> allies  stealth        (Shadow Veil needs BOTH stealth + dodge,
 #   Ventus  -> allies  dodge_ready      so self-application would be unreachable)
-#   Fulmen / Lux / Sona apply no status — they are the trigger side.
+#   Lux     -> allies  lux_support      (enables Echo when a Sona "buff" hit lands)
+#   Fulmen / Sona apply no status — they are the trigger side.
 # Self-targeting elements (Terra, Umbra, Ventus) write to their own team so the
 # flag is readable by allies' reaction checks.
 # -----------------------------------------------------------------------------
@@ -478,6 +512,12 @@ func _apply_status(attacker: Dictionary, target: Dictionary) -> void:
 			for a in _allies_of(attacker):
 				if a.alive:
 					a.status_effects[ReactionSystem.STATUS_DODGE] = true
+		ElementData.Element.LUX:
+			# Lux writes its support flag to allies so a Sona "buff" hit on those
+			# allies can trigger Echo (§3.1). Without this, Echo can never fire.
+			for a in _allies_of(attacker):
+				if a.alive:
+					a.status_effects[ReactionSystem.STATUS_LUX_SUPPORT] = true
 
 func _allies_of(unit: Dictionary) -> Array[Dictionary]:
 	if unit.team == Team.PLAYER:

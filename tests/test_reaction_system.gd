@@ -81,7 +81,7 @@ static func test_burn_reaction() -> void:
 	var result = ReactionSystem.check_reaction(ElementData.Element.PYRE, statuses, ["damage"])
 	assert_equals(result["triggered"], true, "Burn: Pyre hits wet target → triggered")
 	assert_equals(result["reaction"], "Burn", "Burn: reaction name is 'Burn'")
-	assert_equals(result["damage_multiplier"], 1.5, "Burn: +50% damage (1.5x)")
+	assert_equals(result["damage_multiplier"], 2.5, "Burn: +150% damage (2.5x)")
 	assert_equals(result["spread"], true, "Burn: spreads to adjacent enemies")
 	print("✓ Burn: Pyre hits Wet → damage_multiplier=1.5, spread=true")
 
@@ -114,7 +114,8 @@ static func test_freeze_reaction() -> void:
 	assert_equals(result["reaction"], "Freeze", "Freeze: reaction name is 'Freeze'")
 	assert_equals(result["stun_turns"], 1, "Freeze: stuns 1 turn")
 	assert_equals(result["shatter_pending"], true, "Freeze: shatter_pending=true (applies frozen)")
-	print("✓ Freeze: Glacies hits Wet → stun_turns=1, shatter_pending=true")
+	assert_equals(result["damage_multiplier"], 2.0, "Freeze: +100% damage (2.0x) on the freeze hit")
+	print("✓ Freeze: Glacies hits Wet → stun_turns=1, shatter_pending=true, damage_multiplier=2.0")
 
 	# Negative: Glacies hits Dry target
 	statuses = _statuses({})
@@ -144,7 +145,8 @@ static func test_magnetize_reaction() -> void:
 	assert_equals(result["triggered"], true, "Magnetize: Fulmen hits shield → triggered")
 	assert_equals(result["reaction"], "Magnetize", "Magnetize: reaction name is 'Magnetize'")
 	assert_equals(result["chain_targets"], 3, "Magnetize: chains to 3 enemies")
-	print("✓ Magnetize: Fulmen hits shielded → chain_targets=3")
+	assert_equals(result["damage_multiplier"], 3.0, "Magnetize: +200% damage (3.0x)")
+	print("✓ Magnetize: Fulmen hits shielded → chain_targets=3, damage_multiplier=3.0")
 
 	# Negative: Fulmen hits unshielded target
 	statuses = _statuses({})
@@ -167,7 +169,8 @@ static func test_echo_reaction() -> void:
 	assert_equals(result["triggered"], true, "Echo: Sona buff + Lux support → triggered")
 	assert_equals(result["reaction"], "Echo", "Echo: reaction name is 'Echo'")
 	assert_equals(result["buff_duration_multiplier"], 2.0, "Echo: doubles buff duration")
-	print("✓ Echo: Sona buff + Lux support → buff_duration_multiplier=2.0")
+	assert_equals(result["damage_multiplier"], 2.0, "Echo: +100% damage (2.0x) resonant strike")
+	print("✓ Echo: Sona buff + Lux support → buff_duration_multiplier=2.0, damage_multiplier=2.0")
 
 	# Negative: Sona buff, no Lux support
 	statuses = _statuses({})
@@ -195,16 +198,16 @@ static func test_void_crush_reaction() -> void:
 	var result = ReactionSystem.check_reaction(ElementData.Element.PYRE, statuses, ["aoe"])
 	assert_equals(result["triggered"], true, "Void Crush: PYRE AOE + pulled → triggered")
 	assert_equals(result["reaction"], "Void Crush", "Void Crush: reaction name is 'Void Crush'")
-	assert_equals(result["damage_multiplier"], 2.0, "Void Crush: 200% damage (2.0x)")
-	print("✓ Void Crush: Pyre AoE on pulled target → damage_multiplier=2.0")
+	assert_equals(result["damage_multiplier"], 3.0, "Void Crush: 300% damage (3.0x)")
+	print("✓ Void Crush: Pyre AoE on pulled target → damage_multiplier=3.0")
 
 	# Positive: Aether pull hits target in Pyre AoE zone
 	statuses = _statuses({"pyre_aoe_zone": true})
 	result = ReactionSystem.check_reaction(ElementData.Element.AETHER, statuses, ["pull"])
 	assert_equals(result["triggered"], true, "Void Crush: AETER pull + pyre_aoe_zone → triggered")
 	assert_equals(result["reaction"], "Void Crush", "Void Crush: reaction name is 'Void Crush'")
-	assert_equals(result["damage_multiplier"], 2.0, "Void Crush: 200% damage")
-	print("✓ Void Crush: Aether pull on AoE-zone target → damage_multiplier=2.0")
+	assert_equals(result["damage_multiplier"], 3.0, "Void Crush: 300% damage")
+	print("✓ Void Crush: Aether pull on AoE-zone target → damage_multiplier=3.0")
 
 	# Negative: Pyre AoE, target not pulled
 	statuses = _statuses({})
@@ -228,7 +231,8 @@ static func test_shadow_veil_reaction() -> void:
 	assert_equals(result["reaction"], "Shadow Veil", "Shadow Veil: reaction name is 'Shadow Veil'")
 	assert_equals(result["immunity_turns"], 2, "Shadow Veil: 2 turns stance duration")
 	assert_equals(result["evasion_boost"], 0.50, "Shadow Veil: +50% evasion boost")
-	print("✓ Shadow Veil: Umbra stealth + Ventus dodge → stance_duration=2, eva_boost=50%")
+	assert_equals(result["damage_multiplier"], 2.0, "Shadow Veil: 2.0x retaliatory reflect (defender still takes 0)")
+	print("✓ Shadow Veil: Umbra stealth + Ventus dodge → stance_duration=2, eva_boost=50%, reflect=2.0x")
 
 	# Negative: only stealth (no dodge)
 	statuses = _statuses({"stealth": true})
@@ -256,8 +260,8 @@ static func test_shatter_reaction() -> void:
 	var result = ReactionSystem.check_reaction(ElementData.Element.PYRE, statuses, ["damage"])
 	assert_equals(result["triggered"], true, "Shatter: Pyre hits frozen → triggered")
 	assert_equals(result["reaction"], "Shatter", "Shatter: reaction name is 'Shatter'")
-	assert_equals(result["damage_multiplier"], 2.0, "Shatter: +100% damage (2.0x)")
-	print("✓ Shatter: Pyre hits frozen → damage_multiplier=2.0")
+	assert_equals(result["damage_multiplier"], 3.5, "Shatter: +250% damage (3.5x)")
+	print("✓ Shatter: Pyre hits frozen → damage_multiplier=3.5")
 
 	# Positive: different element hits frozen
 	statuses = _statuses({"frozen": {"turns": 1}})
@@ -299,30 +303,30 @@ static func test_burn_hand_check() -> void:
 	var final_no_reaction = max(pre_defense_no_reaction - defense, pre_defense_no_reaction * 0.25, 1.0)
 
 	# WITH Burn (wet target):
-	# reaction damage_multiplier = 1.5
-	# pre_defense = 100 * 1.25 * 1.0 * 1.0 * 1.5 = 187.5
+	# reaction damage_multiplier = 2.5
+	# pre_defense = 100 * 1.25 * 1.0 * 1.0 * 2.5 = 312.5
 	# defense = 30
-	# final = max(187.5 - 30, 187.5 * 0.25, 1.0) = max(157.5, 46.875, 1) = 157.5
-	var burn_mult = 1.5
+	# final = max(312.5 - 30, 312.5 * 0.25, 1.0) = max(282.5, 78.125, 1) = 282.5
+	var burn_mult = 2.5
 	var pre_defense_burn = pre_defense_no_reaction * burn_mult
 	var final_burn = max(pre_defense_burn - defense, pre_defense_burn * 0.25, 1.0)
 
 	print("  WITHOUT BURN: pre_defense=125.0, defense=30.0, final=95.0")
-	print("  WITH BURN: pre_defense=187.5, defense=30.0, final=157.5")
-	print("  BURN BONUS: +62.5 damage (65.8% increase)")
+	print("  WITH BURN: pre_defense=312.5, defense=30.0, final=282.5")
+	print("  BURN BONUS: +187.5 damage (197.4% increase)")
 
 	# Verify
 	assert_near(final_no_reaction, 95.0, 0.01, "Burn hand-check: no reaction final = 95.0")
-	assert_near(final_burn, 157.5, 0.01, "Burn hand-check: with Burn final = 157.5")
-	assert_near(burn_mult, 1.5, 0.01, "Burn hand-check: damage_multiplier = 1.5")
+	assert_near(final_burn, 282.5, 0.01, "Burn hand-check: with Burn final = 282.5")
+	assert_near(burn_mult, 2.5, 0.01, "Burn hand-check: damage_multiplier = 2.5")
 
 	# Verify via reaction system
 	var statuses = _statuses({"wet": true})
 	var result = ReactionSystem.check_reaction(ElementData.Element.PYRE, statuses, ["damage"])
 	assert_true(result["triggered"] and result["reaction"] == "Burn", "Burn hand-check: reaction system returns Burn")
-	assert_equals(result["damage_multiplier"], 1.5, "Burn hand-check: damage_multiplier = 1.5")
+	assert_equals(result["damage_multiplier"], 2.5, "Burn hand-check: damage_multiplier = 2.5")
 	assert_equals(result["spread"], true, "Burn hand-check: spread = true")
-	print("✓ Burn hand-check verified: 95.0 → 157.5 damage (+62.5 / +65.8%)")
+	print("✓ Burn hand-check verified: 95.0 → 282.5 damage (+187.5 / +197.4%)")
 
 
 # -----------------------------------------------------------------------------
@@ -352,29 +356,29 @@ static func test_void_crush_hand_check() -> void:
 	var final_no_reaction = max(pre_defense_no_reaction - defense, pre_defense_no_reaction * 0.25, 1.0)
 
 	# WITH Void Crush (target pulled):
-	# damage_multiplier = 2.0
-	# pre_defense = 150 * 1.25 * 1.0 * 1.0 * 2.0 = 375.0
+	# damage_multiplier = 3.0
+	# pre_defense = 150 * 1.25 * 1.0 * 1.0 * 3.0 = 562.5
 	# defense = 30.0
-	# final = max(375 - 30, 375 * 0.25, 1.0) = max(345, 93.75, 1) = 345.0
-	var void_crush_mult = 2.0
+	# final = max(562.5 - 30, 562.5 * 0.25, 1.0) = max(532.5, 140.625, 1) = 532.5
+	var void_crush_mult = 3.0
 	var pre_defense_vc = pre_defense_no_reaction * void_crush_mult
 	var final_vc = max(pre_defense_vc - defense, pre_defense_vc * 0.25, 1.0)
 
 	print("  WITHOUT VOID CRUSH: base=150.0, pre_defense=187.5, defense=30.0, final=157.5")
-	print("  WITH VOID CRUSH: base=150.0, pre_defense=375.0, defense=30.0, final=345.0")
-	print("  VOID CRUSH BONUS: +187.5 damage (120% increase)")
+	print("  WITH VOID CRUSH: base=150.0, pre_defense=562.5, defense=30.0, final=532.5")
+	print("  VOID CRUSH BONUS: +375.0 damage (238% increase)")
 
 	# Verify
 	assert_near(final_no_reaction, 157.5, 0.01, "Void Crush hand-check: no reaction final = 157.5")
-	assert_near(final_vc, 345.0, 0.01, "Void Crush hand-check: with Void Crush final = 345.0")
-	assert_near(void_crush_mult, 2.0, 0.01, "Void Crush hand-check: damage_multiplier = 2.0")
+	assert_near(final_vc, 532.5, 0.01, "Void Crush hand-check: with Void Crush final = 532.5")
+	assert_near(void_crush_mult, 3.0, 0.01, "Void Crush hand-check: damage_multiplier = 3.0")
 
 	# Verify via reaction system (Pyre AoE on pulled target)
 	var statuses = _statuses({"pulled": true})
 	var result = ReactionSystem.check_reaction(ElementData.Element.PYRE, statuses, ["aoe"])
 	assert_true(result["triggered"] and result["reaction"] == "Void Crush", "Void Crush hand-check: reaction system returns Void Crush")
-	assert_equals(result["damage_multiplier"], 2.0, "Void Crush hand-check: damage_multiplier = 2.0")
-	print("✓ Void Crush hand-check verified: 157.5 → 345.0 damage (+187.5 / +120%)")
+	assert_equals(result["damage_multiplier"], 3.0, "Void Crush hand-check: damage_multiplier = 3.0")
+	print("✓ Void Crush hand-check verified: 157.5 → 532.5 damage (+375.0 / +238%)")
 
 
 # -----------------------------------------------------------------------------

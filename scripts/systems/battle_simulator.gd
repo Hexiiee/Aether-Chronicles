@@ -69,7 +69,10 @@ const SPLASH_FRACTION := 0.4
 
 # --- configuration -----------------------------------------------------------
 var level: int = 1
-var max_actions: int = 50          # CombatManager.max_turns
+## Action cap. -1 (default) means "auto": CombatManager.MAX_ROUNDS * unit_count,
+## mirroring the live round-based stalemate cap. A positive value pins the cap
+## to an exact action count (used by the cap-tuning probes).
+var max_actions: int = -1
 var crit_mode: String = CRIT_EXPECTED
 var reactions_enabled: bool = false
 var skill_coefficient: float = 1.0
@@ -80,17 +83,60 @@ var skill_coefficient: float = 1.0
 ## otherwise perfect mirror where only one side gets its resonance.
 var synergy_override: Array = [-1.0, -1.0]
 
-# Item 2 (gear budget probe) + Item 4 (DEF formula probe): multiplicative gear
-# bonus per stat (gear_stats) and an opt-in proportional-DEF damage variant
-# (use_alt_def). Both are opt-in probes; the shipped §8.4 math is unchanged
-# unless use_alt_def is explicitly set true.
+# Item 2 (gear budget probe): multiplicative gear bonus per stat.
 var gear_stats: Dictionary = {}
-# When true, the §8.4 defense term becomes proportional:
-#   Defense = DEF*0.5 / (1 + DEF/600)   (flat subtraction otherwise).
-# Used only by the DEF-formula before/after measurement harness.
-var use_alt_def: bool = false
+
+# Item 2 (star-rank probe, 2026-08-06): uniform stat/HP multiplier modelling a
+# hero's star ascension. The shipped game has no star-rank field yet (the
+# §18 note only specifies "scaling multipliers, not new peak stats"); this knob
+# lets the balance sweep model star tiers without inventing a shipped system.
+# 1.0 = 1-star (base). Mirrors the §18 audit curve (2.8x at 5-star).
+var star_mult: float = 1.0
+# Per-team overrides (team 0 = A, team 1 = B). -1.0 means "use star_mult".
+# Lets the sweep pit a baseline-built team against a maxed-built team directly.
+var star_mult_a: float = -1.0
+var star_mult_b: float = -1.0
+var gear_a: Dictionary = {}
+var gear_b: Dictionary = {}
+
+# -----------------------------------------------------------------------------
+# ONE-SHOT PROBES (2026-08-06). Opt-in knobs used to compare the three candidate
+# one-shot fixes before one was chosen. Defaults reproduce shipped behaviour
+# exactly, so an unconfigured simulator measures the live game.
+#
+#   hp_scale      -- multiply every unit's HP pool (HP rebalance candidate)
+#   coeff_ceiling -- clamp the effective skill coefficient (ceiling candidate)
+#   def_k         -- override BattleCalculator.DEF_MITIGATION_K (DEF-shape candidate)
+#
+# -1.0 / 0.0 mean "use the shipped value".
+# -----------------------------------------------------------------------------
+var hp_scale: float = 1.0
+var coeff_ceiling: float = 0.0
+var def_k: float = -1.0
+## When non-empty, each attack draws its coefficient uniformly from this pool
+## instead of using the single `skill_coefficient`. Used to model the real
+## authored spread (150 heroes, slot-0 coefficients 0.20-2.20, median 1.40).
+var coefficient_pool: Array = []
 
 var rng := RandomNumberGenerator.new()
+
+# -----------------------------------------------------------------------------
+# DIAGNOSTIC KNOBS (2026-08-06 balance issues A/B). Test-only, defaults are
+# no-op so an unconfigured simulator measures the live game.
+#
+#   equalize_stat -- when non-empty (a stat-name String, or an Array of stat
+#        names), force EVERY element's base value of that stat (or stats) to the
+#        cross-element mean before level scaling. Used for the per-stat ablation:
+#        equalising the driver stat(s) collapses the element win-rate gap. (HP is
+#        equalised on the 640-point budget value, what the §2.1 table carries.)
+#   count_status_apply -- when true, increment `status_apply_count` each time a
+#        signature status (Wet/Burn/Freeze/...) is actually written to a target,
+#        so Issue B can measure how often setup effects land before a reaction
+#        is even possible.
+# -----------------------------------------------------------------------------
+var equalize_stat = ""
+var count_status_apply: bool = false
+var status_apply_count: int = 0
 
 # Which unit stat feeds resolve_hit()'s evasion roll. "lck" mirrors the LIVE
 # game (combat_manager.gd:295 passes target.lck), "eva" mirrors the Phase 5a
@@ -108,6 +154,19 @@ func configure(cfg: Dictionary) -> void:
 	reactions_enabled = cfg.get("reactions", reactions_enabled)
 	skill_coefficient = cfg.get("skill_coefficient", skill_coefficient)
 	synergy_override = cfg.get("synergy_override", [-1.0, -1.0])
+	hp_scale = cfg.get("hp_scale", hp_scale)
+	coeff_ceiling = cfg.get("coeff_ceiling", coeff_ceiling)
+	def_k = cfg.get("def_k", def_k)
+	coefficient_pool = cfg.get("coefficient_pool", coefficient_pool)
+	equalize_stat = cfg.get("equalize_stat", "")
+	count_status_apply = cfg.get("count_status_apply", false)
+	status_apply_count = 0
+	star_mult = cfg.get("star_mult", star_mult)
+	star_mult_a = cfg.get("star_mult_a", -1.0)
+	star_mult_b = cfg.get("star_mult_b", -1.0)
+	gear_stats = cfg.get("gear_stats", gear_stats)
+	gear_a = cfg.get("gear_a", gear_stats)
+	gear_b = cfg.get("gear_b", gear_stats)
 	rng.seed = cfg.get("seed", 20260804)
 
 
@@ -129,23 +188,61 @@ func _get_stats(element: int, lvl: int) -> Dictionary:
 	var hero := HeroData.new()
 	hero.primary_element = element
 	var stats := hero.get_total_stats(lvl)
+	# Diagnostic: force this stat (or stats) to the cross-element mean (on the
+	# 640-point base layer for HP) so the per-stat ablation can isolate its
+	# contribution. Accepts a single stat name String or an Array of names.
+	# Array-safe guard: an empty String AND an empty Array are both "no-op",
+	# but `!= ""` throws when equalize_stat is an Array (Godot forbids Array vs
+	# String comparison). The `is` check makes both forms valid.
+	if (equalize_stat is String and equalize_stat != "") or (equalize_stat is Array and not equalize_stat.is_empty()):
+		var stats_to_eq: Array = []
+		if equalize_stat is String:
+			stats_to_eq.append(equalize_stat)
+		else:
+			stats_to_eq = equalize_stat
+		var elems := ElementData.get_all()
+		var n: int = int(min(elems.size(), 10))
+		for st_name in stats_to_eq:
+			var sum := 0.0
+			for i in n:
+				var h := HeroData.new()
+				h.primary_element = elems[i]
+				var st := h.get_total_stats(lvl)
+				sum += float(st.get(st_name, 0.0))
+			var mean := int(sum / float(n))
+			stats[st_name] = mean
 	_stat_cache[key] = stats
 	return stats
 
 
 func _make_unit(element: int, team_idx: int) -> Dictionary:
 	var s := _get_stats(element, level)
+	# Item 2 star-rank probe: uniform multiplier on every stat + HP.
+	var sm: float = star_mult
+	if team_idx == 0 and star_mult_a >= 0.0:
+		sm = star_mult_a
+	elif team_idx == 1 and star_mult_b >= 0.0:
+		sm = star_mult_b
+	if sm != 1.0:
+		for k in s.keys():
+			s[k] = int(float(s[k]) * sm)
 	# Item 2 gear budget probe: apply multiplicative gear bonus per stat.
-	for k in gear_stats.keys():
-		var g := float(gear_stats.get(k, 0.0))
+	var gd: Dictionary = gear_stats
+	if team_idx == 0 and not gear_a.is_empty():
+		gd = gear_a
+	elif team_idx == 1 and not gear_b.is_empty():
+		gd = gear_b
+	for k in gd.keys():
+		var g := float(gd.get(k, 0.0))
 		if g != 0.0 and s.has(k):
 			s[k] = int(float(s[k]) * (1.0 + g))
 	var crt := int(s.get("CRT", 50))
+	var hp := float(s.get("HP", 100)) * hp_scale
 	return {
 		"element": element,
 		"team": team_idx,
-		"max_hp": float(s.get("HP", 100)),
-		"hp": float(s.get("HP", 100)),
+		"max_hp": hp,
+		"hp": hp,
 		"atk": float(s.get("ATK", 50)),
 		"def": float(s.get("DEF", 30)),
 		"spd": float(s.get("SPD", 50)),
@@ -178,6 +275,11 @@ func run_series(team_a_elements: Array, team_b_elements: Array, battles: int) ->
 	for u in teams[1]:
 		order.append(u)
 
+	# Round-based cap, mirroring CombatManager.start_combat.
+	var cap: int = max_actions
+	if cap < 0:
+		cap = CombatManager.MAX_ROUNDS * max(2, order.size())
+
 	var agg := {
 		"battles": battles,
 		"a_wins": 0,
@@ -186,6 +288,8 @@ func run_series(team_a_elements: Array, team_b_elements: Array, battles: int) ->
 		"total_actions": 0,
 		"total_rounds": 0,
 		"total_attacks": 0,
+		"landed_hits": 0,
+		"one_shot_hits": 0,   # landed hits that alone met/exceeded target max HP
 		"total_damage": 0.0,
 		"reaction_extra_damage": 0.0,
 		"damage_prevented": 0.0,
@@ -195,12 +299,12 @@ func run_series(team_a_elements: Array, team_b_elements: Array, battles: int) ->
 	}
 
 	for i in range(battles):
-		_run_one(teams, order, agg)
+		_run_one(teams, order, agg, cap)
 
 	return agg
 
 
-func _run_one(teams: Array, order: Array, agg: Dictionary) -> void:
+func _run_one(teams: Array, order: Array, agg: Dictionary, cap: int) -> void:
 	# --- reset --------------------------------------------------------------
 	for u in order:
 		u.hp = u.max_hp
@@ -237,7 +341,7 @@ func _run_one(teams: Array, order: Array, agg: Dictionary) -> void:
 		if alive[1] <= 0:
 			winner = 0
 			break
-		if actions >= max_actions:
+		if actions >= cap:
 			winner = -1
 			break
 
@@ -297,6 +401,15 @@ func _alive_elements(team: Array) -> Array:
 	return out
 
 
+## def_k probe. BattleCalculator's mitigation is DEF/(DEF+600) with K fixed at
+## 600. Feeding it DEF' = 600*DEF/K reproduces DEF/(DEF+K) exactly, so an
+## alternative K can be measured without touching the shipped constant.
+func _probe_def(def_stat: float) -> float:
+	if def_k <= 0.0:
+		return def_stat
+	return 600.0 * def_stat / def_k
+
+
 func _pick_target(foes: Array, alive_count: int) -> Dictionary:
 	if alive_count <= 0:
 		return {}
@@ -327,13 +440,23 @@ func _attack(attacker: Dictionary, target: Dictionary, foes: Array, allies: Arra
 	var crit_chance: float = attacker.crit_chance
 	if crit_mode == CRIT_ROLLED:
 		crit_chance = 1.0 if rng.randf() < attacker.crit_chance else 0.0
-	# Dodge gate uses resolve_hit (keeps the evasion logic intact). When not
-	# dodged we recompute damage via calculate_damage so the opt-in alt-DEF
-	# term (use_alt_def) is honoured; the §8.4 soft-cap floor is preserved.
+	# Effective coefficient, honouring the opt-in ceiling probe.
+	var coeff: float = skill_coefficient
+	if not coefficient_pool.is_empty():
+		coeff = float(coefficient_pool[rng.randi_range(0, coefficient_pool.size() - 1)])
+	if coeff_ceiling > 0.0:
+		coeff = min(coeff, coeff_ceiling)
+	# resolve_hit runs the dodge gate AND the shipped §8.4 formula. Its damage
+	# is used verbatim: this harness must measure the live game, so no damage
+	# maths is recomputed here. (Before 2026-08-06 this block re-derived damage
+	# with a flat `pre - DEF*0.5` term, which silently kept measuring the
+	# pre-proportional formula after battle_calculator.gd moved to
+	# DEF/(DEF+K) mitigation — every balance number taken from this harness
+	# between those dates described a formula the game no longer shipped.)
 	var hit = BattleCalculator.resolve_hit(
 		{"ATK": attacker.atk},
-		{"DEF": target.def},
-		skill_coefficient,
+		{"DEF": _probe_def(target.def)},
+		coeff,
 		attacker.element,
 		target.element,
 		crit_chance,
@@ -344,10 +467,7 @@ func _attack(attacker: Dictionary, target: Dictionary, foes: Array, allies: Arra
 	)
 	if hit["dodged"]:
 		return 0
-	var pre: float = attacker.atk * skill_coefficient * ElementMatrix.get_multiplier(attacker.element, target.element) \
-		* (1.0 + crit_chance * (attacker.crit_damage - 1.0)) * (1.0 + synergy)
-	var defense := BattleCalculator.defense_value(int(target.def), use_alt_def)
-	var base: float = max(pre - defense, pre * 0.25, 1.0)
+	var base: float = hit["damage"]
 
 	# 2) Reaction check (status-based), after the dodge gate.
 	var reaction := {}
@@ -358,9 +478,16 @@ func _attack(attacker: Dictionary, target: Dictionary, foes: Array, allies: Arra
 			var name: String = reaction[ReactionSystem.RES_REACTION]
 			agg.reaction_counts[name] = agg.reaction_counts.get(name, 0) + 1
 
-	# 3) Shadow Veil: the defender is untouchable for the exchange.
+	# 3) Shadow Veil: the defender is untouchable for the exchange, but the
+	#    veil RETALIATES — the attacker takes a reflect hit (its own would-be
+	#    damage * the reaction's damage_multiplier). Defender still takes 0.
 	if reactions_enabled and reaction.get(ReactionSystem.RES_IMMUNITY, 0) > 0:
+		var sv_mult: float = reaction.get(ReactionSystem.RES_DAMAGE_MULT, 1.0)
+		var reflect: float = base * sv_mult
 		agg.damage_prevented += base
+		agg.reaction_extra_damage += reflect
+		agg.total_damage += reflect
+		_damage(attacker, reflect)
 		return 0
 
 	var mult: float = reaction.get(ReactionSystem.RES_DAMAGE_MULT, 1.0) if reactions_enabled else 1.0
@@ -369,6 +496,9 @@ func _attack(attacker: Dictionary, target: Dictionary, foes: Array, allies: Arra
 	agg.total_damage += final
 	agg.reaction_extra_damage += final - base
 	agg.hp_bars_per_hit += final / target.max_hp
+	agg.landed_hits += 1
+	if final >= target.max_hp:
+		agg.one_shot_hits += 1
 
 	if _damage(target, final):
 		killed += 1
@@ -459,6 +589,8 @@ func _apply_statuses(attacker: Dictionary, target: Dictionary, allies: Array) ->
 			for a in allies:
 				if a.alive:
 					a.statuses[ReactionSystem.STATUS_LUX_SUPPORT] = {"turns": STATUS_DURATION}
+	if count_status_apply:
+		status_apply_count += 1
 
 
 func _tick_statuses(order: Array) -> void:

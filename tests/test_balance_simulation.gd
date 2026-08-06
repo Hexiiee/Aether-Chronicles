@@ -54,6 +54,8 @@ static func run_all_tests() -> void:
 	print()
 	test_every_reaction_can_fire()
 	print()
+	test_no_skill_can_one_shot()
+	print()
 
 # -----------------------------------------------------------------------------
 # §11.1 — Matrix symmetry: matrix[A][B] == 1 / matrix[B][A]
@@ -192,6 +194,67 @@ static func test_every_reaction_can_fire() -> void:
 		var fired := int(r["reaction_counts"].get(name, 0))
 		assert_true(fired > 0, "%s must be able to trigger at least once in 1,500 battles" % name)
 	print("✓ all 7 reactions reachable (Burn, Freeze, Shatter, Magnetize, Echo, Void Crush, Shadow Veil)")
+
+# -----------------------------------------------------------------------------
+# ONE-SHOT GUARD (2026-08-06) — regression test for the fix in §8.4a.
+#
+# This is the invariant a coefficient ceiling would have enforced by clamping.
+# Asserting it instead of clamping keeps authored coefficients honest (a 2.20
+# "ultimate" stays a 2.20 ultimate) while still failing loudly if anyone
+# reintroduces the bug from EITHER side: a new high-coefficient skill, an HP
+# reduction, an ATK buff, or a change to the §8.4 mitigation term.
+#
+# Worst credible single hit: the highest authored coefficient in the whole
+# skill library, the best element matchup (1.25x), and the attacker's full
+# crit expectation, against the squishiest element's HP pool.
+# -----------------------------------------------------------------------------
+
+static func test_no_skill_can_one_shot() -> void:
+	print("--- one-shot guard: no single hit may exceed a full HP bar ---")
+	var max_coeff := 0.0
+	var max_skill := ""
+	var dir := DirAccess.open("res://data/skills/")
+	if dir != null:
+		dir.list_dir_begin()
+		var f := dir.get_next()
+		while f != "":
+			if f.ends_with(".tres"):
+				var r = load("res://data/skills/" + f)
+				if r is SkillData and r.coefficient > max_coeff:
+					max_coeff = r.coefficient
+					max_skill = f
+			f = dir.get_next()
+	assert_true(max_coeff > 0.0, "found at least one damaging skill to test")
+
+	var worst_ratio := 0.0
+	var worst_desc := ""
+	for ae in ElementData.get_all():
+		for de in ElementData.get_all():
+			var a := _lv1(ae)
+			var d := _lv1(de)
+			var dmg: float = BattleCalculator.calculate_damage(
+				{"ATK": a.get("ATK", 50)}, {"DEF": d.get("DEF", 30)},
+				max_coeff, ae, de,
+				BattleCalculator.get_crit_chance(a.get("CRT", 50)),
+				BattleCalculator.get_crit_damage(a.get("CRT", 50)),
+				0.0)
+			var ratio: float = dmg / float(d.get("HP", 100))
+			if ratio > worst_ratio:
+				worst_ratio = ratio
+				worst_desc = "%s -> %s (%.1f dmg vs %d HP)" % [
+					ElementData.get_element_name(ae), ElementData.get_element_name(de),
+					dmg, int(d.get("HP", 100))]
+	assert_true(worst_ratio < 1.0,
+		"strongest skill (%s, coeff %.2f) must not one-shot: worst is %s = %.2f HP bars" % [
+			max_skill, max_coeff, worst_desc, worst_ratio])
+	print("✓ strongest authored coefficient %.2f peaks at %.2f HP bars (%s)" % [
+		max_coeff, worst_ratio, worst_desc])
+
+
+static func _lv1(e: int) -> Dictionary:
+	var h := HeroData.new()
+	h.primary_element = e
+	return h.get_total_stats(1)
 
 # -----------------------------------------------------------------------------
 # ASSERTION HELPERS

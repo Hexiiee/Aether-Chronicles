@@ -5,11 +5,15 @@ class_name TestRawHeroCombat
 # LIVE PROOF — RAW .tres HEROES DEAL REAL DAMAGE (no manual skill injection)
 #
 # This is the Step-1 / "prove live" gate from the consolidation plan. It loads
-# REAL hero .tres resources straight from disk (every one ships with
-# `skills = []` — the production gap), starts a real CombatManager, and asserts
-# that `damage_dealt` fires with a non-zero amount. No test code sets
-# `hero.skills` manually; skills are resolved autonomously by
-# SkillLoadoutManager at unit creation (non-mutating of the shared .tres).
+# REAL hero .tres resources straight from disk. As of the authored-skills
+# change (2026-08-06) every shipped hero now carries an explicit `skills`
+# array on disk — the old fallback-resolution / `skills == []` production gap
+# no longer exists. This test therefore asserts the heroes ship with real
+# authored skills, starts a real CombatManager, and asserts that
+# `damage_dealt` fires with a non-zero amount. No test code sets `hero.skills`
+# manually; the authored loadout is consumed as-is by SkillLoadoutManager at
+# unit creation, and the shared .tres is never mutated (the combat unit gets a
+# fresh duplicate() of the loadout).
 #
 # Run live:  LIVE_TARGET=test_raw_hero_combat  (via res://_live_count_runner.tscn)
 # =============================================================================
@@ -47,14 +51,19 @@ static func _on_damage(_target, amount: int, _element) -> void:
 	_total += amount
 
 static func test_raw_heroes_deal_damage() -> void:
-	print("--- Loading RAW .tres heroes (skills intentionally empty on disk) ---")
+	print("--- Loading RAW .tres heroes (authored skill loadouts on disk) ---")
 	var players := [_load("hero_ignis"), _load("hero_marina"), _load("hero_stone")]
 	var enemies := [_load("hero_volt"), _load("hero_frost"), _load("hero_coral")]
 
-	# Precondition: these are the unmodified production resources — skills == [].
+	# Precondition: these are the unmodified production resources — each now
+	# ships with a REAL authored skill loadout (no empty-skill fallback gap).
 	for h in players + enemies:
-		assert_true(h.skills.is_empty(),
-			"raw .tres hero '%s' ships with skills == [] (no manual injection)" % h.id)
+		assert_true(h.skills.size() > 0,
+			"raw .tres hero '%s' ships with authored skills (size=%d)" % [h.id, h.skills.size()])
+	# Snapshot the authored loadout so we can prove combat never mutates it.
+	var skill_snapshot := {}
+	for h in players + enemies:
+		skill_snapshot[h.id] = h.skills.duplicate()
 
 	var cm := CombatManager.new()
 	# Add to the live tree so the damage_dealt signal reaches our handler,
@@ -89,12 +98,21 @@ static func test_raw_heroes_deal_damage() -> void:
 	assert_true(_hits > 0, "damage_dealt signal fired at least once (hits=%d)" % _hits)
 	assert_true(_total > 0, "total damage_dealt > 0 (total=%d)" % _total)
 
-	# Non-mutating: the shared cached .tres HeroData was NOT contaminated.
+	# Non-mutating: the shared cached .tres HeroData loadout was NOT contaminated
+	# by combat. CombatManager hands each unit a duplicate() of the loadout, so the
+	# on-disk authored skills (same resources, in the same order) must be untouched.
 	for h in players + enemies:
-		assert_true(h.skills.is_empty(),
-			"raw hero '%s' not mutated by combat (skills still [])" % h.id)
+		assert_true(h.skills.size() == skill_snapshot[h.id].size(),
+			"raw hero '%s' loadout length unchanged by combat (%d)" % [h.id, h.skills.size()])
+		var identical := true
+		for i in h.skills.size():
+			if h.skills[i] != skill_snapshot[h.id][i]:
+				identical = false
+				break
+		assert_true(identical,
+			"raw hero '%s' authored skills identical after combat (no mutation)" % h.id)
 
-	print("✓ Raw .tres heroes dealt %d total damage across %d hits; no manual injection." % [_total, _hits])
+	print("✓ Raw .tres heroes (authored skills) dealt %d total damage across %d hits; no manual injection." % [_total, _hits])
 	cm.queue_free()
 
 # -----------------------------------------------------------------------------

@@ -297,7 +297,13 @@ static func test_combat_region_buff() -> void:
 	var pyre_home = cm._create_unit(pyre, CombatManager.Team.PLAYER, 0, 1)
 	assert_equals(pyre_home["region_buff"], 1.1, "Pyre unit records a 1.1 region buff")
 	assert_equals(pyre_home["atk"], 117, "Pyre ATK 106 -> 117 inside Emberhold")
-	assert_equals(pyre_home["max_hp"], 102, "Pyre HP 93 -> 102 inside Emberhold")
+	# HP is the one stat that leaves the 640-point block scaled into a combat
+	# pool by HeroData.HP_POOL_SCALE (§8.4a one-shot fix), so derive the
+	# expectation instead of hardcoding it — the assertion under test is the
+	# +10% region buff, not the pool scale.
+	var pyre_hp_expected := int(round(93 * HeroData.HP_POOL_SCALE * 1.1))
+	assert_equals(pyre_home["max_hp"], pyre_hp_expected,
+		"Pyre HP 93 (x%.0f pool) -> %d inside Emberhold" % [HeroData.HP_POOL_SCALE, pyre_hp_expected])
 	assert_equals(pyre_home["hp"], pyre_home["max_hp"], "unit starts at full buffed HP")
 
 	# The visiting Aqua hero gets nothing.

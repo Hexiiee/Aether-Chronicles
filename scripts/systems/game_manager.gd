@@ -46,6 +46,8 @@ func _ready() -> void:
 	wallet = PlayerWallet.new()
 	wallet.load_progress()
 
+	_load_team()
+
 func _on_element_discovered(element: ElementData.Element) -> void:
 	player_flags_updated.emit()
 	_show_discovery_notification(element)
@@ -127,9 +129,31 @@ func _load_team() -> void:
 		file.close()
 		if save_data is Dictionary:
 			var ids = save_data.get("team_ids", [])
+			if ids.is_empty():
+				return
+			var by_id := _load_hero_lookup_by_id(ids)
+			team.clear()
 			for id in ids:
-				# TODO: Load hero from database by ID
-				pass
+				if by_id.has(id):
+					team.append(by_id[id])
+
+# Scans data/heroes/ once and returns only the heroes whose id is in
+# wanted_ids, keyed by id. Used by _load_team() to reconstruct the saved
+# roster from persisted hero IDs (see _save_team()).
+func _load_hero_lookup_by_id(wanted_ids: Array) -> Dictionary:
+	var result: Dictionary = {}
+	var dir := DirAccess.open("res://data/heroes/")
+	if not dir:
+		return result
+	dir.list_dir_begin()
+	var file_name := dir.get_next()
+	while file_name != "":
+		if file_name.ends_with(".tres"):
+			var resource = load("res://data/heroes/" + file_name)
+			if resource is HeroData and wanted_ids.has(resource.id):
+				result[resource.id] = resource
+		file_name = dir.get_next()
+	return result
 
 func get_player_flag(flag_name: String, default: bool = false) -> bool:
 	if element_discovery:

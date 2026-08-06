@@ -299,6 +299,7 @@ func _build_material() -> void:
 	_push_param(&"flash_amount", flash_amount)
 	_push_param(&"tint_color", tint_color)
 	_push_param(&"tint_amount", tint_amount)
+	_push_param(&"dissolve", dissolve)
 
 
 func _apply_sprite_flags() -> void:

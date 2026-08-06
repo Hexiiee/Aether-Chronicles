@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_sona_03_1"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_sona_03_1"
+display_name = "Banshee Spectral Screamer's Vibrational Shield"
+description = "Passively deflects projectile attacks."
+skill_type = 1
+target_type = 0
+element = 8
+coefficient = 0.2
+cooldown = 0
+charges = 1
+tags = ["passive", "shield"]

@@ -2,10 +2,20 @@ extends Resource
 class_name BattleCalculator
 
 # =============================================================================
-# DAMAGE FORMULA
-# FinalDamage = max(BaseDamage * ElementMultiplier * (1 + CritChance * (CritDamage - 1)) * (1 + SynergyBonus) - Defense, BaseDamage * ElementMultiplier * 0.25, 1.0)
-# Defense = DEF * 0.5, with soft cap: final damage >= 25% of pre-defense raw damage, minimum 1.0
+# DAMAGE FORMULA (proportional DEF mitigation)
+# FinalDamage = max(
+#   pre_defense * (1.0 - DEF/(DEF+DEF_MITIGATION_K)),
+#   pre_defense * 0.25,
+#   1.0
+# )
+# where pre_defense = ATK * skill_coeff * elem_mult * crit_mult * synergy_mult
+# DEF_MITIGATION_K = 600  (gives ~14.3% reduction at base Terra DEF 85, ~16.7% at DEF 120)
+# Proportional formula prevents flat subtraction from trivialising tank defence at Lv 500.
+# 25% floor ensures every hit deals meaningful damage; 1.0 minimum prevents zero damage.
 # =============================================================================
+
+const MAX_CRIT_DAMAGE := 2.5
+const DEF_MITIGATION_K := 600.0
 
 static func calculate_damage(
 	attacker_stats: Dictionary,
@@ -17,14 +27,14 @@ static func calculate_damage(
 	crit_damage: float,
 	synergy_bonus: float
 ) -> float:
-	var base_damage = attacker_stats.get("ATK", 50) * skill_coefficient
-	var elem_mult = ElementMatrix.get_multiplier(attacker_element, defender_element)
-	# Crit formula: 1 + CritChance * (CritDamage - 1.0)
-	# Note: Section 2.3 text says "1 + CritChance * CritDamage" but that double-counts base damage.
-	# The code sample in Section 8.4 uses (1.0 + crit_chance * (crit_dmg - 1.0)), which is correct.
-	var pre_defense = base_damage * elem_mult * (1.0 + crit_chance * (crit_damage - 1.0)) * (1.0 + synergy_bonus)
-	var defense = defender_stats.get("DEF", 30) * 0.5
-	var final = max(pre_defense - defense, pre_defense * 0.25, 1.0)
+	var base_damage: float = attacker_stats.get("ATK", 50) * skill_coefficient
+	var elem_mult: float = ElementMatrix.get_multiplier(attacker_element, defender_element)
+	var capped_crit_dmg: float = min(crit_damage, MAX_CRIT_DAMAGE)
+	var pre_defense: float = base_damage * elem_mult * (1.0 + crit_chance * (capped_crit_dmg - 1.0)) * (1.0 + synergy_bonus)
+	# Proportional mitigation: DEF/(DEF+K) gives reduction ratio; never reaches 100% for finite DEF.
+	var def_stat: float = float(defender_stats.get("DEF", 30))
+	var mitigation: float = def_stat / (def_stat + DEF_MITIGATION_K)
+	var final: float = max(pre_defense * (1.0 - mitigation), pre_defense * 0.25, 1.0)
 	return final
 
 # =============================================================================
@@ -46,6 +56,14 @@ const MAX_EVASION_CHANCE := 0.25
 
 static func get_evasion_chance(eva_stat: int) -> float:
 	return clamp(eva_stat / 1000.0, 0.0, MAX_EVASION_CHANCE)
+
+## DEBUG-ONLY: proportional DEF variant for the before/after balance measurement.
+## Defense = DEF*0.5 / (1 + DEF/600). Keeps the §8.4 shape; only the DEF term
+## changes. Not used by the live game or any shipped system.
+static func defense_value(def_stat: int, proportional: bool) -> float:
+	if proportional:
+		return def_stat * 0.5 / (1.0 + def_stat / 600.0)
+	return def_stat * 0.5
 
 ## Roll evasion for a single incoming hit. `rng` is supplied by the caller so
 ## the outcome is reproducible in tests. Returns true when the hit is dodged.
@@ -115,7 +133,8 @@ static func get_crit_chance(crt_stat: int) -> float:
 	return clamp(crt_stat / 1000.0, 0.0, 0.75)
 
 static func get_crit_damage(crt_stat: int) -> float:
-	return 1.5 + max(0.0, crt_stat - 100) * 0.005
+	var raw = 1.5 + max(0.0, crt_stat - 100) * 0.005
+	return min(raw, MAX_CRIT_DAMAGE)
 
 # -----------------------------------------------------------------------------
 # SAME-ELEMENT RESONANCE (Section 2.4)
@@ -133,9 +152,9 @@ static func get_same_element_resonance_bonus(team_elements: Array) -> float:
 		if count > max_count:
 			max_count = count
 	match max_count:
-		2: return 0.15
-		3: return 0.30
-		4, 5, 6, 7: return 0.50
+		2: return 0.10
+		3: return 0.20
+		4, 5, 6, 7: return 0.35
 	return 0.0
 
 # -----------------------------------------------------------------------------

@@ -1,0 +1,196 @@
+[gd_scene load_steps=2 format=3 uid="uid://wardrobe_journal_ui_scene"]
+
+[ext_resource type="Script" path="res://scripts/ui/wardrobe_journal_ui.gd" id="1_wardrobe_ui"]
+
+[node name="WardrobeJournalUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_wardrobe_ui")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.09, 0.12, 0.96)
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TopBar" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+
+[node name="HeaderLabel" type="Label" parent="VBox/TopBar"]
+layout_mode = 2
+text = "AETHERIAL WARDROBE & COSMETIC BOUTIQUE"
+
+[node name="Spacer" type="Control" parent="VBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CurrencyLabel" type="Label" parent="VBox/TopBar"]
+layout_mode = 2
+text = "Courage Tokens: 0"
+
+[node name="TabContainer" type="TabContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="HeroSkins" type="Control" parent="VBox/TabContainer"]
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="VBox/TabContainer/HeroSkins"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Scroll" type="ScrollContainer" parent="VBox/TabContainer/HeroSkins/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBoxFilter" type="VBoxContainer" parent="VBox/TabContainer/HeroSkins/HBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TierFilter" type="OptionButton" parent="VBox/TabContainer/HeroSkins/HBox/Scroll/VBoxFilter"]
+layout_mode = 2
+
+[node name="SkinGrid" type="GridContainer" parent="VBox/TabContainer/HeroSkins/HBox/Scroll/VBoxFilter"]
+layout_mode = 2
+columns = 3
+
+[node name="DetailPanel" type="PanelContainer" parent="VBox/TabContainer/HeroSkins/HBox"]
+custom_minimum_size = Vector2(350, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Select a Skin"
+
+[node name="TierLabel" type="Label" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Tier: -"
+
+[node name="LoreLabel" type="Label" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Lore blurb will appear here."
+autowrap_mode = 2
+
+[node name="SourceLabel" type="Label" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Source: -"
+
+[node name="EquipButton" type="Button" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Equip Skin"
+
+[node name="MopletCustomizer" type="Control" parent="VBox/TabContainer"]
+visible = false
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="VBox/TabContainer/MopletCustomizer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ColorPicker" type="ColorPicker" parent="VBox/TabContainer/MopletCustomizer/HBox"]
+layout_mode = 2
+
+[node name="VBoxPreview" type="VBoxContainer" parent="VBox/TabContainer/MopletCustomizer/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Title" type="Label" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
+layout_mode = 2
+text = "Aetherling (Moplet) Free Color Preview:"
+
+[node name="PreviewRect" type="ColorRect" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
+custom_minimum_size = Vector2(200, 200)
+layout_mode = 2
+
+[node name="ColorCodeLabel" type="Label" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
+layout_mode = 2
+text = "Hex Color: #1E90FF (100% Free)"
+
+[node name="BoutiqueShop" type="Control" parent="VBox/TabContainer"]
+visible = false
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="VBox/TabContainer/BoutiqueShop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="WishlistBar" type="HBoxContainer" parent="VBox/TabContainer/BoutiqueShop/VBox"]
+layout_mode = 2
+
+[node name="WishlistLabel" type="Label" parent="VBox/TabContainer/BoutiqueShop/VBox/WishlistBar"]
+layout_mode = 2
+text = "Wishlist Slot: None Pinned"
+
+[node name="SetWishlistButton" type="Button" parent="VBox/TabContainer/BoutiqueShop/VBox/WishlistBar"]
+layout_mode = 2
+text = "Pin Wishlist Item"
+
+[node name="Scroll" type="ScrollContainer" parent="VBox/TabContainer/BoutiqueShop/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ShopGrid" type="GridContainer" parent="VBox/TabContainer/BoutiqueShop/VBox/Scroll"]
+layout_mode = 2
+columns = 4
+
+[node name="MonthlyLogin" type="Control" parent="VBox/TabContainer"]
+visible = false
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="VBox/TabContainer/MonthlyLogin"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="StatusLabel" type="Label" parent="VBox/TabContainer/MonthlyLogin/VBox"]
+layout_mode = 2
+text = "Current Monthly Streak: Day 0"
+
+[node name="ClaimButton" type="Button" parent="VBox/TabContainer/MonthlyLogin/VBox"]
+layout_mode = 2
+text = "Claim Daily Reward"
+
+[node name="Scroll" type="ScrollContainer" parent="VBox/TabContainer/MonthlyLogin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LoginGrid" type="GridContainer" parent="VBox/TabContainer/MonthlyLogin/VBox/Scroll"]
+layout_mode = 2
+columns = 7

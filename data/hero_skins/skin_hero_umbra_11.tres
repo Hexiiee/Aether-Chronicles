@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_umbra_11"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_umbra_11"
+hero_id = "hero_umbra_11"
+skin_name = "Umbral Tiefling Hexblade - Sovereign Tiefling Attire"
+tier = 0
+lore_snippet = "An exquisite Common skin for Umbral Tiefling Hexblade (Tiefling). Radiates the elemental essence of 6 with customized visual flourishes."
+acquisition_source = "Monthly Login Streak Calendar"
+shop_eligible = false
+login_reward_exclusive = true

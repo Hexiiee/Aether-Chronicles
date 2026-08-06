@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_aqua_10_1"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_aqua_10_1"
+display_name = "Tidal Sea Serpent Naga's Torrential Lance"
+description = "Pierces an enemy with high-pressure water."
+skill_type = 0
+target_type = 3
+element = 1
+coefficient = 1.9
+cooldown = 1
+charges = 1
+tags = ["nuke", "single_target"]

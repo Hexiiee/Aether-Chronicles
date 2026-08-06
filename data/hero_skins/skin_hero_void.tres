@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_void"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_void"
+hero_id = "hero_void"
+skin_name = "Void Walker - Sovereign Spectre Attire"
+tier = 1
+lore_snippet = "An exquisite Rare skin for Void Walker (Spectre). Radiates the elemental essence of 9 with customized visual flourishes."
+acquisition_source = "Weekend Feral Siege Victory Chest"
+shop_eligible = true
+login_reward_exclusive = false

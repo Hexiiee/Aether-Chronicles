@@ -80,12 +80,15 @@ var skill_coefficient: float = 1.0
 ## otherwise perfect mirror where only one side gets its resonance.
 var synergy_override: Array = [-1.0, -1.0]
 
-# Item 2 (gear budget probe): multiplicative gear bonus per stat. Effective
-# stat = base * (1 + gear_stats[stat]). Empty = no gear. Mirrors the dual-
-# aspect bonus shape in BattleCalculator.apply_stat_multipliers so the 640-
-# point table is never rewritten — gear scales the assembled unit only.
-# Set by the sweep harness for the max-gear balance scenario.
+# Item 2 (gear budget probe) + Item 4 (DEF formula probe): multiplicative gear
+# bonus per stat (gear_stats) and an opt-in proportional-DEF damage variant
+# (use_alt_def). Both are opt-in probes; the shipped §8.4 math is unchanged
+# unless use_alt_def is explicitly set true.
 var gear_stats: Dictionary = {}
+# When true, the §8.4 defense term becomes proportional:
+#   Defense = DEF*0.5 / (1 + DEF/600)   (flat subtraction otherwise).
+# Used only by the DEF-formula before/after measurement harness.
+var use_alt_def: bool = false
 
 var rng := RandomNumberGenerator.new()
 
@@ -324,6 +327,9 @@ func _attack(attacker: Dictionary, target: Dictionary, foes: Array, allies: Arra
 	var crit_chance: float = attacker.crit_chance
 	if crit_mode == CRIT_ROLLED:
 		crit_chance = 1.0 if rng.randf() < attacker.crit_chance else 0.0
+	# Dodge gate uses resolve_hit (keeps the evasion logic intact). When not
+	# dodged we recompute damage via calculate_damage so the opt-in alt-DEF
+	# term (use_alt_def) is honoured; the §8.4 soft-cap floor is preserved.
 	var hit = BattleCalculator.resolve_hit(
 		{"ATK": attacker.atk},
 		{"DEF": target.def},
@@ -338,6 +344,10 @@ func _attack(attacker: Dictionary, target: Dictionary, foes: Array, allies: Arra
 	)
 	if hit["dodged"]:
 		return 0
+	var pre: float = attacker.atk * skill_coefficient * ElementMatrix.get_multiplier(attacker.element, target.element) \
+		* (1.0 + crit_chance * (attacker.crit_damage - 1.0)) * (1.0 + synergy)
+	var defense := BattleCalculator.defense_value(int(target.def), use_alt_def)
+	var base: float = max(pre - defense, pre * 0.25, 1.0)
 
 	# 2) Reaction check (status-based), after the dodge gate.
 	var reaction := {}
@@ -350,10 +360,9 @@ func _attack(attacker: Dictionary, target: Dictionary, foes: Array, allies: Arra
 
 	# 3) Shadow Veil: the defender is untouchable for the exchange.
 	if reactions_enabled and reaction.get(ReactionSystem.RES_IMMUNITY, 0) > 0:
-		agg.damage_prevented += hit["damage"]
+		agg.damage_prevented += base
 		return 0
 
-	var base: float = hit["damage"]
 	var mult: float = reaction.get(ReactionSystem.RES_DAMAGE_MULT, 1.0) if reactions_enabled else 1.0
 	var final: float = base * mult
 

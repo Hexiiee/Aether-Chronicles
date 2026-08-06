@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_ignis"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_ignis"
+hero_id = "hero_ignis"
+skin_name = "Ignis Mage - Sovereign Elf Attire"
+tier = 2
+lore_snippet = "An exquisite Epic skin for Ignis Mage (Elf). Radiates the elemental essence of 0 with customized visual flourishes."
+acquisition_source = "High-Tier Fusion Ritual Mastery"
+shop_eligible = true
+login_reward_exclusive = false

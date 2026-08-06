@@ -1,20 +1,26 @@
 extends Control
 class_name CombatUI
 
-@onready var player_grid: GridContainer = $PlayerGrid
-@onready var enemy_grid: GridContainer = $EnemyGrid
-@onready var turn_order_container: HBoxContainer = $TopPanel/TurnOrderContainer
-@onready var log_label: Label = $BottomPanel/LogLabel
-@onready var auto_fight_button: Button = $BottomPanel/AutoFightButton
-@onready var end_turn_button: Button = $BottomPanel/EndTurnButton
+const RewardManager := preload("res://scripts/systems/reward_manager.gd")
+
+# PlayerGrid/EnemyGrid/TopPanel/BottomPanel live on the parent CombatArena node
+# (the CombatManager), not on this CombatUI node — reference them via "..".
+@onready var player_grid: GridContainer = $"../PlayerGrid"
+@onready var enemy_grid: GridContainer = $"../EnemyGrid"
+@onready var turn_order_container: HBoxContainer = $"../TopPanel/TurnOrderContainer"
+@onready var log_label: Label = $"../BottomPanel/LogLabel"
+@onready var auto_fight_button: Button = $"../BottomPanel/AutoFightButton"
+@onready var end_turn_button: Button = $"../BottomPanel/EndTurnButton"
 
 var combat_manager: CombatManager
 var selected_attacker: Variant = null
 var unit_nodes: Dictionary = {}
 
 func _ready() -> void:
-	auto_fight_button.pressed.connect(_on_auto_fight)
-	end_turn_button.pressed.connect(_on_end_turn)
+	if auto_fight_button != null:
+		auto_fight_button.pressed.connect(_on_auto_fight)
+	if end_turn_button != null:
+		end_turn_button.pressed.connect(_on_end_turn)
 
 func initialize(manager: CombatManager) -> void:
 	combat_manager = manager
@@ -88,16 +94,37 @@ func _on_turn_ended(_unit: Dictionary) -> void:
 
 func _on_combat_ended(result: String) -> void:
 	_add_log("Combat ended: %s" % result)
-	end_turn_button.disabled = true
+	if end_turn_button:
+		end_turn_button.disabled = true
+	if result == "victory":
+		_grant_victory_rewards()
 
-func _on_damage_dealt(target: Node2D, amount: int, element: ElementData.Element) -> void:
-	_spawn_damage_popup(target, amount, element)
-	var card = unit_nodes.values().find(target)
-	if card and card.has_method("update_hp"):
-		for unit in combat_manager.get_all_units():
-			if unit.node == target:
-				card.update_hp(unit.hp, unit.max_hp)
-				break
+# Step 5/6 of the vertical slice: award kill rewards to the persisted wallet and
+# save both the wallet and element-discovery progress.
+func _grant_victory_rewards() -> void:
+	var gm = get_node_or_null("/root/GameManager")
+	if gm == null or gm.get("wallet") == null:
+		return
+	var wallet = gm.wallet
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var pity := {"counter": 0}
+	var total := 0
+	for enemy in combat_manager.enemy_team:
+		var drop = RewardManager.roll_kill_drop("emberhold", false, 1.0, [enemy.get("lck", 50)], rng, pity)
+		var applied = wallet.apply_drop(drop)
+		total += int(applied.get("currency_gained", 0))
+	wallet.save_progress()
+	if gm.element_discovery != null:
+		gm.element_discovery.save_progress()
+	_add_log("Victory! +%d currency awarded & saved." % total)
+
+func _on_damage_dealt(target: Dictionary, amount: int, element: ElementData.Element) -> void:
+	var card = unit_nodes.get(target)
+	if card != null and card.has_method("update_hp"):
+		card.update_hp(target.hp, target.max_hp)
+	if card != null:
+		_spawn_damage_popup(card, amount, element)
 
 func _on_hero_summoned(_hero: Dictionary, _slot: int, _team: String) -> void:
 	pass

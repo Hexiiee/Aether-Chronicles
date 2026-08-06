@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_umbra_01"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_umbra_01"
+hero_id = "hero_umbra_01"
+skin_name = "Lich Sovereign Thanatos - Sovereign Lich Skeleton Attire"
+tier = 0
+lore_snippet = "An exquisite Common skin for Lich Sovereign Thanatos (Lich Skeleton). Radiates the elemental essence of 6 with customized visual flourishes."
+acquisition_source = "Monthly Login Streak Calendar"
+shop_eligible = true
+login_reward_exclusive = false

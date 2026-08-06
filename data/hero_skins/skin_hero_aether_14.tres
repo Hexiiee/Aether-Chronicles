@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_aether_14"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_aether_14"
+hero_id = "hero_aether_14"
+skin_name = "Astral Kitsune Nine-Tails Hikari - Sovereign Kitsune Attire"
+tier = 1
+lore_snippet = "An exquisite Rare skin for Astral Kitsune Nine-Tails Hikari (Kitsune). Radiates the elemental essence of 9 with customized visual flourishes."
+acquisition_source = "Weekend Feral Siege Victory Chest"
+shop_eligible = true
+login_reward_exclusive = false

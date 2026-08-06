@@ -65,7 +65,7 @@ static var BASE_STATS := {
 	Element.FULMEN: { HP = 71, ATK = 98, DEF = 75, SPD = 112, EVA = 86, CRT = 122, LCK = 76 },
 	Element.LUX: { HP = 103, ATK = 81, DEF = 85, SPD = 88, EVA = 88, CRT = 78, LCK = 117 },
 	Element.UMBRA: { HP = 76, ATK = 98, DEF = 60, SPD = 112, EVA = 107, CRT = 122, LCK = 65 },
-	Element.GLACIES: { HP = 76, ATK = 96, DEF = 85, SPD = 70, EVA = 101, CRT = 121, LCK = 91 },
+	Element.GLACIES: { HP = 76, ATK = 96, DEF = 90, SPD = 75, EVA = 101, CRT = 111, LCK = 91 },
 	Element.SONA: { HP = 84, ATK = 83, DEF = 70, SPD = 103, EVA = 98, CRT = 84, LCK = 118 },
 	Element.AETHER: { HP = 85, ATK = 93, DEF = 70, SPD = 121, EVA = 91, CRT = 100, LCK = 80 }
 }

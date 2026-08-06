@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_terra_08"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_terra_08"
+hero_id = "hero_terra_08"
+skin_name = "Emerald Crystal Elf Jewel - Sovereign Elf Attire"
+tier = 3
+lore_snippet = "An exquisite Legendary skin for Emerald Crystal Elf Jewel (Elf). Radiates the elemental essence of 2 with customized visual flourishes."
+acquisition_source = "Delve Codex Completion Reward"
+shop_eligible = true
+login_reward_exclusive = false

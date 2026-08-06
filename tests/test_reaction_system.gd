@@ -226,8 +226,9 @@ static func test_shadow_veil_reaction() -> void:
 	var result = ReactionSystem.check_reaction(ElementData.Element.PYRE, statuses, ["damage"])
 	assert_equals(result["triggered"], true, "Shadow Veil: stealth + dodge → triggered")
 	assert_equals(result["reaction"], "Shadow Veil", "Shadow Veil: reaction name is 'Shadow Veil'")
-	assert_equals(result["immunity_turns"], 3, "Shadow Veil: 3 turns immunity")
-	print("✓ Shadow Veil: Umbra stealth + Ventus dodge → immunity_turns=3")
+	assert_equals(result["immunity_turns"], 2, "Shadow Veil: 2 turns stance duration")
+	assert_equals(result["evasion_boost"], 0.50, "Shadow Veil: +50% evasion boost")
+	print("✓ Shadow Veil: Umbra stealth + Ventus dodge → stance_duration=2, eva_boost=50%")
 
 	# Negative: only stealth (no dodge)
 	statuses = _statuses({"stealth": true})

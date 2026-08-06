@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_lux_05"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_lux_05"
+hero_id = "hero_lux_05"
+skin_name = "Holy Skeleton Paladin Lazarus - Sovereign Skeleton Attire"
+tier = 3
+lore_snippet = "An exquisite Legendary skin for Holy Skeleton Paladin Lazarus (Skeleton). Radiates the elemental essence of 5 with customized visual flourishes."
+acquisition_source = "Delve Codex Completion Reward"
+shop_eligible = true
+login_reward_exclusive = false

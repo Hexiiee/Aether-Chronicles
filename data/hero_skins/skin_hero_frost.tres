@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_frost"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_frost"
+hero_id = "hero_frost"
+skin_name = "Frost Archer - Sovereign Elf Attire"
+tier = 4
+lore_snippet = "An exquisite Aetherial skin for Frost Archer (Elf). Radiates the elemental essence of 7 with customized visual flourishes."
+acquisition_source = "Aetherial Cosmetic Boutique"
+shop_eligible = true
+login_reward_exclusive = false

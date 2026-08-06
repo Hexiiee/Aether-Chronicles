@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_ventus_08"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_ventus_08"
+hero_id = "hero_ventus_08"
+skin_name = "Clockwork Gyro Sentinel - Sovereign Automaton Attire"
+tier = 4
+lore_snippet = "An exquisite Aetherial skin for Clockwork Gyro Sentinel (Automaton). Radiates the elemental essence of 3 with customized visual flourishes."
+acquisition_source = "Aetherial Cosmetic Boutique"
+shop_eligible = true
+login_reward_exclusive = false

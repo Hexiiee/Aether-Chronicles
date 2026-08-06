@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_lux_01_1"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_lux_01_1"
+display_name = "Seraphim Sovereign Gabriel's Luminous Shield"
+description = "Envelops an ally in light barrier."
+skill_type = 0
+target_type = 1
+element = 5
+coefficient = 1.5
+cooldown = 2
+charges = 1
+tags = ["shield", "buff"]

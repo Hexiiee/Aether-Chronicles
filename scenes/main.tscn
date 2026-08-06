@@ -6,67 +6,177 @@
 [node name="Main" type="Control"]
 layout_mode = 3
 anchors_preset = 15
-offset_right = 1920.0
-offset_bottom = 1080.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
 [node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.04, 0.10, 1)
+
+[node name="BgGradient" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.06, 0.18, 0.45)
+
+[node name="TitleLabel" type="Label" parent="."]
 layout_mode = 0
+offset_left = 0.0
+offset_top = 28.0
 offset_right = 1920.0
+offset_bottom = 96.0
+horizontal_alignment = 1
+text = "AETHERIAL CHRONICLES"
+
+[node name="SubtitleLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 100.0
+offset_right = 1920.0
+offset_bottom = 136.0
+horizontal_alignment = 1
+text = "A Hard-Earned Card-Combat Adventure — No Pay-to-Win. Ever."
+
+[node name="VersionLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 1740.0
+offset_top = 1056.0
+offset_right = 1910.0
 offset_bottom = 1080.0
-color = Color(0.05, 0.05, 0.1, 1)
+horizontal_alignment = 2
+text = "v0.1 Alpha"
 
-[node name="Title" type="Label" parent="."]
+[node name="MarginContainer" type="MarginContainer" parent="."]
 layout_mode = 0
 offset_left = 40.0
-offset_top = 40.0
-offset_right = 1200.0
-offset_bottom = 100.0
-text = "Aetherial Chronicles - Element System"
-
-[node name="ScrollContainer" type="ScrollContainer" parent="."]
-layout_mode = 0
-offset_left = 40.0
-offset_top = 120.0
+offset_top = 155.0
 offset_right = 1880.0
-offset_bottom = 800.0
+offset_bottom = 1040.0
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_bottom = 0
 
-[node name="GridContainer" type="GridContainer" parent="ScrollContainer"]
+[node name="HBox" type="HBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+separation = 30
+
+[node name="Left" type="VBoxContainer" parent="MarginContainer/HBox"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="VButtons" type="VBoxContainer" parent="MarginContainer/HBox/Left"]
+layout_mode = 2
+size_flags_vertical = 4
+separation = 14
+
+[node name="PlayButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+text = "⚔  PLAY — Quick Battle"
+
+[node name="TeamButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+text = "🃏  BUILD TEAM"
+
+[node name="WardrobeButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+text = "✨  WARDROBE & BOUTIQUE"
+
+[node name="DelveButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+text = "🌍  DELVE WORLD"
+
+[node name="SettingsButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "⚙  SETTINGS"
+
+[node name="QuitButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "✕  QUIT"
+
+[node name="Center" type="VBoxContainer" parent="MarginContainer/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ElementPanelLabel" type="Label" parent="MarginContainer/HBox/Center"]
+layout_mode = 2
+text = "ELEMENTS OF THE WORLD"
+horizontal_alignment = 1
+
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/HBox/Center"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="GridContainer" type="GridContainer" parent="MarginContainer/HBox/Center/ScrollContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 columns = 5
 script = ExtResource("2_grid")
 
-[node name="DiscoveryPanel" type="PanelContainer" parent="."]
-layout_mode = 0
-offset_left = 40.0
-offset_top = 820.0
-offset_right = 800.0
-offset_bottom = 880.0
-
-[node name="DiscoveryLabel" type="Label" parent="DiscoveryPanel"]
+[node name="Right" type="VBoxContainer" parent="MarginContainer/HBox"]
+custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
-offset_left = 10.0
-offset_top = 10.0
-offset_right = 760.0
-offset_bottom = 50.0
-text = "Hidden Elements Discovered: 0 / 4"
+size_flags_vertical = 4
 
-[node name="QuickBattleButton" type="Button" parent="."]
-layout_mode = 0
-offset_left = 40.0
-offset_top = 900.0
-offset_right = 300.0
-offset_bottom = 960.0
-text = "Quick Battle"
+[node name="StatsPanel" type="PanelContainer" parent="MarginContainer/HBox/Right"]
+layout_mode = 2
+size_flags_vertical = 3
 
-[node name="TeamBuilderButton" type="Button" parent="."]
-layout_mode = 0
-offset_left = 320.0
-offset_top = 900.0
-offset_right = 580.0
-offset_bottom = 960.0
-text = "Build Team"
+[node name="VBox" type="VBoxContainer" parent="MarginContainer/HBox/Right/StatsPanel"]
+layout_mode = 2
+
+[node name="StatsPanelTitle" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+layout_mode = 2
+text = "— YOUR CHRONICLES —"
+horizontal_alignment = 1
+
+[node name="DiscoveryLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+layout_mode = 2
+text = "🌟 Elements Discovered: 0 / 4"
+
+[node name="HeroCountLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+layout_mode = 2
+text = "🃏 Hero Roster: 150 Cards Available"
+
+[node name="TokenLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+layout_mode = 2
+text = "💎 Courage Tokens: 0"
+
+[node name="Separator" type="HSeparator" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+layout_mode = 2
+
+[node name="LoginLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+layout_mode = 2
+text = "📅 Monthly Login Streak: Day 0"
+
+[node name="LoginClaimButton" type="Button" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+layout_mode = 2
+text = "Claim Daily Reward"
+visible = false
+
+[node name="Separator2" type="HSeparator" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+layout_mode = 2
+
+[node name="ManifestoLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+layout_mode = 2
+text = "\"No Pay-To-Win. No Stat Purchases.\nAll cosmetics are visual only.\nEvery hero is earnable through play.\""
+autowrap_mode = 2

@@ -7,7 +7,7 @@ var player_flags: Dictionary = {}
 var team: Array[HeroData] = []
 var equipped_heroes: Array[HeroData] = []
 
-# Section 22 (Movement Abilities): true while a battle/raid is in progress.
+# Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): true while a battle/raid is in progress.
 # Fast travel is blocked while this is true. Set via set_combat_active().
 var combat_active: bool = false
 
@@ -15,6 +15,7 @@ var element_discovery: ElementDiscoveryManager
 var quest_progression: Node
 var world_manager: WorldManager
 var dungeon_manager: DungeonManager
+var wallet: PlayerWallet
 const QUEST_PROGRESSION_SCRIPT := preload("res://scripts/systems/quest_progression.gd")
 
 func _ready() -> void:
@@ -38,6 +39,12 @@ func _ready() -> void:
 	dungeon_manager.discovery = element_discovery
 	add_child(dungeon_manager)
 	dungeon_manager.dungeon_cleared.connect(_on_dungeon_cleared)
+
+	# Persisted economy (Item 3 / §23). Loaded once at launch so currency,
+	# materials, shards and cosmetics survive across sessions. Other systems
+	# (cosmetic shop, guild, login rewards) read this via GameManager.wallet.
+	wallet = PlayerWallet.new()
+	wallet.load_progress()
 
 func _on_element_discovered(element: ElementData.Element) -> void:
 	player_flags_updated.emit()
@@ -136,7 +143,7 @@ func set_player_flag(flag_name: String, value: bool) -> void:
 		player_flags[flag_name] = value
 	player_flags_updated.emit()
 
-## Section 22 (Movement Abilities): toggle the in-combat gate used by FastTravel.
+## Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): toggle the in-combat gate used by FastTravel.
 func set_combat_active(value: bool) -> void:
 	if combat_active == value:
 		return

@@ -72,5 +72,9 @@ func _render_selected() -> void:
 func _on_start_pressed() -> void:
 	if selected_heroes.size() < 1:
 		return
+	# Hand the team to MainMenu (which starts combat), then remove this overlay.
+	# We intentionally do NOT change_scene_to_file here: MainMenu._start_combat
+	# already instantiated and started the arena as a child of the current scene,
+	# and swapping the scene would discard that running combat instance.
 	team_confirmed.emit(selected_heroes)
-	get_tree().change_scene_to_file("res://scenes/combat/combat_arena.tscn")
+	queue_free()

@@ -97,6 +97,46 @@ static var REGIONS: Dictionary = {
 		"calamity_dungeon": false,
 		"base_hazards": []
 	},
+	"shadow_abyss": {
+		"display_name": "Shadow Abyss Trenches",
+		"kind": Kind.WILDS,
+		"native_element": ElementData.Element.UMBRA,
+		"safe_zone": false,
+		"danger_tier": 4,
+		"hidden_dungeon": false,
+		"calamity_dungeon": false,
+		"base_hazards": ["shadow_mist"]
+	},
+	"frozen_peaks": {
+		"display_name": "Frozen Summit Tundra",
+		"kind": Kind.WILDS,
+		"native_element": ElementData.Element.GLACIES,
+		"safe_zone": false,
+		"danger_tier": 4,
+		"hidden_dungeon": false,
+		"calamity_dungeon": false,
+		"base_hazards": ["blizzard_chill"]
+	},
+	"sona_valley": {
+		"display_name": "Resonant Sona Valley",
+		"kind": Kind.WILDS,
+		"native_element": ElementData.Element.SONA,
+		"safe_zone": false,
+		"danger_tier": 4,
+		"hidden_dungeon": false,
+		"calamity_dungeon": false,
+		"base_hazards": ["harmonic_vibration"]
+	},
+	"aether_gateway": {
+		"display_name": "Cosmic Aether Gateway",
+		"kind": Kind.WILDS,
+		"native_element": ElementData.Element.AETHER,
+		"safe_zone": false,
+		"danger_tier": 5,
+		"hidden_dungeon": false,
+		"calamity_dungeon": false,
+		"base_hazards": ["gravity_anomaly"]
+	},
 
 	# --- Unclaimed land ---------------------------------------------------
 	"hollow_wilds": {
@@ -162,7 +202,7 @@ static var REGIONS: Dictionary = {
 		"hidden_dungeon": true,
 		"calamity_dungeon": false,
 		"base_hazards": ["unstable_footing"],
-		# Section 22 (Movement Abilities): the ONLY approach to the Aether Rift is a
+		# Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): the ONLY approach to the Aether Rift is a
 		# series of gaps crossable solely by gliding — a required Metroidvania gate.
 		"glide_required": true
 	},
@@ -233,7 +273,7 @@ static func get_base_hazards(region_id: String) -> Array:
 	return get_region(region_id).get("base_hazards", []).duplicate()
 
 
-## Whether reaching this region requires the glide ability (Section 22 Metroidvania
+## Whether reaching this region requires the glide ability (Section 22 - MOVEMENT ABILITIES,
 ## gate). Only the Aether Rift is flagged; all other regions default to false.
 static func get_glide_required(region_id: String) -> bool:
 	return get_region(region_id).get("glide_required", false)

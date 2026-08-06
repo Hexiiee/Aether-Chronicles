@@ -32,7 +32,7 @@ static func _flag_name(id: String) -> String:
 
 ## Record that the player has physically reached `id`. Persists via the
 ## existing save system. Returns false for an unknown waypoint id, or if the
-## waypoint requires glide and the ability is not yet unlocked (Section 22
+## waypoint requires glide and the ability is not yet unlocked (Section 22 - MOVEMENT ABILITIES,
 ## Metroidvania gate — the sinkhole / cliff perch cannot even be discovered
 ## until the player can glide).
 func discover_waypoint(id: String) -> bool:

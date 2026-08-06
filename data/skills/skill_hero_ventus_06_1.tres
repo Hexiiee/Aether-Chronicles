@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_ventus_06_1"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_ventus_06_1"
+display_name = "Djinn Tempest Sorcerer's Windcutter Blade"
+description = "Slashes swift as the breeze across target."
+skill_type = 0
+target_type = 3
+element = 3
+coefficient = 1.8
+cooldown = 1
+charges = 1
+tags = ["nuke", "single_target"]

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="HeroData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_data.gd" id="1_hero"]
+[ext_resource type="Resource" path="res://data/skills/skill_hero_sona_15_1.tres" id="2_s1"]
+[ext_resource type="Resource" path="res://data/skills/skill_hero_sona_15_2.tres" id="3_s2"]
+
+[resource]
+script = ExtResource("1_hero")
+id = "hero_sona_15"
+display_name = "Aether Resonance Oracle Veda"
+primary_element = 8
+secondary_element = 9
+base_hp = 85
+base_atk = 100
+base_def = 70
+base_spd = 110
+base_eva = 100
+base_crt = 100
+base_lck = 120
+hidden_unlock_flag = "unlocked_sona"
+skills = [ExtResource("2_s1"), ExtResource("3_s2")]
+portrait_texture = null
+card_art_texture = null

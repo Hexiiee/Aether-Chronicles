@@ -37,7 +37,14 @@ func get_elemental_stats() -> Dictionary:
 
 func get_total_stats(level: int) -> Dictionary:
 	var base = get_elemental_stats()
-	var growth = 1.0 + (level - 1) * 0.05
+	var lvl: int = int(clamp(level, 1, 500))
+	var growth: float = 1.0
+	if lvl <= 100:
+		growth = 1.0 + (lvl - 1) * 0.015
+	elif lvl <= 300:
+		growth = 2.485 + (lvl - 100) * 0.0075
+	else:
+		growth = 3.985 + (lvl - 300) * 0.0035
 	for key in base.keys():
 		base[key] = int(base[key] * growth)
 	return base

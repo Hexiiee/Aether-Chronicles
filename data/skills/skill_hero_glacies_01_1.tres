@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_glacies_01_1"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_glacies_01_1"
+display_name = "Frost Lich Sovereign Kel'Thuz's Frost Tomb"
+description = "Encases an enemy in solid ice."
+skill_type = 0
+target_type = 3
+element = 7
+coefficient = 1.8
+cooldown = 2
+charges = 1
+tags = ["nuke", "freeze"]

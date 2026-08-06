@@ -54,42 +54,47 @@ static func _calc(atk: int, def: int, coeff: float, atk_elem: int, def_elem: int
 
 
 static func test_basic_neutral() -> void:
-	print("--- Test 1: Basic neutral, no crit, no synergy ---")
+	print("--- Test 1: Basic neutral, no crit, no synergy (Proportional DEF) ---")
 	# ATK=100, coeff=1.0, PYRE vs PYRE (elem=1.0), CRT=50 -> critChance=0.05, critDmg=1.5
-	# base=100, crit term=(1 + 0.05*0.5)=1.025, pre=102.5, def=20*0.5=10
-	# post=92.5, floor=25.625 -> max = 92.5
+	# base=100, crit term=(1 + 0.05*(1.5-1.0))=1.025, pre=102.5
+	# mitigation = 20/(20+600) = 20/620 = 0.03226
+	# final = 102.5 * (1 - 0.03226) = 102.5 * 0.96774 = 99.194
 	var d = _calc(100, 20, 1.0, ElementData.Element.PYRE, ElementData.Element.PYRE, 50, 0.0)
-	assert_approx(d, 92.5, "basic neutral damage = 92.5")
+	assert_approx(d, 99.194, "basic neutral proportional DEF = 99.194")
 	print("PASS")
 
 
 static func test_advantage_crit_synergy() -> void:
-	print("--- Test 2: Element advantage + crit + 3-hero resonance ---")
+	print("--- Test 2: Element advantage + crit + 3-hero resonance (Proportional DEF) ---")
 	# ATK=100, coeff=1.0, PYRE vs TERRA (elem=1.25), CRT=120 -> chance=0.12, dmg=1.6
-	# synergy=0.30 (3 same element). base=100, crit term=(1+0.12*0.6)=1.072
-	# pre=100*1.25*1.072*1.30 = 174.2, def=30*0.5=15, post=159.2, floor=43.55 -> 159.2
-	var d = _calc(100, 30, 1.0, ElementData.Element.PYRE, ElementData.Element.TERRA, 120, 0.30)
-	assert_approx(d, 159.2, "advantage+crit+synergy damage = 159.2 (uses real 1.25 matrix lookup)")
+	# synergy=0.20 (3 same element, new rate). base=100, crit term=(1+0.12*(1.6-1.0))=1.072
+	# pre=100*1.25*1.072*1.20 = 160.8
+	# mitigation = 30/(30+600) = 30/630 = 0.04762
+	# final = 160.8 * 0.95238 = 153.143
+	var d = _calc(100, 30, 1.0, ElementData.Element.PYRE, ElementData.Element.TERRA, 120, 0.20)
+	assert_approx(d, 153.143, "advantage+crit+synergy proportional DEF = 153.143")
 	print("PASS")
 
 
 static func test_soft_floor_high_def() -> void:
-	print("--- Test 3: 25%-of-raw soft floor (very high DEF) ---")
-	# ATK=100, coeff=1.0, PYRE vs PYRE (1.0), CRT=50, DEF=1000 -> def=500
-	# pre=102.5, post=-397.5, floor=102.5*0.25=25.625 -> max = 25.625 (NOT 0/negative)
-	var d = _calc(100, 1000, 1.0, ElementData.Element.PYRE, ElementData.Element.PYRE, 50, 0.0)
-	assert_approx(d, 25.625, "damage floors at 25% of raw (25.625), never <= 0")
+	print("--- Test 3: 25%-of-raw soft floor (extreme DEF=2400 with proportional formula) ---")
+	# ATK=100, coeff=1.0, PYRE vs PYRE (1.0), CRT=50 -> critChance=0.05, critDmg=1.5
+	# pre=102.5
+	# DEF=2400: mitigation=2400/3000=0.80 -> post=102.5*0.20=20.5 -> floor=102.5*0.25=25.625
+	# final = max(20.5, 25.625, 1.0) = 25.625 (floor activates)
+	var d = _calc(100, 2400, 1.0, ElementData.Element.PYRE, ElementData.Element.PYRE, 50, 0.0)
+	assert_approx(d, 25.625, "damage floors at 25% of raw (25.625) with extreme DEF=2400")
 	print("PASS")
 
 
 static func test_crit_chance_clamp() -> void:
-	print("--- Test 4: Crit chance clamped to 75% ---")
-	# CRT=2000 -> clamp(2.0, 0, 0.75)=0.75; critDmg=1.5+(2000-100)*0.005=11.0
+	print("--- Test 4: Crit chance clamped to 75% + CritDamage 2.5x cap ---")
+	# CRT=2000: chance clamped to 0.75; critDmg raw=11.0 but capped at 2.5
 	# ATK=100, coeff=1.0, PYRE vs PYRE, DEF=0, synergy=0
-	# crit term=(1+0.75*10)=8.5, pre=850.0, post=850.0
-	# If unclamped (chance=2.0) pre would be 2100.0, so this locks the clamp.
+	# crit term=(1+0.75*(2.5-1.0))=1+0.75*1.5=2.125, pre=212.5
+	# mitigation=0/(0+600)=0.0 -> final=212.5
 	var d = _calc(100, 0, 1.0, ElementData.Element.PYRE, ElementData.Element.PYRE, 2000, 0.0)
-	assert_approx(d, 850.0, "crit chance clamped to 0.75 -> damage 850.0, not 2100.0")
+	assert_approx(d, 212.5, "crit chance clamped 0.75, critDmg capped 2.5 -> damage 212.5")
 	print("PASS")
 
 
@@ -104,11 +109,11 @@ static func test_crit_damage_minus_one() -> void:
 
 
 static func test_team_resonance() -> void:
-	print("--- Test 6: SynergyBonus from same-element team resonance ---")
-	# Locks point 4: synergy is computed from team composition, not hardcoded 0.0.
-	assert_approx(BattleCalculator.get_same_element_resonance_bonus([ElementData.Element.PYRE, ElementData.Element.PYRE]), 0.15, "2 same -> +15%")
-	assert_approx(BattleCalculator.get_same_element_resonance_bonus([ElementData.Element.PYRE, ElementData.Element.PYRE, ElementData.Element.PYRE]), 0.30, "3 same -> +30%")
-	assert_approx(BattleCalculator.get_same_element_resonance_bonus([ElementData.Element.PYRE, ElementData.Element.PYRE, ElementData.Element.PYRE, ElementData.Element.PYRE]), 0.50, "4 same -> +50%")
+	print("--- Test 6: SynergyBonus from same-element team resonance (updated rates) ---")
+	# New resonance rates: 2 same=+10%, 3 same=+20%, 4 same=+35%
+	assert_approx(BattleCalculator.get_same_element_resonance_bonus([ElementData.Element.PYRE, ElementData.Element.PYRE]), 0.10, "2 same -> +10%")
+	assert_approx(BattleCalculator.get_same_element_resonance_bonus([ElementData.Element.PYRE, ElementData.Element.PYRE, ElementData.Element.PYRE]), 0.20, "3 same -> +20%")
+	assert_approx(BattleCalculator.get_same_element_resonance_bonus([ElementData.Element.PYRE, ElementData.Element.PYRE, ElementData.Element.PYRE, ElementData.Element.PYRE]), 0.35, "4 same -> +35%")
 	assert_approx(BattleCalculator.get_same_element_resonance_bonus([ElementData.Element.PYRE, ElementData.Element.AQUA, ElementData.Element.TERRA]), 0.0, "no same-element pair -> 0%")
 	print("PASS")
 

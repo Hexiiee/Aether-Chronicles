@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_glacies_01"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_glacies_01"
+hero_id = "hero_glacies_01"
+skin_name = "Frost Lich Sovereign Kel'Thuz - Sovereign Lich Skeleton Attire"
+tier = 1
+lore_snippet = "An exquisite Rare skin for Frost Lich Sovereign Kel'Thuz (Lich Skeleton). Radiates the elemental essence of 7 with customized visual flourishes."
+acquisition_source = "Weekend Feral Siege Victory Chest"
+shop_eligible = true
+login_reward_exclusive = false

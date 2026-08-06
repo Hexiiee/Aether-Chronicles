@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_glacies_03"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_glacies_03"
+hero_id = "hero_glacies_03"
+skin_name = "Frost Giant Yeti Chieftain - Sovereign Humanoid Giant Attire"
+tier = 3
+lore_snippet = "An exquisite Legendary skin for Frost Giant Yeti Chieftain (Humanoid Giant). Radiates the elemental essence of 7 with customized visual flourishes."
+acquisition_source = "Delve Codex Completion Reward"
+shop_eligible = true
+login_reward_exclusive = false

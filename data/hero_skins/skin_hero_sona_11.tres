@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_sona_11"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_sona_11"
+hero_id = "hero_sona_11"
+skin_name = "Sonic Blade Valkyrie Sigrun - Sovereign Valkyrie Attire"
+tier = 2
+lore_snippet = "An exquisite Epic skin for Sonic Blade Valkyrie Sigrun (Valkyrie). Radiates the elemental essence of 8 with customized visual flourishes."
+acquisition_source = "High-Tier Fusion Ritual Mastery"
+shop_eligible = true
+login_reward_exclusive = false

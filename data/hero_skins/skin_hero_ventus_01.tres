@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_ventus_01"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_ventus_01"
+hero_id = "hero_ventus_01"
+skin_name = "Zephyrus Gale Prince - Sovereign Sylph Attire"
+tier = 2
+lore_snippet = "An exquisite Epic skin for Zephyrus Gale Prince (Sylph). Radiates the elemental essence of 3 with customized visual flourishes."
+acquisition_source = "High-Tier Fusion Ritual Mastery"
+shop_eligible = true
+login_reward_exclusive = false

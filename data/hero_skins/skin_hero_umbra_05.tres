@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_umbra_05"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_umbra_05"
+hero_id = "hero_umbra_05"
+skin_name = "Revenant Death Knight Sir Guy - Sovereign Skeleton Attire"
+tier = 4
+lore_snippet = "An exquisite Aetherial skin for Revenant Death Knight Sir Guy (Skeleton). Radiates the elemental essence of 6 with customized visual flourishes."
+acquisition_source = "Aetherial Cosmetic Boutique"
+shop_eligible = true
+login_reward_exclusive = false

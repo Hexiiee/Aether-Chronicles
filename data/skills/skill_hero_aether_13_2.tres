@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_aether_13_2"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_aether_13_2"
+display_name = "Void Serpent Naga Ouroboros's Shadow Drain"
+description = "Drains life force from an enemy, healing self."
+skill_type = 0
+target_type = 3
+element = 6
+coefficient = 1.7
+cooldown = 2
+charges = 1
+tags = ["nuke", "lifesteal"]

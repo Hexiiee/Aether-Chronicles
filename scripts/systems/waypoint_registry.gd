@@ -38,7 +38,7 @@ static var WAYPOINTS: Dictionary = {
 		"region_id": "stonewarren",
 		"position": Vector2(192, 256),
 	},
-	# --- Section 22 glide-gated waypoints (Metroidvania gates) -------------
+	# --- Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): glide-gated waypoints (Metroidvania gates) -------------
 	# Both are only reachable once the glide ability is unlocked. Discovering or
 	# teleporting to them is blocked in FastTravel until "unlocked_glide" is set.
 	"hollow_wilds_sinkhole": {
@@ -80,7 +80,7 @@ static func get_position(id: String) -> Vector2:
 	return get_waypoint(id).get("position", NONE_POSITION)
 
 
-## Whether reaching this waypoint requires the glide ability (Section 22
+## Whether reaching this waypoint requires the glide ability (Section 22 - MOVEMENT ABILITIES,
 ## Metroidvania gate). The sinkhole and cliff perch are flagged; the base
 ## three waypoints default to false.
 static func get_glide_required(id: String) -> bool:

@@ -1,0 +1,99 @@
+[gd_scene format=3 uid="uid://settings_menu_ui"]
+
+[ext_resource type="Script" path="res://scripts/ui/settings_menu_ui.gd" id="1_settings"]
+
+[node name="SettingsMenuUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings")
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.65)
+
+[node name="Panel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(600, 500)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -250.0
+offset_right = 300.0
+offset_bottom = 250.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="TitleLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = "⚙  SETTINGS & ACCESSIBILITY"
+horizontal_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="Panel/VBox"]
+layout_mode = 2
+
+[node name="ColorblindHBox" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Panel/VBox/ColorblindHBox"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+text = "Colorblind Mode:"
+
+[node name="ColorblindOption" type="OptionButton" parent="Panel/VBox/ColorblindHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FontScaleHBox" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Panel/VBox/FontScaleHBox"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+text = "UI Font Size Scale:"
+
+[node name="FontScaleSlider" type="HSlider" parent="Panel/VBox/FontScaleHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.75
+max_value = 2.0
+step = 0.05
+value = 1.0
+
+[node name="FontScaleValLabel" type="Label" parent="Panel/VBox/FontScaleHBox"]
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+text = "1.00x"
+horizontal_alignment = 2
+
+[node name="SimplifiedControlsCheck" type="CheckBox" parent="Panel/VBox"]
+layout_mode = 2
+text = "Enable Simplified Controls (Disable Hold-to-Confirm)"
+
+[node name="HighContrastCheck" type="CheckBox" parent="Panel/VBox"]
+layout_mode = 2
+text = "Enable High Contrast Mode"
+
+[node name="HSeparator2" type="HSeparator" parent="Panel/VBox"]
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "✓ Save & Close"

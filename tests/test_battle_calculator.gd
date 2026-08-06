@@ -113,6 +113,34 @@ static func test_crit_helpers() -> void:
 	assert_equals(chance, 0.75, "CRT 1000 clamps to 75%")
 	print("✓ CRT 1000: chance=75% (clamped)")
 
+	# CritDamage 2.5x hard cap — raw would be 1.5 + (2500-100)*0.005 = 13.5x without the cap
+	dmg = BattleCalculator.get_crit_damage(2500)
+	assert_equals(dmg, 2.5, "CRT 2500 crit damage capped at 2.5x MAX_CRIT_DAMAGE")
+	print("✓ CRT 2500: crit damage capped at 2.5x (would be 13.5x uncapped)")
+
+	# Cap also applies inside calculate_damage — pass raw 5.0 crit_damage, expect same output as 2.5x
+	var atk_stats_cap := {"ATK": 100, "DEF": 30}
+	var def_stats_cap := {"ATK": 80, "DEF": 30}
+	# With crit_damage=2.5 (capped) and crit_chance=1.0 (always crits):
+	# BaseDamage = 100 * 1.0 = 100
+	# ElemMult = 1.0 (neutral Aqua→Aqua)
+	# CritMult = 1 + 1.0 * (2.5 - 1.0) = 2.5
+	# PreDefense = 100 * 1.0 * 2.5 * 1.0 = 250
+	# Defense = 30 * 0.5 = 15
+	# Final = max(250-15, 250*0.25) = max(235, 62.5) = 235
+	var dmg_capped := BattleCalculator.calculate_damage(
+		atk_stats_cap, def_stats_cap, 1.0,
+		ElementData.Element.AQUA, ElementData.Element.AQUA,
+		1.0, 5.0, 0.0  # raw crit_damage=5.0 exceeds cap
+	)
+	var dmg_at_cap := BattleCalculator.calculate_damage(
+		atk_stats_cap, def_stats_cap, 1.0,
+		ElementData.Element.AQUA, ElementData.Element.AQUA,
+		1.0, 2.5, 0.0  # exact cap value
+	)
+	assert_near(dmg_capped, dmg_at_cap, 0.01, "calculate_damage clamps crit_damage: 5.0 == 2.5 capped result")
+	print("✓ calculate_damage: crit_damage=5.0 → same result as 2.5 (cap enforced)")
+
 # -----------------------------------------------------------------------------
 # TEST 3: Same-element resonance
 # -----------------------------------------------------------------------------
@@ -122,18 +150,18 @@ static func test_same_element_resonance() -> void:
 	
 	var team1 = [ElementData.Element.PYRE, ElementData.Element.PYRE]
 	var bonus = BattleCalculator.get_same_element_resonance_bonus(team1)
-	assert_equals(bonus, 0.15, "2 same element -> +15%")
-	print("✓ 2 Pyre: +15% resonance")
+	assert_equals(bonus, 0.10, "2 same element -> +10%")
+	print("✓ 2 Pyre: +10% resonance")
 	
 	team1 = [ElementData.Element.PYRE, ElementData.Element.PYRE, ElementData.Element.PYRE]
 	bonus = BattleCalculator.get_same_element_resonance_bonus(team1)
-	assert_equals(bonus, 0.30, "3 same element -> +30%")
-	print("✓ 3 Pyre: +30% resonance")
+	assert_equals(bonus, 0.20, "3 same element -> +20%")
+	print("✓ 3 Pyre: +20% resonance")
 	
 	team1 = [ElementData.Element.PYRE, ElementData.Element.PYRE, ElementData.Element.PYRE, ElementData.Element.PYRE]
 	bonus = BattleCalculator.get_same_element_resonance_bonus(team1)
-	assert_equals(bonus, 0.50, "4 same element -> +50%")
-	print("✓ 4 Pyre: +50% resonance")
+	assert_equals(bonus, 0.35, "4 same element -> +35%")
+	print("✓ 4 Pyre: +35% resonance")
 	
 	# Mixed team - no resonance
 	team1 = [ElementData.Element.PYRE, ElementData.Element.AQUA, ElementData.Element.TERRA]
@@ -141,18 +169,18 @@ static func test_same_element_resonance() -> void:
 	assert_equals(bonus, 0.0, "All different -> 0%")
 	print("✓ Pyre/Aqua/Terra: 0% resonance")
 	
-	# 2 Pyre + 2 Aqua -> max count is 2 -> +15%
+	# 2 Pyre + 2 Aqua -> max count is 2 -> +10%
 	team1 = [ElementData.Element.PYRE, ElementData.Element.PYRE, ElementData.Element.AQUA, ElementData.Element.AQUA]
 	bonus = BattleCalculator.get_same_element_resonance_bonus(team1)
-	assert_equals(bonus, 0.15, "2+2 same -> +15% (max count)")
-	print("✓ 2 Pyre + 2 Aqua: +15% resonance")
+	assert_equals(bonus, 0.10, "2+2 same -> +10% (max count)")
+	print("✓ 2 Pyre + 2 Aqua: +10% resonance")
 
 # -----------------------------------------------------------------------------
 # TEST 4: Damage formula basic cases
 # -----------------------------------------------------------------------------
 
 static func test_damage_formula_basic() -> void:
-	print("--- Test 4: Damage Formula Basic ---")
+	print("--- Test 4: Damage Formula Basic (Proportional DEF Mitigation) ---")
 	
 	var atk_stats = {"ATK": 100, "DEF": 50}
 	var def_stats = {"ATK": 80, "DEF": 60}
@@ -164,42 +192,36 @@ static func test_damage_formula_basic() -> void:
 	# Case A: Advantage (Pyre->Terra = 1.25)
 	# BaseDamage = 100 * 1.0 = 100
 	# PreDefense = 100 * 1.25 * 1.0 * 1.0 = 125
-	# Defense = 60 * 0.5 = 30
-	# Final = max(125 - 30, 125 * 0.25) = max(95, 31.25) = 95
+	# mitigation = 60 / (60 + 600) = 60/660 = 0.09091
+	# Final = 125 * (1 - 0.09091) = 125 * 0.90909 = 113.636
 	var dmg = BattleCalculator.calculate_damage(atk_stats, def_stats, skill_coeff, ElementData.Element.PYRE, ElementData.Element.TERRA, crit_chance, crit_damage, synergy)
-	var expected = 95.0
-	assert_near(dmg, expected, 0.01, "Advantage: Pyre(ATK100) -> Terra(DEF60), skill=1.0, no crit/synergy")
-	print("✓ Advantage: 100 ATK * 1.25 = 125 pre-defense, DEF=30, final=95")
+	var expected = 113.636
+	assert_near(dmg, expected, 0.02, "Advantage: Pyre(ATK100) -> Terra(DEF60), proportional mitigation")
+	print("✓ Advantage: 125 pre-def, DEF=60 → mitigation=9.09% → final=113.636")
 	
 	# Case B: Disadvantage (Terra->Pyre = 0.8)
-	# BaseDamage = 100 * 1.0 = 100
-	# PreDefense = 100 * 0.8 * 1.0 * 1.0 = 80
-	# Defense = 60 * 0.5 = 30
-	# Final = max(80 - 30, 80 * 0.25) = max(50, 20) = 50
+	# PreDefense = 100 * 0.8 = 80
+	# Final = 80 * 0.90909 = 72.727
 	dmg = BattleCalculator.calculate_damage(atk_stats, def_stats, skill_coeff, ElementData.Element.TERRA, ElementData.Element.PYRE, crit_chance, crit_damage, synergy)
-	expected = 50.0
-	assert_near(dmg, expected, 0.01, "Disadvantage: Terra(ATK100) -> Pyre(DEF60)")
-	print("✓ Disadvantage: 100 ATK * 0.8 = 80 pre-defense, DEF=30, final=50")
+	expected = 72.727
+	assert_near(dmg, expected, 0.02, "Disadvantage: Terra(ATK100) -> Pyre(DEF60), proportional mitigation")
+	print("✓ Disadvantage: 80 pre-def, DEF=60 → mitigation=9.09% → final=72.727")
 	
 	# Case C: Neutral (Pyre->Ventus = 1.0)
-	# BaseDamage = 100 * 1.0 = 100
-	# PreDefense = 100 * 1.0 * 1.0 * 1.0 = 100
-	# Defense = 60 * 0.5 = 30
-	# Final = max(100 - 30, 100 * 0.25) = max(70, 25) = 70
+	# PreDefense = 100, Final = 100 * 0.90909 = 90.909
 	dmg = BattleCalculator.calculate_damage(atk_stats, def_stats, skill_coeff, ElementData.Element.PYRE, ElementData.Element.VENTUS, crit_chance, crit_damage, synergy)
-	expected = 70.0
-	assert_near(dmg, expected, 0.01, "Neutral: Pyre(ATK100) -> Ventus(DEF60)")
-	print("✓ Neutral: 100 ATK * 1.0 = 100 pre-defense, DEF=30, final=70")
+	expected = 90.909
+	assert_near(dmg, expected, 0.02, "Neutral: Pyre(ATK100) -> Ventus(DEF60), proportional mitigation")
+	print("✓ Neutral: 100 pre-def, DEF=60 → mitigation=9.09% → final=90.909")
 	
-	# Case D: With synergy +15% (2 same element)
+	# Case D: With synergy +15%
 	synergy = 0.15
 	# PreDefense = 100 * 1.25 * 1.15 = 143.75
-	# Defense = 30
-	# Final = max(143.75 - 30, 143.75 * 0.25) = max(113.75, 35.9375) = 113.75
+	# Final = 143.75 * 0.90909 = 130.682
 	dmg = BattleCalculator.calculate_damage(atk_stats, def_stats, skill_coeff, ElementData.Element.PYRE, ElementData.Element.TERRA, crit_chance, crit_damage, synergy)
-	expected = 113.75
-	assert_near(dmg, expected, 0.01, "Advantage with +15% synergy")
-	print("✓ Advantage +15% synergy: 100 ATK * 1.25 * 1.15 = 143.75 pre-defense, final=113.75")
+	expected = 130.682
+	assert_near(dmg, expected, 0.02, "Advantage with +15% synergy, proportional mitigation")
+	print("✓ Advantage +15% synergy: 143.75 pre-def → mitigation=9.09% → final=130.682")
 	
 	# Case E: With crit 20% chance, 1.5x damage
 	synergy = 0.0
@@ -207,51 +229,53 @@ static func test_damage_formula_basic() -> void:
 	crit_damage = 1.5
 	# Crit multiplier = 1 + 0.20 * (1.5 - 1.0) = 1.10
 	# PreDefense = 100 * 1.25 * 1.10 = 137.5
-	# Defense = 30
-	# Final = max(137.5 - 30, 137.5 * 0.25) = max(107.5, 34.375) = 107.5
+	# Final = 137.5 * 0.90909 = 125.0
 	dmg = BattleCalculator.calculate_damage(atk_stats, def_stats, skill_coeff, ElementData.Element.PYRE, ElementData.Element.TERRA, crit_chance, crit_damage, synergy)
-	expected = 107.5
-	assert_near(dmg, expected, 0.01, "Advantage with 20% crit chance, 1.5x crit damage")
-	print("✓ Advantage +20% crit(1.5x): 100 ATK * 1.25 * 1.10 = 137.5 pre-defense, final=107.5")
+	expected = 125.0
+	assert_near(dmg, expected, 0.02, "Advantage with 20% crit chance, 1.5x crit damage, proportional mitigation")
+	print("✓ Advantage +20% crit(1.5x): 137.5 pre-def → mitigation=9.09% → final=125.0")
 
 # -----------------------------------------------------------------------------
 # TEST 5: Damage floor (25% cap)
 # -----------------------------------------------------------------------------
 
 static func test_damage_floor() -> void:
-	print("--- Test 5: Damage Floor (25% Cap) ---")
+	print("--- Test 5: Damage Floor (25% Cap) — Proportional Formula ---")
 	
 	var atk_stats = {"ATK": 100, "DEF": 50}
-	var def_stats = {"ATK": 80, "DEF": 1000}  # Huge DEF
+	# DEF=2400: mitigation = 2400/3000 = 0.80 → 20% of pre_defense gets through → BELOW 25% floor
+	var def_stats_extreme = {"ATK": 80, "DEF": 2400}
 	var skill_coeff = 1.0
 	var crit_chance = 0.0
 	var crit_damage = 1.5
 	var synergy = 0.0
 	
 	# Advantage: 100 * 1.25 = 125 pre-defense
-	# Defense = 1000 * 0.5 = 500
-	# Raw - defense = 125 - 500 = -375
-	# Floor = 125 * 0.25 = 31.25
-	# Final = max(-375, 31.25) = 31.25
-	var dmg = BattleCalculator.calculate_damage(atk_stats, def_stats, skill_coeff, ElementData.Element.PYRE, ElementData.Element.TERRA, crit_chance, crit_damage, synergy)
+	# mitigation = 2400/(2400+600) = 2400/3000 = 0.80 → only 20% passes = 25.0
+	# Floor = 125 * 0.25 = 31.25 → max(25.0, 31.25) = 31.25 → floor activates
+	var dmg = BattleCalculator.calculate_damage(atk_stats, def_stats_extreme, skill_coeff, ElementData.Element.PYRE, ElementData.Element.TERRA, crit_chance, crit_damage, synergy)
 	var expected = 31.25
-	assert_near(dmg, expected, 0.01, "Damage floor: huge DEF triggers 25% minimum")
-	print("✓ Floor test: 125 pre-defense, DEF=500, final=31.25 (25% floor)")
+	assert_near(dmg, expected, 0.02, "25% floor triggers at extreme DEF=2400 (proportional)")
+	print("✓ Floor test: DEF=2400, mitigation=80% → 25.0 post-mit → floor=31.25 activates")
 	
-	# Neutral with huge DEF
-	# 100 * 1.0 = 100 pre-defense
-	# Floor = 25.0
-	dmg = BattleCalculator.calculate_damage(atk_stats, def_stats, skill_coeff, ElementData.Element.PYRE, ElementData.Element.VENTUS, crit_chance, crit_damage, synergy)
+	# DEF=2400 neutral: 100 pre-def → 20.0 post-mit → floor = 100*0.25=25.0 → max(20.0, 25.0) = 25.0
+	dmg = BattleCalculator.calculate_damage(atk_stats, def_stats_extreme, skill_coeff, ElementData.Element.PYRE, ElementData.Element.VENTUS, crit_chance, crit_damage, synergy)
 	expected = 25.0
-	assert_near(dmg, expected, 0.01, "Neutral floor")
-	print("✓ Neutral floor: 100 pre-defense, final=25.0 (25% floor)")
+	assert_near(dmg, expected, 0.02, "Neutral floor at extreme DEF=2400")
+	print("✓ Neutral floor: DEF=2400, pre=100 → post-mit=20.0 → floor=25.0 activates")
 	
-	# Minimum damage never below 1.0 (max with floor)
-	# If base damage somehow 0, max(1.0, floor) applies
-	atk_stats = {"ATK": 1, "DEF": 50}  # Very low ATK
-	dmg = BattleCalculator.calculate_damage(atk_stats, def_stats, 0.5, ElementData.Element.PYRE, ElementData.Element.TERRA, 0.0, 1.5, 0.0)
-	assert_true(dmg >= 1.0, "Damage never below 1.0")
-	print("✓ Minimum damage: guaranteed >= 1.0")
+	# Proportional formula never produces negative damage (verify at realistic high DEF=400)
+	# DEF=400: mitigation=400/1000=0.40 → 60% of pre_defense → always positive, above floor
+	var def_stats_high = {"ATK": 80, "DEF": 400}
+	dmg = BattleCalculator.calculate_damage(atk_stats, def_stats_high, skill_coeff, ElementData.Element.PYRE, ElementData.Element.TERRA, crit_chance, crit_damage, synergy)
+	assert_true(dmg > 0.0, "Damage always positive with proportional formula (DEF=400)")
+	print("✓ DEF=400: mitigation=40% → positive damage (proportional formula never subtracts past 0)")
+	
+	# Minimum damage never below 1.0
+	var atk_tiny = {"ATK": 1, "DEF": 50}
+	dmg = BattleCalculator.calculate_damage(atk_tiny, def_stats_extreme, 0.5, ElementData.Element.PYRE, ElementData.Element.TERRA, 0.0, 1.5, 0.0)
+	assert_true(dmg >= 1.0, "Minimum damage guaranteed >= 1.0")
+	print("✓ Minimum damage: tiny ATK=1 → guaranteed >= 1.0")
 
 # -----------------------------------------------------------------------------
 # TEST 6: Dual-aspect stat multipliers
@@ -326,8 +350,8 @@ static func test_stacking_behavior() -> void:
 	
 	# Resonance bonus (feeds SynergyBonus in damage formula)
 	var resonance = BattleCalculator.get_same_element_resonance_bonus(team)
-	assert_equals(resonance, 0.15, "2 Pyre -> +15% resonance")
-	print("✓ Resonance: 2 Pyre = +15% Elemental Damage")
+	assert_equals(resonance, 0.10, "2 Pyre -> +10% resonance")
+	print("✓ Resonance: 2 Pyre = +10% Elemental Damage")
 	
 	# Dual-aspect multipliers (applied to stats when assembling team)
 	var multipliers = BattleCalculator.get_dual_aspect_stat_multipliers(team)
@@ -337,8 +361,8 @@ static func test_stacking_behavior() -> void:
 	
 	# Total synergy bonus for damage formula = resonance only (dual-aspect is separate)
 	var total_synergy = BattleCalculator.get_total_synergy_bonus(team)
-	assert_equals(total_synergy, 0.15, "Total synergy = resonance only (dual-aspect is stat multiplier)")
-	print("✓ Total synergy bonus = 0.15 (resonance only, dual-aspect handled separately)")
+	assert_equals(total_synergy, 0.10, "Total synergy = resonance only (dual-aspect is stat multiplier)")
+	print("✓ Total synergy bonus = 0.10 (resonance only, dual-aspect handled separately)")
 	
 	# Verify they DON'T multiply: 1.15 * 1.25 != 1.15 + 0.25
 	# Resonance adds to SynergyBonus (0.15)
@@ -393,26 +417,28 @@ static func test_full_pipeline_hand_check() -> void:
 		crit_chance, crit_damage, synergy
 	)
 	
-	# Hand calculation:
+	# Hand calculation (Proportional DEF formula):
 	# BaseDamage = 120 * 1.5 = 180
 	# CritMult = 1 + 0.105 * (1.525 - 1) = 1 + 0.105 * 0.525 = 1.055125
-	# SynergyMult = 1.15
+	# SynergyMult = 1.10
 	# ElemMult = 1.25
-	# PreDefense = 180 * 1.25 * 1.055125 * 1.15 = 273.01359375
-	# Defense = 120 * 0.5 = 60
-	# Final = max(273.01359375 - 60, 273.01359375 * 0.25) = max(213.01359375, 68.2533984375) = 213.01359375
+	# PreDefense = 180 * 1.25 * 1.055125 * 1.10 = 261.1434375
+	# mitigation = 120 / (120 + 600) = 120/720 = 0.16667
+	# Final = 261.1434375 * (1 - 0.16667) = 261.1434375 * 0.83333 = 217.6195
+	# (always > 25% floor = 65.286, so no floor)
 	
-	print("  HAND CALCULATION:")
+	print("  HAND CALCULATION (Proportional DEF):")
 	print("    BaseDamage = 120 * 1.5 = 180")
 	print("    CritMult = 1 + 0.105 * 0.525 = 1.055125")
-	print("    SynergyMult = 1.15")
+	print("    SynergyMult = 1.10")
 	print("    ElemMult = 1.25")
-	print("    PreDefense = 180 * 1.25 * 1.055125 * 1.15 = 273.0136")
-	print("    Defense = 120 * 0.5 = 60")
-	print("    Final = max(273.0136 - 60, 273.0136 * 0.25) = max(213.0136, 68.2534) = 213.0136")
+	print("    PreDefense = 180 * 1.25 * 1.055125 * 1.10 = 261.1434")
+	print("    DEF mitigation = 120 / (120+600) = 0.16667")
+	print("    Final = 261.1434 * 0.83333 = 217.620")
 	print()
 	print("  ENGINE RESULT: " + str(dmg))
-	print("  MATCH (within 0.01): " + str(abs(dmg - 213.0136) < 0.01))
+	print("  MATCH (within 0.02): " + str(abs(dmg - 217.620) < 0.02))
+	assert_near(dmg, 217.620, 0.02, "Hand check calculation matches proportional DEF engine formula")
 
 # -----------------------------------------------------------------------------
 # HELPERS

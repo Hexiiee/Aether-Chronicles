@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_lux_06_2"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_lux_06_2"
+display_name = "Prismatic Crystal Automaton's Holy Judgment"
+description = "Smites a foe with divine radiance."
+skill_type = 0
+target_type = 3
+element = 5
+coefficient = 2.0
+cooldown = 2
+charges = 1
+tags = ["nuke", "single_target"]

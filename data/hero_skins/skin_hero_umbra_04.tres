@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_umbra_04"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_umbra_04"
+hero_id = "hero_umbra_04"
+skin_name = "Void Elf Dark Sorcerer - Sovereign Elf Attire"
+tier = 3
+lore_snippet = "An exquisite Legendary skin for Void Elf Dark Sorcerer (Elf). Radiates the elemental essence of 6 with customized visual flourishes."
+acquisition_source = "Delve Codex Completion Reward"
+shop_eligible = false
+login_reward_exclusive = true

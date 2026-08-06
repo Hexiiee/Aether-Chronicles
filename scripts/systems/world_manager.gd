@@ -37,7 +37,7 @@ func enter_region(region_id: String) -> bool:
 	if not RegionData.has_region(region_id):
 		push_warning("WorldManager: unknown region '%s'" % region_id)
 		return false
-	# Section 22 (Movement Abilities): a glide-required region is a hard
+	# Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): a glide-required region is a hard
 	# Metroidvania gate — unreachable until the glide ability is unlocked.
 	if RegionData.get_glide_required(region_id) and not GameManager.get_player_flag("unlocked_glide", false):
 		push_warning("WorldManager: region '%s' requires the glide ability (unlocked_glide)" % region_id)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_zephyr"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_zephyr"
+hero_id = "hero_zephyr"
+skin_name = "Zephyr Monk - Sovereign Human Attire"
+tier = 3
+lore_snippet = "An exquisite Legendary skin for Zephyr Monk (Human). Radiates the elemental essence of 3 with customized visual flourishes."
+acquisition_source = "Delve Codex Completion Reward"
+shop_eligible = false
+login_reward_exclusive = true

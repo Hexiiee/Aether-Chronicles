@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_pyre_06_1"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_pyre_06_1"
+display_name = "Pyromancer Lyra's Flaming Meteor"
+description = "Summons a burning meteor on all foes."
+skill_type = 0
+target_type = 4
+element = 0
+coefficient = 1.8
+cooldown = 2
+charges = 1
+tags = ["aoe", "burn"]

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_lux_02_2"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_lux_02_2"
+display_name = "Radiant Archon Uriel's Overcharge Aura"
+description = "Passively amplifies critical strike chance."
+skill_type = 1
+target_type = 0
+element = 4
+coefficient = 0.35
+cooldown = 0
+charges = 1
+tags = ["passive", "crt"]

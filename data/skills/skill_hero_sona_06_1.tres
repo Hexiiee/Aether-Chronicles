@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_sona_06_1"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_sona_06_1"
+display_name = "Chime Elf Weaver Lyra's Banshee Scream"
+description = "Shatters enemy focus with a piercing screech."
+skill_type = 0
+target_type = 3
+element = 8
+coefficient = 1.9
+cooldown = 2
+charges = 1
+tags = ["nuke", "debuff"]

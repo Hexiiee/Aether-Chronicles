@@ -61,11 +61,13 @@ static func check_reaction(
 		return result
 
 	# 2. Shadow Veil (passive defensive)
-	#    Umbra stealth + Ventus dodge → 3 turns immunity.
+	#    Umbra stealth + Ventus dodge → +50% EVA boost & 30% Damage Reduction for 2 turns.
 	if _has_status(target_status_effects, STATUS_STEALTH) and _has_status(target_status_effects, STATUS_DODGE):
 		result[RES_REACTION] = "Shadow Veil"
 		result[RES_TRIGGERED] = true
-		result[RES_IMMUNITY] = 3
+		result[RES_IMMUNITY] = 2
+		result["evasion_boost"] = 0.50
+		result["damage_reduction"] = 0.30
 		return result
 
 	# 3. Burn

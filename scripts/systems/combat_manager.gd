@@ -9,7 +9,7 @@ const CadenceTiming := preload("res://scripts/systems/cadence_timing.gd")
 signal turn_started(unit: Dictionary)
 signal turn_ended(unit: Dictionary)
 signal combat_ended(result: String)
-signal damage_dealt(target: Node2D, amount: int, element: ElementData.Element)
+signal damage_dealt(target: Dictionary, amount: int, element: ElementData.Element)
 signal evasion_occurred(target: Node2D, element: ElementData.Element)
 signal hero_summoned(hero: Dictionary, slot: int, team: String)
 
@@ -241,19 +241,22 @@ func _execute_enemy_turn(unit: Dictionary) -> void:
 	var skill = unit.skills[0] if unit.skills.size() > 0 else null
 	if skill:
 		# Section 26 — Guard Cadence (brace). Open the brace window for the
-		# targeted player unit and apply the player's brace timing into its
-		# cadence_mult. A perfect brace fully negates the incoming hit and
-		# procs a counter (below); the reaction STATUS still applies (decided
-		# in §26 — perfect brace does NOT prevent status application).
+		# targeted player unit and compute the player's brace timing. The brace
+		# multiplier is applied to the INCOMING hit (see _resolve_skill's
+		# incoming_mult), not to the bracing unit's own strike field. A perfect
+		# brace fully negates the incoming hit and procs a counter (below); the
+		# reaction STATUS still applies (decided in §26 — perfect brace does
+		# NOT prevent status application).
+		var brace_mult: float = 1.0
 		var brace_grade: String = CadenceTiming.MISS
 		if cadence_enabled and target != null:
 			target["cadence_window"] = CadenceTiming.now()
 			brace_grade = _apply_brace_timing(target, unit, skill)
-		_resolve_skill(unit, target, skill)
+			brace_mult = float(target.get("cadence_mult", 1.0))
+		_resolve_skill(unit, target, skill, brace_mult)
 		if target != null:
-			target["cadence_mult"] = 1.0
 			target.erase("cadence_window")
-		# Perfect brace: the hit was negated (cadence_mult 0.0) — proc a small
+		# Perfect brace: the hit was negated (incoming_mult 0.0) — proc a small
 		# counter routed through the SAME damage pipeline (not a separate calc).
 		if cadence_enabled and brace_grade == CadenceTiming.PERFECT and target != null and target.alive:
 			if target.skills.size() > 0:
@@ -364,7 +367,7 @@ func _apply_brace_timing(target: Dictionary, attacker: Dictionary, skill: SkillD
 	return grade
 
 
-func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData) -> void:
+func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData, incoming_mult: float = 1.0) -> void:
 	var crit_chance = BattleCalculator.get_crit_chance(attacker.crt)
 	var crit_damage = BattleCalculator.get_crit_damage(attacker.crt)
 	var team_elements: Array[ElementData.Element] = []
@@ -373,11 +376,12 @@ func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData) 
 	var synergy = BattleCalculator.get_team_resonance(team_elements)
 
 	# Section 26 — Cadence Timing (strike). The timing multiplier scales the
-	# skill coefficient fed into §8.4: BaseDamage = ATK * (coeff * cadence_mult).
-	# The §8.4 formula is never modified — this is the same hook §5a's evasion
-	# gate uses (a pre-formula multiplier). cadence_mult is read from the
-	# attacker's transient scratch field; 1.0 when timing is off / unpressed.
-	var coeff: float = skill.coefficient * float(attacker.get("cadence_mult", 1.0))
+	# Section 26 — Cadence Timing. The timing multiplier scales the skill
+	# coefficient fed into §8.4: BaseDamage = ATK * (coeff * cadence_mult * incoming_mult).
+	# `cadence_mult` is the STRIKE multiplier (on the attacker, set by
+	# _apply_strike_timing); `incoming_mult` is the BRACE multiplier (on the
+	# defender, applied to the incoming hit). The §8.4 formula is never modified.
+	var coeff: float = skill.coefficient * float(attacker.get("cadence_mult", 1.0)) * incoming_mult
 
 	# §5a — Evasion gate, rolled BEFORE the §8.4 damage formula. On a dodge the
 	# hit deals exactly 0 and applies no reaction status; it is surfaced via the
@@ -390,13 +394,15 @@ func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData) 
 		target.lck,
 		evasion_rng
 	)
-	var final_damage = result["damage"]
-	if result["dodged"]:
-		evasion_occurred.emit(target.node, skill.element)
-		turn_ended.emit(attacker)
-		return
-
-	final_damage = max(1, int(final_damage))
+	var 	final_damage = result["damage"]
+	# Section 26 — perfect brace: incoming_mult 0.0 means full negation. This is
+	# applied AFTER the §8.4 formula and short-circuits its `max(1, ...)` floor,
+	# so a perfectly-braced hit deals exactly 0 (the §8.4 floor is a defense
+	# floor, not a "brace can't fully negate" rule). Status still applies below.
+	if is_zero_approx(incoming_mult):
+		final_damage = 0
+	else:
+		final_damage = max(1, int(final_damage))
 	# Phase 2b — apply this hit's signature status BEFORE the reaction check
 	# so a target already carrying a status (e.g. Wet from a prior Aqua hit)
 	# reacts on the current hit, per §3.1 ("same turn or immediately
@@ -420,7 +426,7 @@ func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData) 
 		target.hp = 0
 		target.alive = false
 
-	damage_dealt.emit(target.node, final_damage, skill.element)
+	damage_dealt.emit(target, final_damage, skill.element)
 
 	# Apply the reaction's non-damage side-effects (spread / chain / stun /
 	# status clearing). Done after HP so splash/chain read the post-hit board.
@@ -437,7 +443,7 @@ func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData) 
 					if enemy.hp <= 0:
 						enemy.hp = 0
 						enemy.alive = false
-					damage_dealt.emit(enemy.node, splash, skill.element)
+					damage_dealt.emit(enemy, splash, skill.element)
 
 # -----------------------------------------------------------------------------
 # PHASE 2b — ELEMENTAL STATUS APPLICATION (GAME_DESIGN_SUMMARY §3.1)
@@ -511,7 +517,7 @@ func _apply_reaction_side_effects(reaction: Dictionary, attacker: Dictionary, ta
 					if enemy.hp <= 0:
 						enemy.hp = 0
 						enemy.alive = false
-					damage_dealt.emit(enemy.node, splash, ElementData.Element.FULMEN)
+					damage_dealt.emit(enemy, splash, ElementData.Element.FULMEN)
 					chained += 1
 		"Void Crush":
 			target.status_effects.erase(ReactionSystem.STATUS_PULL)
@@ -532,7 +538,7 @@ func _spread_to_adjacent(target: Dictionary, splash: int, element: ElementData.E
 				if enemy.hp <= 0:
 					enemy.hp = 0
 					enemy.alive = false
-				damage_dealt.emit(enemy.node, splash, element)
+				damage_dealt.emit(enemy, splash, element)
 				break
 
 # -----------------------------------------------------------------------------

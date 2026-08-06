@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_umbra_04_1"]
+
+[ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+id = "skill_hero_umbra_04_1"
+display_name = "Void Elf Dark Sorcerer's Grave Veil"
+description = "Fades into shadows, raising dodge rate."
+skill_type = 0
+target_type = 0
+element = 6
+coefficient = 1.2
+cooldown = 2
+charges = 1
+tags = ["evasion", "buff"]

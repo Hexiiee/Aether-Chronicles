@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_lux_10"]
+
+[ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
+
+[resource]
+script = ExtResource("1_heroskin")
+skin_id = "skin_hero_lux_10"
+hero_id = "hero_lux_10"
+skin_name = "Glory Dragon Paladin Aurelia - Sovereign Dragonkin Attire"
+tier = 3
+lore_snippet = "An exquisite Legendary skin for Glory Dragon Paladin Aurelia (Dragonkin). Radiates the elemental essence of 5 with customized visual flourishes."
+acquisition_source = "Delve Codex Completion Reward"
+shop_eligible = true
+login_reward_exclusive = false

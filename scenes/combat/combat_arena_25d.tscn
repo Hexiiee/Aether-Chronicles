@@ -44,6 +44,22 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("4_ui")
 
+[node name="PlayerGrid" type="GridContainer" parent="HUD"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="EnemyGrid" type="GridContainer" parent="HUD"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
 [node name="CombatManager" type="Node" parent="."]
 script = ExtResource("3_combat")
 
@@ -61,6 +77,13 @@ offset_top = 10.0
 offset_right = 800.0
 offset_bottom = 50.0
 text = "2.5D Combat Arena — 3D Background Stage"
+
+[node name="TurnOrderContainer" type="HBoxContainer" parent="HUD/TopPanel"]
+layout_mode = 2
+offset_left = 10.0
+offset_top = 50.0
+offset_right = 1880.0
+offset_bottom = 90.0
 
 [node name="BottomPanel" type="PanelContainer" parent="HUD"]
 layout_mode = 0
@@ -84,3 +107,11 @@ offset_top = 10.0
 offset_right = 1860.0
 offset_bottom = 50.0
 text = "Auto Fight"
+
+[node name="EndTurnButton" type="Button" parent="HUD/BottomPanel"]
+layout_mode = 2
+offset_left = 1400.0
+offset_top = 10.0
+offset_right = 1610.0
+offset_bottom = 50.0
+text = "End Turn"

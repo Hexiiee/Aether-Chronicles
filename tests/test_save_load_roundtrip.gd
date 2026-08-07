@@ -60,7 +60,14 @@ func _run_tests() -> void:
 	# Umbra is the 7th element (index 6) in ElementData.get_all() order:
 	# PYRE, AQUA, TERRA, VENTUS, FULMEN, LUX, UMBRA, ...
 	var umbra_card = grid.get_child(6)
-	var umbra_label = umbra_card.get_node("Panel/Margin/VBox/NameLabel") as Label
+	var umbra_label = _get_card_label(umbra_card, "NameLabel")
+	if umbra_label == null:
+		# Path resolution failed; _get_card_label already recorded the failure.
+		# Finish cleanly so the process exits instead of hanging.
+		grid.queue_free()
+		counter.queue_free()
+		_finish()
+		return
 	assert_equals(umbra_label.text, "???", "grid starts with Umbra card LOCKED before discovery")
 
 	# --- DISCOVERY (real path: QuestProgression -> ElementDiscoveryManager -> signal) ---
@@ -74,7 +81,12 @@ func _run_tests() -> void:
 
 	# Grid re-rendered on the signal: Umbra card is now revealed.
 	umbra_card = grid.get_child(6)
-	umbra_label = umbra_card.get_node("Panel/Margin/VBox/NameLabel") as Label
+	umbra_label = _get_card_label(umbra_card, "NameLabel")
+	if umbra_label == null:
+		grid.queue_free()
+		counter.queue_free()
+		_finish()
+		return
 	assert_equals(umbra_label.text, "Umbra", "ElementGrid re-rendered Umbra card as REVEALED")
 
 	# Let the 0.5s reveal animation finish -> notification queue_frees.
@@ -105,6 +117,39 @@ func _run_tests() -> void:
 	discovery.reset_progress()
 
 	_finish()
+
+
+## Resilient card-label lookup.
+##
+## The card scenes (element_card.tscn / hero_card.tscn) have been restructured
+## before: labels moved from "Panel/VBox/..." to "Panel/Margin/VBox/...". A bare
+## get_node() on a stale path returns null, and dereferencing it throws, which
+## aborts _run_tests() BEFORE _finish() is reached -- so quit() never runs and
+## the harness hangs until its 300s ceiling instead of reporting a failure.
+##
+## This helper tries the current path, then known legacy layouts, then a
+## recursive find_child. If nothing matches it records a failure, logs the
+## offending path, and returns null so the caller can bail out cleanly.
+func _get_card_label(card: Node, node_name: String) -> Label:
+	if card == null:
+		_failed += 1
+		push_error("ASSERT FAILED: card node is null when looking up '%s'" % node_name)
+		return null
+	var candidates := [
+		"Panel/Margin/VBox/" + node_name,  # current layout
+		"Panel/VBox/" + node_name,         # pre-Margin legacy layout
+	]
+	for path in candidates:
+		var found = card.get_node_or_null(path)
+		if found is Label:
+			return found
+	var fallback = card.find_child(node_name, true, false)
+	if fallback is Label:
+		push_warning("Card label '%s' not at an expected path on '%s'; recovered via find_child. Update the test paths." % [node_name, card.name])
+		return fallback
+	_failed += 1
+	push_error("ASSERT FAILED: could not locate label '%s' on card '%s' (tried %s). Card layout likely changed." % [node_name, card.name, ", ".join(candidates)])
+	return null
 
 
 func _find_notification(root_node: Node) -> Node:

@@ -51,7 +51,7 @@ func _ready() -> void:
 		beacon.refresh()
 
 	var gm := _get_gm()
-	var ceremony_done := gm != null and gm.get_player_flag(CEREMONY_FLAG, false)
+	var ceremony_done: bool = gm != null and gm.get_player_flag(CEREMONY_FLAG, false)
 	if not ceremony_done:
 		_launch_ceremony()
 	elif beacon != null:

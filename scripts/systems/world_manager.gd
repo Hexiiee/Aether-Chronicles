@@ -102,7 +102,14 @@ func _should_auto_load_scene() -> bool:
 	var path := tree.current_scene.scene_file_path
 	if path.is_empty():
 		return false
-	return not path.contains("/tests/")
+	# Never rip a running test/harness scene out from under itself. The live
+	# assertion-count runner (res://_live_count_runner.tscn) is itself a scene
+	# launched by the test harness; swapping the tree mid-test strands the
+	# runner's awaiting coroutine and the process hangs instead of quitting.
+	var file := path.get_file()
+	if path.contains("/tests/") or file == "_live_count_runner.tscn":
+		return false
+	return true
 
 
 func has_visited(region_id: String) -> bool:

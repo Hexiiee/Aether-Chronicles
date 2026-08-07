@@ -20,8 +20,16 @@ static var _passed: int = 0
 static var _failed: int = 0
 
 
-func _init():
-	run_all_tests()
+func _init() -> void:
+	# Do NOT make _init() async: in --script mode the SceneTree main loop does
+	# not start processing frames until _init() returns, so an `await` inside
+	# _init would never resume (deadlock). Defer the async runner instead, which
+	# lets the loop start, then it can await frames for the ceremony's ready.
+	call_deferred("_run_async")
+
+
+func _run_async() -> void:
+	await run_all_tests()
 	print()
 	print("=== TEST SUMMARY ===")
 	print("Passed: %d | Failed: %d" % [_passed, _failed])
@@ -31,7 +39,7 @@ func _init():
 		quit()
 
 
-static func run_all_tests() -> void:
+func run_all_tests() -> void:
 	_passed = 0
 	_failed = 0
 	print("=== CHECKPOINT: STONEWARREN HUB (opening region) ===")
@@ -51,7 +59,9 @@ static func run_all_tests() -> void:
 	print()
 	test_hub_scene_structure()
 	print()
-	test_ceremony_flow_end_to_end()
+	# D3 drives a real node tree (ceremony + HeroCardView) and must let a frame
+	# pass so the card's `await ready` in set_hero() can resolve. It is async.
+	await test_ceremony_flow_end_to_end()
 	print()
 
 
@@ -193,7 +203,7 @@ static func test_hub_scene_structure() -> void:
 	print("PASS")
 
 
-static func test_ceremony_flow_end_to_end() -> void:
+func test_ceremony_flow_end_to_end() -> void:
 	print("--- Test D3: ceremony confirm -> hero added to roster + beacon lit ---")
 	# Drives the gift flow WITHOUT instantiating the 3D hub (the ceremony is a
 	# plain Control; only its detail card uses one HeroCardView). Mirrors exactly
@@ -202,8 +212,17 @@ static func test_ceremony_flow_end_to_end() -> void:
 	var gm = _get_gm()
 	var ceremony = load("res://scenes/world/hero_gift_ceremony.tscn").instantiate()
 	# Must be in the tree so HeroCardView.set_hero()'s `await ready` can resolve
-	# (mimics how the hub adds it as a child Control).
-	gm.get_tree().current_scene.add_child(ceremony)
+	# (mimics how the hub adds it as a child Control). NOTE: under --script there
+	# is no current_scene, so parent under the GameManager autoload node (which is
+	# in the tree) rather than the null current_scene.
+	gm.add_child(ceremony)
+	# Let the ceremony's _ready() run (it builds the detail card and adds the
+	# HeroCardView to the tree) and the card's own ready resolve, so that the
+	# `await ready` inside set_hero() resolves. Without this frame the card is
+	# never in the tree when _open_detail -> set_hero runs and the test hangs
+	# forever waiting on a ready that will never fire.
+	await Engine.get_main_loop().process_frame
+	await Engine.get_main_loop().process_frame
 	var chosen: HeroData = null
 	ceremony.hero_chosen.connect(func(h: HeroData):
 		chosen = h

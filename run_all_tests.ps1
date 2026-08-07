@@ -73,10 +73,25 @@ foreach ($t in Get-ChildItem "$project\tests\test_*.gd" | Sort-Object Name) {
 	if ($skipIt) { continue }
 
 	$src = Get-Content $t.FullName -Raw
-	$isStyleA = $src -match 'static func run_all_tests'
+	# Classification (see _live_count_runner.gd header for the two-style model):
+	#   * A suite exposing `static func run_all_tests` is a Style-A suite driven by
+	#     the _live_count_runner SCENE harness (autoloads registered). The runner
+	#     calls S.run_all_tests() directly. This is the common case
+	#     (test_ui_gating, test_discovery_event_flow, test_movement_abilities, ...).
+	#   * A suite that `extends SceneTree` with NO run_all_tests self-runs from its
+	#     own _init() and must be launched with --script, where the suite's
+	#     SceneTree IS the main loop (test_save_load_roundtrip).
+	#   * test_stonewarren_hub is a hybrid: it `extends SceneTree` AND has
+	#     run_all_tests(), but its run_all_tests() is async (the D3 ceremony test
+	#     awaits frames so a HeroCardView's `await ready` resolves). The scene
+	#     runner cannot drive a static async coroutine, so it must run via --script
+	#     where the suite's own SceneTree drives it. List such hybrids explicitly.
+	$hasRunAll = $src -match 'static func run_all_tests'
+	$scriptStyleExceptions = @("test_stonewarren_hub")
+	$useScript = (-not $hasRunAll) -or ($scriptStyleExceptions -contains $base)
 	$out = Join-Path $logdir ($base + ".txt")
 
-	if ($isStyleA) {
+	if (-not $useScript) {
 		$harness = "scene"
 		$rc = Invoke-WithTimeout $godot ("--headless --path `"$project`" res://_live_count_runner.tscn") @{ "LIVE_TARGET" = $base } $out $perSuiteTimeout
 	} else {

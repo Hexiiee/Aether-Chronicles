@@ -30,6 +30,11 @@ func _init() -> void:
 	# Guarantee starter lantern ownership and equip state
 	owned_cosmetics["reliquary_lantern_base"] = true
 	equipped_cosmetics["lantern"] = "reliquary_lantern_base"
+	# Starter Moplet cosmetics: owned but NOT equipped, so the Wardrobe opens
+	# with a first option available while the Moplet itself stays bare per
+	# §13.3 ("fully nude and unadorned") until the player chooses to equip.
+	owned_cosmetics["ember_circlet"] = true
+	owned_cosmetics["mud_treader_boots"] = true
 
 
 # ---------------------------------------------------------------------------

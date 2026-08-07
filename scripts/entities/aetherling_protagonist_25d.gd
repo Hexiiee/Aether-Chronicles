@@ -29,6 +29,11 @@ const FEMALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet
 @onready var label_3d: Label3D = $Label3D
 @onready var reliquary_lantern: ReliquaryLantern3D = get_node_or_null("ReliquaryLantern3D") as ReliquaryLantern3D
 
+# Paperdoll worn-cosmetic renderers (§20.2). One PaperdollSlot3D per slot.
+# Head is the first/template slot; further slots reuse the same node class.
+@onready var head_slot: PaperdollSlot3D = get_node_or_null("PaperdollHead") as PaperdollSlot3D
+@onready var feet_slot: PaperdollSlot3D = get_node_or_null("PaperdollFeet") as PaperdollSlot3D
+
 var _trail_timer: float = 0.0
 var _parent: Node = null
 
@@ -58,6 +63,26 @@ func _ready() -> void:
 			reliquary_lantern = lantern_scene.instantiate() as ReliquaryLantern3D
 			add_child(reliquary_lantern)
 
+	# Ensure PaperdollSlot3D nodes exist (one per worn-cosmetic slot).
+	if head_slot == null:
+		var slot_scene = load("res://scenes/entities/paperdoll_slot_3d.tscn")
+		if slot_scene:
+			head_slot = slot_scene.instantiate() as PaperdollSlot3D
+			head_slot.name = "PaperdollHead"
+			head_slot.slot_name = "Head"
+			add_child(head_slot)
+
+	# Feet slot mirrors the Head slot exactly (§20.2 template reuse).
+	if feet_slot == null:
+		var slot_scene = load("res://scenes/entities/paperdoll_slot_3d.tscn")
+		if slot_scene:
+			feet_slot = slot_scene.instantiate() as PaperdollSlot3D
+			feet_slot.name = "PaperdollFeet"
+			feet_slot.slot_name = "Feet"
+			# Anchor at the Moplet's feet (bottom of the ~1.1m body).
+			feet_slot.position = Vector3(0.0, 0.05, 0.0)
+			add_child(feet_slot)
+
 	# Connect Wardrobe equipment changes
 	var wardrobe = get_node_or_null("/root/WardrobeManager")
 	if wardrobe:
@@ -66,6 +91,13 @@ func _ready() -> void:
 		var equipped_lantern: String = wardrobe.get_equipped_cosmetic("lantern")
 		if equipped_lantern != "" and reliquary_lantern != null:
 			reliquary_lantern.apply_skin_by_id(equipped_lantern)
+		# Paperdoll (§20.2): equip whatever Head/Feet cosmetics are stored.
+		if head_slot != null:
+			var equipped_head: String = wardrobe.get_equipped_cosmetic("Head")
+			head_slot.equip(equipped_head)
+		if feet_slot != null:
+			var equipped_feet: String = wardrobe.get_equipped_cosmetic("Feet")
+			feet_slot.equip(equipped_feet)
 
 	update_visuals()
 
@@ -73,6 +105,10 @@ func _ready() -> void:
 func _on_equipment_changed(slot: String, cosmetic_id: String) -> void:
 	if slot == "lantern" and reliquary_lantern != null:
 		reliquary_lantern.apply_skin_by_id(cosmetic_id)
+	elif slot == "Head" and head_slot != null:
+		head_slot.equip(cosmetic_id)
+	elif slot == "Feet" and feet_slot != null:
+		feet_slot.equip(cosmetic_id)
 
 
 func summon_hero(hero_data = null) -> void:
@@ -103,6 +139,10 @@ func toggle_delve() -> void:
 func update_visuals() -> void:
 	if reliquary_lantern != null:
 		reliquary_lantern.set_delve_stance(is_delving)
+	if head_slot != null:
+		head_slot.is_delving = is_delving
+	if feet_slot != null:
+		feet_slot.is_delving = is_delving
 
 	if sprite == null:
 		return

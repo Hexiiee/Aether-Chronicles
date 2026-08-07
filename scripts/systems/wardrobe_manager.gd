@@ -121,4 +121,9 @@ func load_wardrobe() -> void:
 		inventory.grant_cosmetic("reliquary_lantern_base")
 		if inventory.get_equipped_cosmetic("lantern") == "":
 			inventory.equip_cosmetic("lantern", "reliquary_lantern_base")
+		# Ensure returning players (pre-starter-cosmetic saves) still receive
+		# the starter Head/Feet basics as owned-but-unequipped. Mirrors the
+		# _init grants in WardrobeInventoryData (§13.3: bare by default).
+		inventory.grant_cosmetic("ember_circlet")
+		inventory.grant_cosmetic("mud_treader_boots")
 

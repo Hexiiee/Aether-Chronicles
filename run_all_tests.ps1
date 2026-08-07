@@ -118,6 +118,13 @@ foreach ($t in Get-ChildItem "$project\tests\test_*.gd" | Sort-Object Name) {
 		$status = "ERROR"
 	}
 
+	# A suite that emitted a result line but executed ZERO assertions is not a
+	# pass — it almost always means every test aborted early (e.g. a stale
+	# get_node() path returning null). Never score 0/0 as PASS; flag it loudly.
+	if ($null -ne $passed -and ($passed + $failed) -eq 0) {
+		$status = "FAIL(0 ASSERTS)"
+	}
+
 	if ($null -ne $passed) { $totalPassed += $passed; $totalFailed += $failed }
 
 	$pStr = if ($null -ne $passed) { $passed } else { "-" }

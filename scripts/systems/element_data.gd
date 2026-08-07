@@ -57,17 +57,20 @@ static var ICONS := {
 	Element.AETHER: "res://data/elements/aether.png"
 }
 
+# Promoted from the candidate rebalance table (test_candidate_rebalance_sweep.gd)
+# after it measured a narrower overall spread (gap 16.53 pt vs the prior
+# 27.08 pt) across a full 10x10 1v1 sweep. Shipped via Phase B step 1.
 static var BASE_STATS := {
-	Element.PYRE: { HP = 93, ATK = 106, DEF = 75, SPD = 103, EVA = 67, CRT = 108, LCK = 88 },
-	Element.AQUA: { HP = 117, ATK = 78, DEF = 95, SPD = 88, EVA = 83, CRT = 73, LCK = 106 },
-	Element.TERRA: { HP = 109, ATK = 88, DEF = 120, SPD = 60, EVA = 60, CRT = 94, LCK = 109 },
-	Element.VENTUS: { HP = 80, ATK = 91, DEF = 65, SPD = 119, EVA = 110, CRT = 85, LCK = 90 },
-	Element.FULMEN: { HP = 71, ATK = 98, DEF = 75, SPD = 112, EVA = 86, CRT = 122, LCK = 76 },
-	Element.LUX: { HP = 103, ATK = 81, DEF = 85, SPD = 88, EVA = 88, CRT = 78, LCK = 117 },
-	Element.UMBRA: { HP = 76, ATK = 98, DEF = 60, SPD = 112, EVA = 107, CRT = 122, LCK = 65 },
-	Element.GLACIES: { HP = 76, ATK = 96, DEF = 90, SPD = 75, EVA = 101, CRT = 111, LCK = 91 },
-	Element.SONA: { HP = 84, ATK = 83, DEF = 70, SPD = 103, EVA = 98, CRT = 84, LCK = 118 },
-	Element.AETHER: { HP = 85, ATK = 93, DEF = 70, SPD = 121, EVA = 91, CRT = 100, LCK = 80 }
+	Element.PYRE: { HP = 90, ATK = 94, DEF = 79, SPD = 98, EVA = 86, CRT = 100, LCK = 93 },
+	Element.AQUA: { HP = 94, ATK = 89, DEF = 82, SPD = 96, EVA = 88, CRT = 95, LCK = 96 },
+	Element.TERRA: { HP = 92, ATK = 91, DEF = 86, SPD = 92, EVA = 85, CRT = 98, LCK = 96 },
+	Element.VENTUS: { HP = 88, ATK = 91, DEF = 78, SPD = 102, EVA = 92, CRT = 96, LCK = 93 },
+	Element.FULMEN: { HP = 87, ATK = 92, DEF = 79, SPD = 100, EVA = 89, CRT = 102, LCK = 91 },
+	Element.LUX: { HP = 91, ATK = 90, DEF = 81, SPD = 96, EVA = 89, CRT = 96, LCK = 97 },
+	Element.UMBRA: { HP = 87, ATK = 92, DEF = 77, SPD = 100, EVA = 92, CRT = 102, LCK = 90 },
+	Element.GLACIES: { HP = 87, ATK = 92, DEF = 81, SPD = 93, EVA = 92, CRT = 101, LCK = 94 },
+	Element.SONA: { HP = 89, ATK = 90, DEF = 79, SPD = 97, EVA = 90, CRT = 96, LCK = 99 },
+	Element.AETHER: { HP = 89, ATK = 91, DEF = 79, SPD = 101, EVA = 89, CRT = 99, LCK = 92 }
 }
 
 static var UNLOCK_CONDITIONS := {

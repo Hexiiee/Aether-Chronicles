@@ -8,9 +8,17 @@ class_name ReactionSystem
 # use {"turns": N} where N >= 1 means active (applied with N=2, decremented at
 # end of each turn). Simple boolean flags use true.
 #
-# TODO: status application not yet implemented — these status flags are assumed
-# to exist as simple flags on heroes/combatants, set by the combat system when
-# skills resolve.
+# This class is a STATELESS reaction RESOLVER: it only reads the target's
+# status_effects (and the incoming skill's element/tags) and returns what
+# reaction, if any, applies. It does NOT apply or tick statuses itself.
+#
+# Status APPLICATION is performed by the live combat system:
+# CombatManager._apply_status() writes each element's signature status onto
+# combatants when skills resolve, and CombatManager._tick_statuses() decrements
+# {"turns": N} statuses each turn. (The headless BattleSimulator re-implements
+# its own status model because it cannot run the live CombatManager SceneTree —
+# see battle_simulator.gd's REACTION STATUS MODEL block — so its reaction
+# numbers describe a harness assumption, not the shipped path.)
 # =============================================================================
 
 # --- Status effect names ---

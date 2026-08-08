@@ -22,6 +22,9 @@ const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
 const CEREMONY_SCENE_PATH := "res://scenes/world/hero_gift_ceremony.tscn"
 const CEREMONY_FLAG := "stonewarren_ceremony_done"
 const SupplyCrateDefense := preload("res://scripts/systems/supply_crate_defense.gd")
+const MapSystem := preload("res://scripts/systems/map_system.gd")
+const DefenseScheduleManager := preload("res://scripts/systems/defense_schedule_manager.gd")
+const GuildPortal := preload("res://scripts/world/guild_portal.gd")
 
 @onready var camera_3d: Camera3D = $SubViewportContainer/SubViewport/World3DStage/Camera3D
 @onready var protagonist: AetherlingProtagonist25D = $SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D
@@ -51,6 +54,9 @@ var _defense_hud: CanvasLayer = null
 var _hud_crate_bar: ProgressBar = null
 var _hud_wave_label: Label = null
 var _defense_active: bool = false
+var _schedule_mgr: DefenseScheduleManager = null
+var _schedule_prompted: bool = false
+var _crate_choice_ui: CanvasLayer = null
 var _camera_follow_enabled: bool = true
 
 func _ready() -> void:
@@ -65,6 +71,11 @@ func _ready() -> void:
 	_setup_burrow_patches_3d()
 	_setup_supply_crate_3d()
 	_setup_defense_visuals()
+
+	# Guild Defense weekend-scheduling orchestrator (Friday-noon beacon prompt).
+	_schedule_mgr = DefenseScheduleManager.new()
+	_schedule_mgr.name = "DefenseScheduleManager"
+	add_child(_schedule_mgr)
 
 	_update_region_label()
 	_update_status()
@@ -340,6 +351,101 @@ func _launch_defense() -> void:
 		protagonist.set_physics_process(true)
 
 
+
+# --- Crate interaction: weekend gate + in-guild choice (Section 21 follow-up) ---
+# Mirrors the GuildDefenseTrigger weekend gate (MapSystem._is_weekend). Off-window
+# shows the same "opens Saturday and Sunday" message instead of launching.
+# Injectable override for deterministic tests (-1 = live clock).
+var _override_weekday: int = -1
+
+func _is_weekend_now() -> bool:
+	if _override_weekday >= 1 and _override_weekday <= 7:
+		return MapSystem._is_weekend(_override_weekday)
+	var d := Time.get_datetime_dict_from_system()
+	return MapSystem._is_weekend(int(d.get("weekday", 1)))
+
+# Pure gate decision (testable without launching defense):
+#   "off_window" -> weekend gate blocks; "solo" -> launch straight; "choice" -> ask.
+func _crate_gate_result() -> String:
+	if not _is_weekend_now():
+		return "off_window"
+	var gm = get_node_or_null("/root/GuildManager")
+	var in_guild: bool = gm != null and gm.current != null
+	if not in_guild:
+		return "solo"
+	return "choice"
+
+func _on_crate_interact() -> void:
+	var result := _crate_gate_result()
+	if result == "off_window":
+		_show_dialogue("Supply Crate Defense is a weekend event � it opens Saturday and Sunday. Check back then!")
+		return
+	if result == "solo":
+		# Guildless players: straight to solo defense, unchanged behavior.
+		_launch_defense()
+		return
+	_show_crate_choice()
+
+# Choice prompt: Defend Solo vs Defend in Guild World. Solo = today's behavior
+# (weekend-gated). Guild World = teleport via GuildPortal's scene-load path.
+func _show_crate_choice() -> void:
+	# Reuse the dialogue panel for the prompt; the two responses are buttons added
+	# to a small choice HUD so the player picks without a second scene.
+	_show_dialogue("Defend the Supply Crate � solo, or head to your Guild House to defend there?")
+	_open_crate_choice_ui()
+
+func _open_crate_choice_ui() -> void:
+	if _crate_choice_ui != null and is_instance_valid(_crate_choice_ui):
+		return
+	_crate_choice_ui = CanvasLayer.new()
+	_crate_choice_ui.name = "CrateChoiceUI"
+	_crate_choice_ui.layer = 22
+	var panel := Panel.new()
+	panel.position = Vector2(660, 520)
+	panel.custom_minimum_size = Vector2(600, 120)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	var solo := Button.new(); solo.text = "Defend Solo"; solo.focus_mode = Control.FOCUS_NONE
+	solo.pressed.connect(func():
+		_close_crate_choice_ui()
+		_launch_defense()
+	)
+	var guild := Button.new(); guild.text = "Defend in Guild World"; guild.focus_mode = Control.FOCUS_NONE
+	guild.pressed.connect(func():
+		_close_crate_choice_ui()
+		_travel_to_guild_house()
+	)
+	vbox.add_child(solo)
+	vbox.add_child(guild)
+	panel.add_child(vbox)
+	_crate_choice_ui.add_child(panel)
+	add_child(_crate_choice_ui)
+
+func _close_crate_choice_ui() -> void:
+	if _crate_choice_ui != null and is_instance_valid(_crate_choice_ui):
+		_crate_choice_ui.queue_free()
+	_crate_choice_ui = null
+
+# Teleport to the Guild House World reusing GuildPortal's exact scene-load path.
+# Does NOT auto-launch guild defense � the player reaches the trigger normally.
+func _travel_to_guild_house() -> void:
+	var gm = _get_gm()
+	if gm != null and gm.wallet != null:
+		gm.wallet.save_progress()
+	if ResourceLoader.exists(GuildPortal.GUILD_HOUSE_SCENE):
+		get_tree().change_scene_to_file(GuildPortal.GUILD_HOUSE_SCENE)
+
+# Throttled Friday-noon beacon prompt (once per Friday). Delegates to the
+# DefenseScheduleManager which shows the in-fiction choice + handles vote/pref.
+func _maybe_friday_schedule_prompt() -> void:
+	if _schedule_mgr == null or _schedule_prompted:
+		return
+	var slots := _schedule_mgr.maybe_trigger_friday_prompt()
+	if slots.is_empty():
+		return
+	_schedule_prompted = true
+	_schedule_mgr.show_schedule_prompt(func(_slot): pass)
+
 func _on_defense_ended(victory: bool, waves_survived: int, total_waves: int) -> void:
 	var msg: String = "Defense %s! Survived %d/%d waves." % ["WON" if victory else "LOST", waves_survived, total_waves]
 	_show_dialogue(msg)
@@ -456,6 +562,7 @@ func _process(delta: float) -> void:
 		camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
 
 	_check_interactions()
+	_maybe_friday_schedule_prompt()
 
 	if _dialogue_timer > 0.0:
 		_dialogue_timer -= delta

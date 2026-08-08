@@ -58,7 +58,7 @@ const XP_PER_RAID_PARTICIPATION := 25
 #   dungeons: int           | raids: int      | display_name: String | last_seen: int
 const _EMPTY_MEMBER: Dictionary = {
 	"role": Role.MEMBER, "contributions": 0, "dungeons": 0, "raids": 0,
-	"display_name": "", "last_seen": 0,
+	"display_name": "", "last_seen": 0, "defense_vote": "",
 }
 
 var guild_id: String = ""
@@ -260,6 +260,13 @@ func merge_from(other: GuildData) -> bool:
 		a["raids"] = sum_r
 		a["contributions"] = sum_c
 		a["last_seen"] = max(int(a.get("last_seen", 0)), int(b.get("last_seen", 0)))
+		# Per-member defense vote: last-write-wins by non-empty incoming value.
+		var av: String = a.get("defense_vote", "")
+		var bv: String = b.get("defense_vote", "")
+		if bv != "":
+			a["defense_vote"] = bv
+		elif av == "":
+			a["defense_vote"] = ""
 		var pa: int = ROLE_PRIORITY.get(int(a.get("role", Role.MEMBER)), 0)
 		var pb: int = ROLE_PRIORITY.get(int(b.get("role", Role.MEMBER)), 0)
 		if pb > pa:
@@ -269,6 +276,41 @@ func merge_from(other: GuildData) -> bool:
 	recompute_xp()
 	return changed
 
+
+
+# --- GUILD DEFENSE WEEKEND SCHEDULING (v1: async vote, no live session) --------
+# Each member records a preferred time slot for the weekend defense. The slot set
+# is fixed ("sat_morning"/"sat_evening"/"sun_morning"/"sun_evening"). Votes are
+# per-member data that merge independently across the P2P mesh (see merge_from),
+# exactly like contributions/treasury � no real-time session required. The guild's
+# final time is the PLURALITY slot across all members' votes.
+
+const DEFENSE_SLOTS := ["sat_morning", "sat_evening", "sun_morning", "sun_evening"]
+
+func cast_defense_vote(pid: String, slot: String) -> bool:
+	if not members.has(pid):
+		return false
+	if slot != "" and not DEFENSE_SLOTS.has(slot):
+		return false
+	members[pid]["defense_vote"] = slot
+	recompute_xp()
+	return true
+
+func tally_defense_time() -> String:
+	var counts := {}
+	for pid in members.keys():
+		var v: String = members[pid].get("defense_vote", "")
+		if v == "":
+			continue
+		counts[v] = int(counts.get(v, 0)) + 1
+	var best := ""
+	var best_n := 0
+	for slot in DEFENSE_SLOTS:
+		var n: int = int(counts.get(slot, 0))
+		if n > best_n:
+			best_n = n
+			best = slot
+	return best
 
 func digest() -> String:
 	return "id=%s name=%s lvl=%d xp=%d treasury=%d members=%d" % [

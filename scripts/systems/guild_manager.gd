@@ -292,6 +292,52 @@ func reconcile_from_sync(guild_dict: Dictionary) -> void:
 	_emit_updated()
 
 
+
+# --- GUILD DEFENSE WEEKEND SCHEDULING (v1: async vote, no live session) -------
+# Thin wrappers over GuildData's per-member defense_vote + plurality tally. Votes
+# merge across the P2P mesh exactly like contributions (each peer's full local
+# record is MAX/union-merged in merge_from), so no two members need to be online
+# together. _maybe_push() broadcasts the updated GuildData after a vote.
+
+## Record this member's preferred defense slot. Returns true if stored.
+func cast_defense_vote(pid: String, slot: String) -> bool:
+	if current == null:
+		return false
+	var ok := current.cast_defense_vote(pid, slot)
+	if ok:
+		_save_if_enabled()
+		_emit_updated()
+		_maybe_push()
+	return ok
+
+## Plurality slot across all members who voted; "" if none.
+func tally_defense_time() -> String:
+	if current == null:
+		return ""
+	return current.tally_defense_time()
+
+## Solo (non-guild) preferred slot, persisted locally so reminders can fire later.
+## Independent of any guild vote.
+const _DEFENSE_PREF_PATH := "user://defense_pref_solo.save"
+
+func set_solo_defense_pref(slot: String) -> void:
+	if slot != "" and not GuildData.DEFENSE_SLOTS.has(slot):
+		return
+	var f := FileAccess.open(_DEFENSE_PREF_PATH, FileAccess.WRITE)
+	if f:
+		f.store_var(slot)
+		f.close()
+
+func get_solo_defense_pref() -> String:
+	if not FileAccess.file_exists(_DEFENSE_PREF_PATH):
+		return ""
+	var f := FileAccess.open(_DEFENSE_PREF_PATH, FileAccess.READ)
+	if f == null:
+		return ""
+	var s = f.get_var()
+	f.close()
+	return s if s is String else ""
+
 func get_current_guild_dict() -> Dictionary:
 	if current == null:
 		return {}

@@ -1,0 +1,152 @@
+[gd_scene load_steps=11 format=3 uid="uid://guild_house_scene"]
+
+[ext_resource type="Script" path="res://scripts/world/guild_house.gd" id="1_house"]
+[ext_resource type="PackedScene" uid="uid://world_3d_stage_scene" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
+[ext_resource type="PackedScene" uid="uid://aetherling_protagonist_25d_scene" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
+[ext_resource type="Script" path="res://scripts/world/guild_resource_node.gd" id="4_res"]
+[ext_resource type="Script" path="res://scripts/world/guild_build_pad.gd" id="5_pad"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+size = Vector3(80, 0.4, 60)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
+albedo_color = Color(0.18, 0.15, 0.24, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(80, 0.4, 60)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tree"]
+top_radius = 0.4
+bottom_radius = 0.6
+height = 3.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tree"]
+albedo_color = Color(0.30, 0.55, 0.32, 1)
+roughness = 0.8
+
+[node name="GuildHouse" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+offset_right = 1920.0
+offset_bottom = 1080.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_house")
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer"]
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="World3DStage" parent="SubViewportContainer/SubViewport" instance=ExtResource("2_stage")]
+
+[node name="GuildGround" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/World3DStage/GuildGround"]
+mesh = SubResource("BoxMesh_ground")
+surface_material_override/0 = SubResource("StandardMaterial3D_ground")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/GuildGround"]
+shape = SubResource("BoxShape3D_ground")
+
+[node name="AetherlingProtagonist25D" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("3_prot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
+
+[node name="TimberNodeA" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -4)
+script = ExtResource("4_res")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/World3DStage/TimberNodeA"]
+mesh = SubResource("CylinderMesh_tree")
+material_override = SubResource("StandardMaterial3D_tree")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+
+[node name="TimberNodeB" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 2)
+script = ExtResource("4_res")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/World3DStage/TimberNodeB"]
+mesh = SubResource("CylinderMesh_tree")
+material_override = SubResource("StandardMaterial3D_tree")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+
+[node name="BuildPad" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -2)
+script = ExtResource("5_pad")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 1900.0
+offset_bottom = 80.0
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/TopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="BackButton" type="Button" parent="HUD/TopPanel/HBoxContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+size_flags_vertical = 4
+text = "← Back to Hub"
+
+[node name="RegionLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 4
+text = "Guild House"
+
+[node name="StatusPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 1000.0
+offset_right = 1900.0
+offset_bottom = 1060.0
+
+[node name="StatusLabel" type="Label" parent="HUD/StatusPanel"]
+layout_mode = 2
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 1800.0
+offset_bottom = 50.0
+text = "Guild House"
+
+[node name="InteractPrompt" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 760.0
+offset_top = 970.0
+offset_right = 1160.0
+offset_bottom = 1010.0
+text = "[E] Interact"
+horizontal_alignment = 1
+visible = false
+
+[node name="DialoguePanel" type="Panel" parent="HUD"]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 850.0
+offset_right = 1560.0
+offset_bottom = 1010.0
+visible = false
+
+[node name="DialogueLabel" type="Label" parent="HUD/DialoguePanel"]
+layout_mode = 1
+offset_left = 14.0
+offset_top = 10.0
+offset_right = 1186.0
+offset_bottom = 150.0
+autowrap_mode = 2
+text = ""

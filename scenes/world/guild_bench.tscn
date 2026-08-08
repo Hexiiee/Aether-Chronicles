@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3 uid="uid://guild_bench_scene"]
+
+[ext_resource type="Script" path="res://scripts/world/guild_bench.gd" id="1_bench"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_benchseat"]
+size = Vector3(2.0, 0.3, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bench"]
+albedo_color = Color(0.45, 0.32, 0.20, 1)
+roughness = 0.8
+
+[node name="GuildBench" type="Node3D"]
+script = ExtResource("1_bench")
+
+[node name="Seat" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+mesh = SubResource("BoxMesh_benchseat")
+surface_material_override/0 = SubResource("StandardMaterial3D_bench")
+
+[node name="LegA" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0.3, 0.3)
+mesh = SubResource("BoxMesh_benchseat")
+surface_material_override/0 = SubResource("StandardMaterial3D_bench")
+
+[node name="LegB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.3, -0.3)
+mesh = SubResource("BoxMesh_benchseat")
+surface_material_override/0 = SubResource("StandardMaterial3D_bench")

@@ -36,6 +36,7 @@ const SupplyCrateDefense := preload("res://scripts/systems/supply_crate_defense.
 
 var _dialogue_timer: float = 0.0
 var _ceremony: Control = null
+var _pending_interactable: Node = null
 
 
 var _map_overlay: Control = null
@@ -503,6 +504,26 @@ func _check_interactions() -> void:
 			prompt_text = "[SPACE] Delve into Soft Clay Patch"
 		target_action = "clay"
 
+	# --- Reusable Interactable group poll (Guild Portal, etc.) ---
+	# The legacy objects above keep their hardcoded checks; any NEW interactable
+	# (GuildPortal) is polled here instead of adding another elif branch. Only
+	# considered when no legacy target already claimed the prompt.
+	if target_action.is_empty():
+		var best: Interactable = null
+		var best_dist := INF
+		for node in get_tree().get_nodes_in_group("interactable"):
+			var it := node as Interactable
+			if it == null or not it.is_active():
+				continue
+			var d: float = it.distance_to(ppos)
+			if d <= it.interact_radius and d < best_dist:
+				best = it
+				best_dist = d
+		if best != null:
+			prompt_text = best.prompt_text
+			# Stash the node so the interact handler below can fire it.
+			_pending_interactable = best
+
 	if interact_prompt != null:
 		interact_prompt.visible = not prompt_text.is_empty()
 		interact_prompt.text = prompt_text
@@ -520,6 +541,9 @@ func _check_interactions() -> void:
 			"crate":
 				if _defense == null or not _defense.is_running():
 					_launch_defense()
+	elif _pending_interactable != null and _pending_interactable.is_active() and Input.is_action_just_pressed("char_interact"):
+		_pending_interactable.try_interact()
+	_pending_interactable = null
 
 
 func _excavate_patch(patch_id: String) -> void:

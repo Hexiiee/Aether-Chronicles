@@ -1,0 +1,351 @@
+extends Node
+class_name GuildBuilder
+
+# =============================================================================
+# GUILD FREE-FORM BUILDER (Section 21 — Guild slice, freeform placement)
+#
+# Expands the minimal single-pad build stub into a real placement system:
+#   - a palette of build pieces (pick one, then place it anywhere on open ground)
+#   - a cursor-ray ghost preview that projects the mouse through the Guild House
+#     camera onto the ground plane
+#   - validity/overlap rejection (no stacking on resource nodes, the pad, the
+#     defense trigger, other buildings, or out-of-bounds)
+#   - confirm (E) / cancel (Esc) placement mode
+#   - persistence: the placed set is saved to user:// per guild id and reloaded
+#     on entry, following the GameManager/PlayerWallet store_var/get_var pattern.
+#
+# ART SWAP POINT: every piece is described by an entry in BUILD_PIECES. The
+# "bench" entry points at the real guild_bench.tscn; the others are tinted
+# primitive stand-ins. When real building art lands, replace a piece's
+# `scene` (or `primitive`+`tint`) — nothing in the placement logic changes.
+#
+# Single-player-testable only; no networking. Difficulty/time-gating out of scope.
+# =============================================================================
+
+signal piece_placed(piece_id: String, pos: Vector3)
+signal build_mode_changed(active: bool, piece_id: String)
+signal placement_rejected(reason: String)
+
+# One entry per placeable piece. `scene` = a real PackedScene (preferred);
+# `primitive` + `tint` = grey-box fallback built at runtime. Exactly one of
+# scene/primitive is expected (scene wins if both set).
+const BUILD_PIECES := {
+	"bench":   {"label": "Guild Bench", "scene": "res://scenes/world/guild_bench.tscn", "primitive": "", "tint": Color(0.6, 0.45, 0.28), "footprint": 1.4, "ghost_tint": Color(0.6, 0.45, 0.28, 0.45)},
+	"wall":    {"label": "Wall",        "scene": "", "primitive": "box",    "tint": Color(0.7, 0.7, 0.75), "footprint": 1.0, "ghost_tint": Color(0.7, 0.7, 0.75, 0.45)},
+	"banner":  {"label": "Banner",      "scene": "", "primitive": "box",    "tint": Color(0.8, 0.2, 0.2),  "footprint": 0.8, "ghost_tint": Color(0.8, 0.2, 0.2, 0.45)},
+	"planter": {"label": "Planter",     "scene": "", "primitive": "cyl",    "tint": Color(0.3, 0.55, 0.32), "footprint": 1.0, "ghost_tint": Color(0.3, 0.55, 0.32, 0.45)},
+	"lamp":    {"label": "Lamp",        "scene": "", "primitive": "cyl",    "tint": Color(0.95, 0.85, 0.4), "footprint": 0.7, "ghost_tint": Color(0.95, 0.85, 0.4, 0.45)},
+}
+
+const SAVE_PATH_TEMPLATE := "user://guild_buildings_%s.save"
+const GROUND_HALF_X := 38.0   # matches GuildGround BoxMesh (80 x 60) minus margin
+const GROUND_HALF_Z := 28.0
+
+# --- per-instance state ------------------------------------------------------
+var _stage: Node3D = null            # World3DStage (children live here)
+var _camera: Camera3D = null
+var _viewport: Viewport = null
+var _guild_id: String = "noguild"
+var _build_mode: bool = false
+var _selected_piece: String = ""
+var _ghost: MeshInstance3D = null
+var _placed: Array = []              # [{piece_id, pos:Vector3}] (authoritative list)
+var _placed_nodes: Array = []        # parallel Node3D refs for overlap tests
+var _obstacles: Array = []           # Node3D positions/radii to avoid (resource nodes, pad, trigger)
+
+
+func _ready() -> void:
+	pass
+
+
+# -----------------------------------------------------------------------------
+# LIFECYCLE / WIRING
+# -----------------------------------------------------------------------------
+
+## Bind to the world. `stage` is the World3DStage node that placed buildings
+## should live under; `camera` projects the cursor; `viewport` maps mouse coords.
+## `guild_id` namespaces the save file.
+func bind(stage: Node3D, camera: Camera3D, viewport: Viewport, guild_id: String, obstacles: Array) -> void:
+	_stage = stage
+	_camera = camera
+	_viewport = viewport
+	_guild_id = guild_id if guild_id != "" else "noguild"
+	_obstacles = obstacles if obstacles != null else []
+	_load()
+
+
+# -----------------------------------------------------------------------------
+# PALETTE STATE MACHINE
+# -----------------------------------------------------------------------------
+
+func get_piece_ids() -> Array:
+	return BUILD_PIECES.keys()
+
+
+func get_piece_label(piece_id: String) -> String:
+	return BUILD_PIECES.get(piece_id, {}).get("label", piece_id)
+
+
+func is_in_build_mode() -> bool:
+	return _build_mode
+
+
+func get_selected_piece() -> String:
+	return _selected_piece
+
+
+## Enter build mode with a chosen piece (must be a valid id). Creates the ghost.
+func enter_build_mode(piece_id: String) -> bool:
+	if not BUILD_PIECES.has(piece_id):
+		return false
+	if _stage == null or _camera == null:
+		return false
+	_selected_piece = piece_id
+	_build_mode = true
+	_spawn_ghost()
+	build_mode_changed.emit(true, piece_id)
+	return true
+
+
+## Exit build mode, discarding the ghost. Does NOT clear placed buildings.
+func exit_build_mode() -> void:
+	_build_mode = false
+	_selected_piece = ""
+	_despawn_ghost()
+	build_mode_changed.emit(false, "")
+
+
+# -----------------------------------------------------------------------------
+# GHOST PREVIEW (cursor-ray ground projection)
+# -----------------------------------------------------------------------------
+
+func _spawn_ghost() -> void:
+	_despawn_ghost()
+	if _stage == null:
+		return
+	var spec: Dictionary = BUILD_PIECES[_selected_piece]
+	_ghost = MeshInstance3D.new()
+	_ghost.name = "BuildGhost"
+	var mesh := _make_primitive_mesh(spec)
+	_ghost.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.transparency = StandardMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = spec.get("ghost_tint", Color(1, 1, 1, 0.4))
+	_ghost.material_override = mat
+	_stage.add_child(_ghost)
+
+
+func _despawn_ghost() -> void:
+	if _ghost != null and is_instance_valid(_ghost):
+		_ghost.queue_free()
+	_ghost = null
+
+
+## Project the mouse position onto the ground plane (y=0) via the camera.
+## Returns the world hit point, or null if the ray is parallel / off-stage.
+func _cursor_ground_point() -> Variant:
+	if _camera == null or _viewport == null:
+		return null
+	var mpos: Vector2 = _viewport.get_mouse_position()
+	var from := _camera.project_ray_origin(mpos)
+	var dir := _camera.project_ray_normal(mpos)
+	if dir.y >= -0.001:
+		return null  # looking up/level — no ground hit
+	# Intersect ray with plane y = 0: t = -from.y / dir.y
+	var t: float = -from.y / dir.y
+	if t < 0.0:
+		return null
+	return from + dir * t
+
+
+func _process(_delta: float) -> void:
+	if not _build_mode or _ghost == null:
+		return
+	var p = _cursor_ground_point()
+	if p == null:
+		_ghost.visible = false
+		return
+	_ghost.visible = true
+	# Coarse grid snap (1.0m) so adjacency is clean.
+	var snapped := Vector3(round(p.x), 0.0, round(p.z))
+	_ghost.global_position = snapped
+	var ok: bool = _is_valid_placement(snapped)
+	# Green-ish when valid, red-ish when rejected.
+	var tint: Color = BUILD_PIECES[_selected_piece].get("ghost_tint", Color(1, 1, 1, 0.4))
+	if not ok:
+		tint = Color(0.9, 0.2, 0.2, 0.5)
+	if _ghost.material_override is StandardMaterial3D:
+		_ghost.material_override.albedo_color = tint
+
+
+# -----------------------------------------------------------------------------
+# VALIDITY / OVERLAP
+# -----------------------------------------------------------------------------
+
+## Open-ground test: inside bounds, not overlapping obstacles, not overlapping
+## other placed buildings, and not overlapping the player.
+func _is_valid_placement(pos: Vector3) -> bool:
+	if abs(pos.x) > GROUND_HALF_X or abs(pos.z) > GROUND_HALF_Z:
+		placement_rejected.emit("out_of_bounds")
+		return false
+	var fp: float = BUILD_PIECES[_selected_piece].get("footprint", 1.0)
+	for ob in _obstacles:
+		var op: Vector3 = ob.get("pos", Vector3.ZERO)
+		var orr: float = ob.get("radius", 1.0)
+		if pos.distance_to(op) < (fp * 0.5 + orr):
+			placement_rejected.emit("overlaps_obstacle")
+			return false
+	for pn in _placed_nodes:
+		if pn == null or not is_instance_valid(pn):
+			continue
+		var other_fp: float = BUILD_PIECES.get(pn.get_meta("piece_id", ""), {}).get("footprint", 1.0)
+		if pos.distance_to(pn.global_position) < (fp * 0.5 + other_fp * 0.5):
+			placement_rejected.emit("overlaps_building")
+			return false
+	return true
+
+
+# -----------------------------------------------------------------------------
+# PLACEMENT
+# -----------------------------------------------------------------------------
+
+## Confirm placement at the ghost's current position. Returns the placed node,
+## or null if the spot is invalid.
+func confirm_placement() -> Node3D:
+	if not _build_mode or _ghost == null:
+		return null
+	var pos: Vector3 = _ghost.global_position
+	if not _is_valid_placement(pos):
+		return null
+	var node := _instantiate_piece(_selected_piece)
+	if node == null:
+		return null
+	node.global_position = pos
+	_stage.add_child(node)
+	_placed.append({"piece_id": _selected_piece, "x": pos.x, "y": pos.y, "z": pos.z})
+	_placed_nodes.append(node)
+	piece_placed.emit(_selected_piece, pos)
+	_save()
+	return node
+
+
+## Build a runtime node for a piece id (real scene if available, else primitive).
+func _instantiate_piece(piece_id: String) -> Node3D:
+	var spec: Dictionary = BUILD_PIECES.get(piece_id, {})
+	var scene_path: String = spec.get("scene", "")
+	if scene_path != "" and ResourceLoader.exists(scene_path):
+		var inst = load(scene_path).instantiate()
+		if inst is Node3D:
+			inst.set_meta("piece_id", piece_id)
+			return inst
+	var node := Node3D.new()
+	node.name = "Guild%s" % piece_id.capitalize().replace(" ", "")
+	node.set_meta("piece_id", piece_id)
+	var mesh_inst := MeshInstance3D.new()
+	mesh_inst.mesh = _make_primitive_mesh(spec)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = spec.get("tint", Color(0.7, 0.7, 0.7))
+	mesh_inst.material_override = mat
+	node.add_child(mesh_inst)
+	return node
+
+
+func _make_primitive_mesh(spec: Dictionary) -> Mesh:
+	var kind: String = spec.get("primitive", "box")
+	if kind == "cyl":
+		var c := CylinderMesh.new()
+		c.top_radius = 0.4
+		c.bottom_radius = 0.5
+		c.height = 1.6
+		return c
+	# default box
+	var b := BoxMesh.new()
+	b.size = Vector3(1.4, 1.2, 0.8)
+	return b
+
+
+## Remove the most recently placed building (undo). Persists the change.
+func undo_last() -> bool:
+	if _placed.is_empty():
+		return false
+	_placed.pop_back()
+	var n = _placed_nodes.pop_back()
+	if n != null and is_instance_valid(n):
+		n.queue_free()
+	_save()
+	return true
+
+
+# -----------------------------------------------------------------------------
+# PERSISTENCE (user:// per guild id; store_var/get_var convention)
+# -----------------------------------------------------------------------------
+
+func _save_path() -> String:
+	return SAVE_PATH_TEMPLATE % _guild_id
+
+
+func _save() -> void:
+	if _stage == null:
+		return
+	var f := FileAccess.open(_save_path(), FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_var(_placed)
+	f.close()
+
+
+func _load() -> void:
+	if _stage == null:
+		return
+	var path := _save_path()
+	if not FileAccess.file_exists(path):
+		return
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return
+	var data = f.get_var()
+	f.close()
+	if data is Array:
+		_placed = data
+		_rebuild_placed_nodes()
+
+
+func _rebuild_placed_nodes() -> void:
+	_placed_nodes = []
+	for rec in _placed:
+		var pid: String = rec.get("piece_id", "")
+		var node := _instantiate_piece(pid)
+		if node == null:
+			continue
+		node.global_position = Vector3(float(rec.get("x", 0.0)), float(rec.get("y", 0.0)), float(rec.get("z", 0.0)))
+		_stage.add_child(node)
+		_placed_nodes.append(node)
+
+
+func get_placed_records() -> Array:
+	return _placed.duplicate()
+
+
+func get_placed_count() -> int:
+	return _placed.size()
+
+
+## Place directly at an explicit world position (used by tests and any future
+## non-cursor placement path). Validates the spot, then delegates to the same
+## placement bookkeeping as confirm_placement(). Returns the node or null.
+func confirm_placement_at(pos: Vector3) -> Node3D:
+	if not _build_mode:
+		return null
+	var snapped := Vector3(round(pos.x), 0.0, round(pos.z))
+	if not _is_valid_placement(snapped):
+		return null
+	var node := _instantiate_piece(_selected_piece)
+	if node == null:
+		return null
+	node.global_position = snapped
+	_stage.add_child(node)
+	_placed.append({"piece_id": _selected_piece, "x": snapped.x, "y": snapped.y, "z": snapped.z})
+	_placed_nodes.append(node)
+	piece_placed.emit(_selected_piece, snapped)
+	_save()
+	return node

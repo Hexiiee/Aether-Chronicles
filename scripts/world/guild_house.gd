@@ -15,6 +15,8 @@ extends Control
 
 const HUB_SCENE_PATH := "res://scenes/world/stonewarren_hub.tscn"
 const GuildDefense := preload("res://scripts/world/guild_defense.gd")
+const GuildBuilder := preload("res://scripts/world/guild_builder.gd")
+const GuildResourceNode := preload("res://scripts/world/guild_resource_node.gd")
 const ElementData := preload("res://scripts/systems/element_data.gd")
 
 @onready var camera_3d: Camera3D = $SubViewportContainer/SubViewport/World3DStage/Camera3D
@@ -39,6 +41,12 @@ var _hud_struct_bar: ProgressBar = null
 var _hud_wave_label: Label = null
 var _enemy_visual_root: Node3D = null
 
+# Free-form builder (grey-box placement system). Created on entry; bound to the
+# World3DStage so placed buildings persist per guild id.
+var _builder: GuildBuilder = null
+var _build_hud: CanvasLayer = null
+var _build_palette: VBoxContainer = null
+
 
 func _ready() -> void:
 	if back_btn != null:
@@ -47,6 +55,7 @@ func _ready() -> void:
 	_update_region_label()
 	_update_status()
 	_setup_defense_visuals()
+	_setup_builder()
 	if protagonist != null:
 		protagonist.set_physics_process(true)
 
@@ -55,6 +64,8 @@ func _on_back_pressed() -> void:
 	var gm = get_node_or_null("/root/GameManager")
 	if gm != null and gm.wallet != null:
 		gm.wallet.save_progress()
+	if _builder != null and _builder.is_in_build_mode():
+		_builder.exit_build_mode()
 	if ResourceLoader.exists(HUB_SCENE_PATH):
 		get_tree().change_scene_to_file(HUB_SCENE_PATH)
 
@@ -73,6 +84,19 @@ func _update_status() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _builder != null and _builder.is_in_build_mode():
+		if event.is_action_pressed("ui_cancel"):
+			_builder.exit_build_mode()
+			_refresh_build_hud()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_just_pressed("char_interact"):
+			var placed := _builder.confirm_placement()
+			if placed == null:
+				_show_dialogue("Can't place there — blocked or out of bounds.")
+			else:
+				_show_dialogue("Placed a %s. (Esc exits build mode.)" % _builder.get_piece_label(_builder.get_selected_piece()))
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		_on_back_pressed()
 		get_viewport().set_input_as_handled()
@@ -85,6 +109,8 @@ func _process(delta: float) -> void:
 		camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
 	_poll_interactables()
 	_tick_defense()
+	if _builder != null and _builder.is_in_build_mode():
+		_builder._process(delta)
 
 	if _dialogue_timer > 0.0:
 		_dialogue_timer -= delta
@@ -160,6 +186,101 @@ func _setup_defense_visuals() -> void:
 		_defense_hud.add_child(panel)
 		_defense_hud.visible = false
 		add_child(_defense_hud)
+
+
+# -----------------------------------------------------------------------------
+# GUILD FREE-FORM BUILDER — grey-box placement system (GuildBuilder).
+# Triggered by GuildBuildTrigger; reuses the same Interactable pattern.
+# -----------------------------------------------------------------------------
+
+func _setup_builder() -> void:
+	var stage := get_node_or_null("SubViewportContainer/SubViewport/World3DStage")
+	var subvp := get_node_or_null("SubViewportContainer/SubViewport")
+	if stage == null or subvp == null:
+		return
+	var guild_mgr = get_node_or_null("/root/GuildManager")
+	var gid: String = "noguild"
+	if guild_mgr != null and guild_mgr.current != null:
+		gid = guild_mgr.current.guild_id
+
+	_builder = GuildBuilder.new()
+	_builder.name = "GuildBuilder"
+	add_child(_builder)
+
+	# Obstacles: anything already in the world the player shouldn't build on.
+	var obstacles: Array = []
+	for n in stage.get_children():
+		if n is Node3D and (n is GuildResourceNode or n.name == "BuildPad" or n.name == "GuildDefenseTrigger"):
+			obstacles.append({"pos": n.global_position, "radius": 1.5})
+	_builder.bind(stage, camera_3d, subvp, gid, obstacles)
+	_builder.build_mode_changed.connect(func(_a, _p): _refresh_build_hud())
+	_builder.piece_placed.connect(func(_id, _pos): _refresh_build_hud())
+
+	_setup_build_hud()
+
+
+func _setup_build_hud() -> void:
+	if _build_hud != null:
+		return
+	_build_hud = CanvasLayer.new()
+	_build_hud.name = "GuildBuildHUD"
+	_build_hud.layer = 21
+	_build_hud.visible = false
+
+	var panel := Panel.new()
+	panel.name = "Palette"
+	panel.position = Vector2(40, 180)
+	panel.custom_minimum_size = Vector2(240, 60)
+	_build_palette = VBoxContainer.new()
+	_build_palette.name = "Pieces"
+	_build_palette.add_theme_constant_override("separation", 6)
+	panel.add_child(_build_palette)
+
+	var hint := Label.new()
+	hint.name = "Hint"
+	hint.text = "Pick a piece, move cursor, [E] place, [Esc] exit"
+	hint.position = Vector2(0, 34)
+	panel.add_child(hint)
+
+	_build_hud.add_child(panel)
+	add_child(_build_hud)
+
+
+## Called by GuildBuildTrigger when the player interacts with the build station.
+func _launch_guild_build() -> void:
+	if _builder == null:
+		return
+	# Default to the first piece so entering build mode is immediate.
+	var first_id: String = _builder.get_piece_ids()[0] if _builder.get_piece_ids().size() > 0 else ""
+	if first_id == "":
+		return
+	_builder.enter_build_mode(first_id)
+	_refresh_build_hud()
+	_show_dialogue("Build Mode: %s selected. Move the cursor, [E] to place, [Esc] to exit." % _builder.get_piece_label(first_id))
+
+
+func _refresh_build_hud() -> void:
+	if _build_hud == null or _build_palette == null or _builder == null:
+		return
+	var active := _builder.is_in_build_mode()
+	_build_hud.visible = active
+	if not active:
+		return
+	# Rebuild the palette each refresh so the selected piece is highlighted.
+	for c in _build_palette.get_children():
+		c.queue_free()
+	var selected := _builder.get_selected_piece()
+	for pid in _builder.get_piece_ids():
+		var btn := Button.new()
+		btn.text = _builder.get_piece_label(pid)
+		btn.focus_mode = Control.FOCUS_NONE
+		if pid == selected:
+			btn.text = "> " + btn.text
+		btn.pressed.connect(func():
+			_builder.enter_build_mode(pid)
+			_refresh_build_hud()
+		)
+		_build_palette.add_child(btn)
 
 
 func _launch_guild_defense() -> void:

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://djs67abinnagi"
+
+[deps]
+
+files=["res://assets/ui/cards/icons/card_ui_atlas_layout.0.translation", "res://assets/ui/cards/icons/card_ui_atlas_layout.0.translation"]
+
+source_file="res://assets/ui/cards/icons/card_ui_atlas_layout.csv"
+dest_files=["res://assets/ui/cards/icons/card_ui_atlas_layout.0.translation", "res://assets/ui/cards/icons/card_ui_atlas_layout.0.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

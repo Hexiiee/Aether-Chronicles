@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://aetherling_protagonist_25d_scene" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
 [ext_resource type="Script" path="res://scripts/world/guild_resource_node.gd" id="4_res"]
 [ext_resource type="Script" path="res://scripts/world/guild_build_pad.gd" id="5_pad"]
+[ext_resource type="Script" path="res://scripts/world/guild_defense_trigger.gd" id="6_def"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(80, 0.4, 60)
@@ -84,6 +85,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 [node name="BuildPad" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -2)
 script = ExtResource("5_pad")
+
+[node name="GuildDefenseTrigger" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+script = ExtResource("6_def")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

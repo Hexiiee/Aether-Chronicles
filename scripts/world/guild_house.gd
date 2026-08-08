@@ -14,6 +14,8 @@ extends Control
 # =============================================================================
 
 const HUB_SCENE_PATH := "res://scenes/world/stonewarren_hub.tscn"
+const GuildDefense := preload("res://scripts/world/guild_defense.gd")
+const ElementData := preload("res://scripts/systems/element_data.gd")
 
 @onready var camera_3d: Camera3D = $SubViewportContainer/SubViewport/World3DStage/Camera3D
 @onready var protagonist: Node3D = $SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D
@@ -28,6 +30,15 @@ var _dialogue_timer: float = 0.0
 var _camera_follow_enabled: bool = true
 var _active_interactable: Interactable = null
 
+# Guild Defense event (subclasses SupplyCrateDefense). Created on demand when the
+# player interacts with the defendable structure; drives its own real-time loop.
+var _defense: GuildDefense = null
+var _defense_active: bool = false
+var _defense_hud: CanvasLayer = null
+var _hud_struct_bar: ProgressBar = null
+var _hud_wave_label: Label = null
+var _enemy_visual_root: Node3D = null
+
 
 func _ready() -> void:
 	if back_btn != null:
@@ -35,6 +46,7 @@ func _ready() -> void:
 		back_btn.pressed.connect(_on_back_pressed)
 	_update_region_label()
 	_update_status()
+	_setup_defense_visuals()
 	if protagonist != null:
 		protagonist.set_physics_process(true)
 
@@ -67,10 +79,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_camera_follow_enabled = false
 	if camera_3d != null and protagonist != null and _camera_follow_enabled:
 		var target := protagonist.global_position + Vector3(0, 4.0, 7.5)
 		camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
 	_poll_interactables()
+	_tick_defense()
 
 	if _dialogue_timer > 0.0:
 		_dialogue_timer -= delta
@@ -105,6 +119,157 @@ func _poll_interactables() -> void:
 
 	if best != null and Input.is_action_just_pressed("char_interact"):
 		best.try_interact()
+
+
+# -----------------------------------------------------------------------------
+# GUILD DEFENSE EVENT — reuses the SupplyCrateDefense real-time wave engine via
+# the GuildDefense subclass. One player defends the guild structure; difficulty
+# scales by the guild's opted-in roster count. Triggered by GuildDefenseTrigger.
+# -----------------------------------------------------------------------------
+
+func _setup_defense_visuals() -> void:
+	var stage := get_node_or_null("SubViewportContainer/SubViewport/World3DStage")
+	if stage == null:
+		return
+	if stage.get_node_or_null("DefenseEnemies") == null:
+		_enemy_visual_root = Node3D.new()
+		_enemy_visual_root.name = "DefenseEnemies"
+		stage.add_child(_enemy_visual_root)
+	else:
+		_enemy_visual_root = stage.get_node_or_null("DefenseEnemies")
+
+	if _defense_hud == null:
+		_defense_hud = CanvasLayer.new()
+		_defense_hud.name = "GuildDefenseHUD"
+		_defense_hud.layer = 20
+		var panel := Panel.new()
+		panel.name = "Bar"
+		panel.position = Vector2(40, 100)
+		panel.custom_minimum_size = Vector2(360, 60)
+		_hud_struct_bar = ProgressBar.new()
+		_hud_struct_bar.name = "StructBar"
+		_hud_struct_bar.custom_minimum_size = Vector2(320, 22)
+		_hud_struct_bar.position = Vector2(20, 14)
+		_hud_struct_bar.max_value = 100.0
+		_hud_struct_bar.value = 100.0
+		panel.add_child(_hud_struct_bar)
+		_hud_wave_label = Label.new()
+		_hud_wave_label.name = "WaveLabel"
+		_hud_wave_label.position = Vector2(20, 36)
+		panel.add_child(_hud_wave_label)
+		_defense_hud.add_child(panel)
+		_defense_hud.visible = false
+		add_child(_defense_hud)
+
+
+func _launch_guild_defense() -> void:
+	if _defense_active:
+		return
+	if protagonist != null:
+		protagonist.set_physics_process(false)
+	if _defense != null and is_instance_valid(_defense):
+		_defense.queue_free()
+	_defense = GuildDefense.new()
+	add_child(_defense)
+
+	var gm := get_node_or_null("/root/GameManager")
+	var team: Array = gm.team if (gm != null and gm.team.size() > 0) else []
+	var elements: Array = []
+	if gm != null and gm.has_method("get_team_elements"):
+		elements = gm.get_team_elements()
+	if elements.is_empty():
+		elements = [ElementData.Element.TERRA]
+	var region: String = gm.get_current_region_id() if gm != null else "guild_house"
+
+	# Opted-in roster proxy: full guild member count (no weekend-flag model yet).
+	var opted_in: int = 1
+	var guild_mgr = get_node_or_null("/root/GuildManager")
+	if guild_mgr != null and guild_mgr.current != null:
+		opted_in = guild_mgr.current.member_count()
+
+	var wallet = gm.wallet if gm != null else null
+	_defense.configure(opted_in, "Normal", region, team, elements, wallet, null)
+	_defense.defense_ended.connect(_on_guild_defense_ended)
+	_defense.start_defense()
+	_begin_defense_camera()
+	_show_dialogue("Guild Defense started! Waves: %d. Defend the structure until it falls or all waves clear." % _defense.get_total_waves())
+	if protagonist != null:
+		protagonist.set_physics_process(true)
+
+
+func _on_guild_defense_ended(victory: bool, waves_survived: int, total_waves: int) -> void:
+	var msg: String = "Guild Defense %s! Survived %d/%d waves." % ["WON" if victory else "LOST", waves_survived, total_waves]
+	_show_dialogue(msg)
+	_end_defense_camera()
+	if _defense != null and is_instance_valid(_defense):
+		_defense.queue_free()
+		_defense = null
+
+
+func _begin_defense_camera() -> void:
+	_defense_active = true
+	_camera_follow_enabled = false
+	if protagonist != null:
+		protagonist.global_position = Vector3(4.0, 0.0, 6.0)
+	if camera_3d != null:
+		camera_3d.global_position = Vector3(10.0, 9.0, 16.0)
+		camera_3d.look_at(Vector3(0, 0.8, 6.0), Vector3(0, 1, 0))
+	if _defense_hud != null:
+		_defense_hud.visible = true
+		_sync_defense_visuals()
+
+
+func _end_defense_camera() -> void:
+	_defense_active = false
+	_camera_follow_enabled = true
+	if _defense_hud != null:
+		_defense_hud.visible = false
+	_clear_enemy_visuals()
+
+
+func _sync_defense_visuals() -> void:
+	if _defense == null or not is_instance_valid(_defense):
+		return
+	if _hud_struct_bar != null:
+		_hud_struct_bar.max_value = _defense.get_structure_max_hp()
+		_hud_struct_bar.value = _defense.get_structure_hp()
+	if _hud_wave_label != null:
+		_hud_wave_label.text = "Wave %d / %d" % [_defense.get_wave(), _defense.get_total_waves()]
+	var snap: Array = _defense.get_enemy_snapshot()
+	var seen := {}
+	for s in snap:
+		var e: Dictionary = s
+		var key: int = e["ref"].hash()
+		seen[key] = true
+		var box: MeshInstance3D = _enemy_visual_root.get_node_or_null("Enemy%d" % key) if _enemy_visual_root != null else null
+		if box == null and _enemy_visual_root != null:
+			box = MeshInstance3D.new()
+			box.name = "Enemy%d" % key
+			var cube := BoxMesh.new()
+			cube.size = Vector3(1.0, 1.4, 1.0)
+			box.mesh = cube
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(0.8, 0.2, 0.2)
+			box.material_override = mat
+			_enemy_visual_root.add_child(box)
+		if box != null:
+			box.global_position = e["pos"]
+	if _enemy_visual_root != null:
+		for child in _enemy_visual_root.get_children():
+			if not seen.has(child.name.to_int()) and child.name.begins_with("Enemy"):
+				child.queue_free()
+
+
+func _clear_enemy_visuals() -> void:
+	if _enemy_visual_root != null:
+		for child in _enemy_visual_root.get_children():
+			child.queue_free()
+
+
+## Drive defense visuals while the event is live (called from _process).
+func _tick_defense() -> void:
+	if _defense_active and _defense != null and is_instance_valid(_defense):
+		_sync_defense_visuals()
 
 
 ## Fallback dialogue used by Interactables that can't find a closer _show_dialogue.

@@ -5,6 +5,7 @@ class_name CombatManager
 # the global script-class cache has registered the freshly-added script.
 const SkillLoadoutManager := preload("res://scripts/systems/skill_loadout_manager.gd")
 const CadenceTiming := preload("res://scripts/systems/cadence_timing.gd")
+const RewardManager := preload("res://scripts/systems/reward_manager.gd")
 
 signal turn_started(unit: Dictionary)
 signal turn_ended(unit: Dictionary)
@@ -645,7 +646,52 @@ func _tick_statuses() -> void:
 
 func _end_combat(result: String) -> void:
 	state = State.ENDED
+	# Rewards are granted HERE, not in any UI listener, so every combat host
+	# (CombatUI, combat_arena_25d, headless sims, future screens) pays out
+	# consistently. combat_ended is still emitted for purely cosmetic UI
+	# (victory screens, logs) — reward payout no longer depends on a screen
+	# listening. Mirrors the former combat_ui.gd _grant_victory_rewards path.
+	_grant_rewards(result)
 	combat_ended.emit(result)
+
+
+## Grant kill rewards + EXP to the persisted wallet/progression on victory.
+## Moved out of combat_ui.gd so the payout is centralised in the domain layer.
+## No-op on defeat/draw (matches prior behaviour). Safe if autoloads are absent
+## (headless unit tests) — bails quietly without awarding.
+func _grant_rewards(result: String) -> void:
+	if result != "victory":
+		return
+	var gm = get_node_or_null("/root/GameManager")
+	if gm == null or gm.get("wallet") == null:
+		return
+	var wallet = gm.wallet
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var pity := {"counter": 0}
+	for enemy in enemy_team:
+		var region_id := get_active_region_id()
+		var danger_tier: int = RegionData.get_danger_tier(region_id) if region_id != "" else 1
+		var active_ids: Array = []
+		if gm.team.size() > 0:
+			for h in gm.team:
+				if h is HeroData:
+					active_ids.append(h.id)
+		var is_boss: bool = bool(enemy.get("is_boss", false))
+		var drop = RewardManager.roll_kill_drop(
+			region_id if region_id != "" else "emberhold",
+			is_boss, 1.0, [enemy.get("lck", 50)], rng, pity)
+		wallet.apply_drop(drop)
+		if gm.progression != null:
+			var kill_type := "normal"
+			if is_boss:
+				kill_type = "boss"
+			gm.progression.grant_kill_exp(active_ids, danger_tier, kill_type)
+	wallet.save_progress()
+	if gm.element_discovery != null:
+		gm.element_discovery.save_progress()
+	if gm.progression != null:
+		gm.progression.save_progress()
 
 func get_current_unit() -> Dictionary:
 	if turn_order.is_empty():

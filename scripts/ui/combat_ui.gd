@@ -1,8 +1,6 @@
 extends Control
 class_name CombatUI
 
-const RewardManager := preload("res://scripts/systems/reward_manager.gd")
-
 # PlayerGrid/EnemyGrid/TopPanel/BottomPanel are siblings of this CombatUI node
 # under the shared HUD parent (CombatUI's parent is HUD), not children of it —
 # reference them via ".." (i.e. $"../PlayerGrid").
@@ -97,50 +95,11 @@ func _on_combat_ended(result: String) -> void:
 	_add_log("Combat ended: %s" % result)
 	if end_turn_button:
 		end_turn_button.disabled = true
+	# Reward payout now happens centrally in CombatManager._end_combat(), so it
+	# fires for every combat host regardless of which screen is showing. This
+	# listener is cosmetic only (UI state + victory log line).
 	if result == "victory":
-		_grant_victory_rewards()
-
-# Step 5/6 of the vertical slice: award kill rewards to the persisted wallet and
-# save both the wallet and element-discovery progress.
-func _grant_victory_rewards() -> void:
-	var gm = get_node_or_null("/root/GameManager")
-	if gm == null or gm.get("wallet") == null:
-		return
-	var wallet = gm.wallet
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var pity := {"counter": 0}
-	var total := 0
-	for enemy in combat_manager.enemy_team:
-		# Region + active party drive both loot and EXP (Section 23 / 27.1).
-		var region_id := ""
-		if gm.world_manager != null:
-			region_id = gm.world_manager.current_region_id
-		var danger_tier: int = RegionData.get_danger_tier(region_id) if region_id != "" else 1
-		var active_ids: Array = []
-		if gm.team.size() > 0:
-			for h in gm.team:
-				if h is HeroData:
-					active_ids.append(h.id)
-		var is_boss: bool = bool(enemy.get("is_boss", false))
-		var drop = RewardManager.roll_kill_drop(region_id if region_id != "" else "emberhold", is_boss, 1.0, [enemy.get("lck", 50)], rng, pity)
-		var applied = wallet.apply_drop(drop)
-		total += int(applied.get("currency_gained", 0))
-		# Section 27.1 — grant EXP for this kill (Aetherling always; active heroes only).
-		if gm.progression != null:
-			var kill_type := "normal"
-			if is_boss:
-				kill_type = "boss"
-			gm.progression.grant_kill_exp(active_ids, danger_tier, kill_type)
-	wallet.save_progress()
-	if gm.element_discovery != null:
-		gm.element_discovery.save_progress()
-	if gm.progression != null:
-		gm.progression.save_progress()
-	var prog_msg := ""
-	if gm.progression != null:
-		prog_msg = " (Aetherling Lv%d)" % gm.progression.aetherling_level
-	_add_log("Victory! +%d currency awarded & saved.%s" % [total, prog_msg])
+		_add_log("Victory! Rewards granted by CombatManager.")
 
 func _on_damage_dealt(target: Dictionary, amount: int, element: ElementData.Element) -> void:
 	var card = unit_nodes.get(target)

@@ -39,12 +39,17 @@ signal card_debug(step: String, ok: bool, detail: String)
 # Info panel nodes
 @onready var name_label: Label = $CardRoot/InfoPanel/NameLabel
 @onready var element_badge: Label = $CardRoot/InfoPanel/ElementBadge
+@onready var element_icon: TextureRect = $CardRoot/InfoPanel/ElementIcon
 @onready var tier_label: Label = $CardRoot/InfoPanel/TierLabel
 @onready var rarity_stars: Label = $CardRoot/InfoPanel/RarityStars
-@onready var stat_hp: Label = $CardRoot/InfoPanel/Stats/HP
-@onready var stat_atk: Label = $CardRoot/InfoPanel/Stats/ATK
-@onready var stat_def: Label = $CardRoot/InfoPanel/Stats/DEF
-@onready var stat_spd: Label = $CardRoot/InfoPanel/Stats/SPD
+@onready var stat_hp: Label = $CardRoot/InfoPanel/Stats/HP/HP_Label
+@onready var stat_atk: Label = $CardRoot/InfoPanel/Stats/ATK/ATK_Label
+@onready var stat_def: Label = $CardRoot/InfoPanel/Stats/DEF/DEF_Label
+@onready var stat_spd: Label = $CardRoot/InfoPanel/Stats/SPD/SPD_Label
+@onready var stat_hp_icon: TextureRect = $CardRoot/InfoPanel/Stats/HP/HP_Icon
+@onready var stat_atk_icon: TextureRect = $CardRoot/InfoPanel/Stats/ATK/ATK_Icon
+@onready var stat_def_icon: TextureRect = $CardRoot/InfoPanel/Stats/DEF/DEF_Icon
+@onready var stat_spd_icon: TextureRect = $CardRoot/InfoPanel/Stats/SPD/SPD_Icon
 
 # ---- State ----
 var hero: HeroData = null
@@ -314,23 +319,37 @@ func _apply_info_panel(level: int) -> void:
 		if not discovered:
 			element_badge.text = "???"
 			element_badge.modulate = Color(0.5, 0.5, 0.5, 1)
+			if element_icon:
+				element_icon.texture = null
 		else:
 			element_badge.text = ElementData.get_element_name(hero.primary_element)
 			element_badge.modulate = elem_color
+			# Baked element badge icon (icon_element_<element>.png).
+			if element_icon and _ELEMENT_KEYS.has(hero.primary_element):
+				var ip := "res://assets/ui/cards/icons/icon_element_%s.png" % _ELEMENT_KEYS[hero.primary_element]
+				element_icon.texture = _load_baked_texture(ip)
 
 	if rarity_stars:
 		rarity_stars.text = "★".repeat(mini(hero.card_frame_tier, 4))
 
-	# Stat display at the given level.
+	# Stat display at the given level, each preceded by its baked stat icon.
 	var stats := hero.get_total_stats(level)
-	if stat_hp:
-		stat_hp.text = "HP %d" % stats.get("HP", 0)
-	if stat_atk:
-		stat_atk.text = "ATK %d" % stats.get("ATK", 0)
-	if stat_def:
-		stat_def.text = "DEF %d" % stats.get("DEF", 0)
-	if stat_spd:
-		stat_spd.text = "SPD %d" % stats.get("SPD", 0)
+	var stat_icons := {
+		"HP": [stat_hp, stat_hp_icon, "star"],
+		"ATK": [stat_atk, stat_atk_icon, "sword"],
+		"DEF": [stat_def, stat_def_icon, "shield"],
+		"SPD": [stat_spd, stat_spd_icon, "boot"],
+	}
+	for key in stat_icons.keys():
+		var entry: Array = stat_icons[key]
+		var label: Label = entry[0]
+		var icon: TextureRect = entry[1]
+		var icon_name: String = entry[2]
+		if label:
+			label.text = "%s %d" % [key, stats.get(key, 0)]
+		if icon:
+			var ip := "res://assets/ui/cards/icons/icon_%s.png" % icon_name
+			icon.texture = _load_baked_texture(ip)
 
 
 func _apply_particles() -> void:

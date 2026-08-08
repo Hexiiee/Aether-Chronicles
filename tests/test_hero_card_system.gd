@@ -172,6 +172,28 @@ static func test_hero_card_view_instantiation() -> void:
 		if card_view.has_method("set_hero"):
 			card_view.call("set_hero", hero)
 			assert_eq(card_view.get("hero"), hero, "Card view stores hero for element %d" % elem)
+			# Baked art wiring: stat icons must always load.
+			assert_true(card_view.get("stat_atk_icon") != null and card_view.get("stat_atk_icon").texture != null,
+				"ATK stat icon texture loaded for element %d" % elem)
+			assert_true(card_view.get("stat_def_icon") != null and card_view.get("stat_def_icon").texture != null,
+				"DEF stat icon texture loaded for element %d" % elem)
+			assert_true(card_view.get("stat_hp_icon") != null and card_view.get("stat_hp_icon").texture != null,
+				"HP stat icon texture loaded for element %d" % elem)
+			assert_true(card_view.get("stat_spd_icon") != null and card_view.get("stat_spd_icon").texture != null,
+				"SPD stat icon texture loaded for element %d" % elem)
+			# Element badge icon loads for non-hidden elements (hidden, undiscovered
+			# elements intentionally hide it — mirrors the ElementBadge "???" path).
+			var is_hidden := ElementData.is_hidden(elem)
+			var discovered := true
+			var gm = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameManager")
+			if is_hidden and gm != null and gm.element_discovery != null:
+				discovered = gm.element_discovery.is_discovered(elem)
+			if not is_hidden or discovered:
+				assert_true(card_view.get("element_icon") != null and card_view.get("element_icon").texture != null,
+					"Element badge icon texture loaded for element %d" % elem)
+			else:
+				assert_true(card_view.get("element_icon") == null or card_view.get("element_icon").texture == null,
+					"Undiscovered hidden element %d hides its badge icon" % elem)
 		else:
 			assert_true(true, "Card view instantiated cleanly for element %d" % elem)
 

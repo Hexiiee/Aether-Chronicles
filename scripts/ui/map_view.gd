@@ -46,6 +46,12 @@ var _hovered_index: int = -1
 var _filter: String = ""
 var _marker_radius: float = 10.0
 
+## Region-level fog state, derived from the POI cluster each refresh. Keyed by
+## region id -> {"center": Vector2, "radius": float, "discovered": bool,
+## "display_name": String}. Undiscovered regions render as a dark "???" tile
+## (full World Map only). Mirrors the locked-element-card convention.
+var _region_footprints: Dictionary = {}
+
 @onready var _bg: ColorRect = $Backdrop
 @onready var _labels: Control = $Labels
 
@@ -63,8 +69,9 @@ func refresh(player_pos: Vector2 = Vector2.ZERO, now_unix: int = 0, weekday: int
 		_pois = []
 	else:
 		_pois = map_system.build_pois(now_unix, weekday)
-		if _filter != "":
-			_pois = map_system.filter_pois(_pois, _filter)
+	if _filter != "":
+		_pois = map_system.filter_pois(_pois, _filter)
+	_compute_region_footprints()
 	queue_redraw()
 	_rebuild_labels()
 
@@ -101,6 +108,59 @@ func _compute_bounds() -> Rect2:
 	return Rect2(min_x - pad_x, min_y - pad_y, (max_x - min_x) + pad_x * 2.0, (max_y - min_y) + pad_y * 2.0)
 
 
+## Group POIs by region and derive an approximate circular footprint from the
+## POI cluster positions. A region is "discovered" once any of its POIs reports
+## a discovered/active state (the beacon is the canonical marker). Cost is tiny
+## — a few dozen POIs at most.
+func _compute_region_footprints() -> void:
+	_region_footprints.clear()
+	if map_system == null:
+		return
+	var clusters: Dictionary = {}  # region_id -> [positions...]
+	for p in _pois:
+		var rid: String = p.get("region_id", "")
+		if rid.is_empty():
+			continue
+		if not clusters.has(rid):
+			clusters[rid] = []
+		clusters[rid].append(p)
+
+	for rid in clusters.keys():
+		var positions: Array = clusters[rid]
+		var cx := 0.0
+		var cy := 0.0
+		for pos in positions:
+			cx += pos.get("position", Vector2.ZERO).x
+			cy += pos.get("position", Vector2.ZERO).y
+		cx /= float(positions.size())
+		cy /= float(positions.size())
+		var max_dist := 0.0
+		for pos in positions:
+			max_dist = max(max_dist, pos.get("position", Vector2.ZERO).distance_to(Vector2(cx, cy)))
+		# Pad so the tile comfortably contains the POI cluster + labels.
+		var radius := max_dist + 36.0
+		# Discovered once the beacon POI for the region is DISCOVERED/ACTIVE.
+		var discovered := false
+		for p in positions:
+			var st: int = int(p.get("state", MapSystem.IconState.UNDISCOVERED))
+			if st == MapSystem.IconState.DISCOVERED or st == MapSystem.IconState.ACTIVE:
+				discovered = true
+				break
+		var name := ""
+		for p in positions:
+			if not p.get("display_name", "").ends_with("Beacon") and not p.get("display_name", "").ends_with("Hunting Ground") and not p.get("display_name", "").ends_with("Spawn"):
+				name = p.get("display_name", "")
+				break
+		if name.is_empty() and positions.size() > 0:
+			name = positions[0].get("display_name", "").replace(" Beacon", "")
+		_region_footprints[rid] = {
+			"center": Vector2(cx, cy),
+			"radius": radius,
+			"discovered": discovered,
+			"display_name": name,
+		}
+
+
 ## Map a world position to a local pixel position within this control.
 func _world_to_local(pos: Vector2, bounds: Rect2) -> Vector2:
 	if bounds.size.x <= 0 or bounds.size.y <= 0:
@@ -116,6 +176,26 @@ func _draw() -> void:
 	var bounds := _compute_bounds()
 	if bounds.size.x <= 0 or size.x <= 0:
 		return
+
+	# Region-level fog tiles — full World Map only (minimap keeps marker-level
+	# dimming per the fog-of-war design). Undiscovered regions are drawn as a
+	# dark solid tile with a greyed outline, matching the locked-element-card
+	# "???" convention; discovered regions get a faint outline so the map reads
+	# as a set of places rather than a scatter of markers.
+	if not compact:
+		for rid in _region_footprints.keys():
+			var fp: Dictionary = _region_footprints[rid]
+			var center := _world_to_local(fp["center"], bounds)
+			var radius: float = float(fp["radius"]) * (size.x / bounds.size.x)
+			var rect := Rect2(center.x - radius, center.y - radius, radius * 2.0, radius * 2.0)
+			if not fp["discovered"]:
+				# Dark obscured tile + dim outline (the "fog").
+				draw_rect(rect, Color(0.05, 0.06, 0.09, 0.82))
+				draw_rect(rect, Color(0.30, 0.30, 0.34, 1.0), false, 2.0)
+			else:
+				# Discovered: subtle filled tint + brighter outline.
+				draw_rect(rect, Color(0.20, 0.30, 0.45, 0.18))
+				draw_rect(rect, Color(0.45, 0.60, 0.85, 0.55), false, 1.5)
 
 	# Subtle grid for spatial readability.
 	var step := 64.0
@@ -168,6 +248,22 @@ func _rebuild_labels() -> void:
 	if compact:
 		return
 	var bounds := _compute_bounds()
+	# Region titles (full World Map only). Undiscovered regions show "???"
+	# in the locked-element-card magenta; discovered show their real name.
+	for rid in _region_footprints.keys():
+		var fp: Dictionary = _region_footprints[rid]
+		var center := _world_to_local(fp["center"], bounds)
+		var rlbl := Label.new()
+		if fp["discovered"]:
+			rlbl.text = fp["display_name"]
+			rlbl.modulate = Color(0.85, 0.92, 1.0, 0.9)
+		else:
+			rlbl.text = "???"
+			rlbl.modulate = Color(0.9, 0.3, 0.9, 0.95)  # magenta, locked convention
+		rlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rlbl.position = center - Vector2(28.0, 9.0)
+		rlbl.add_theme_font_size_override("font_size", 16)
+		_labels.add_child(rlbl)
 	for i in range(_pois.size()):
 		var p: Dictionary = _pois[i]
 		var pos := _world_to_local(p.get("position", Vector2.ZERO), bounds)

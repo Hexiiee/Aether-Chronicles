@@ -28,11 +28,33 @@ const REGION_SCENES: Dictionary = {
 }
 
 var current_region_id: String = DEFAULT_REGION
+## Runtime cache of which regions the player has entered, keyed by region id.
+## Backed by persistent `region_<id>` player flags (saved through
+## ElementDiscoveryManager) so fog-of-war state survives a relaunch.
 var visited_regions: Dictionary = {}
 
 
 func _ready() -> void:
+	_hydrate_visited_from_flags()
 	visited_regions[current_region_id] = true
+
+
+## Load saved region-visit progress into the runtime cache on startup.
+func _hydrate_visited_from_flags() -> void:
+	var gm := get_parent()
+	if gm == null or not gm.has_method("get_player_flag"):
+		return
+	for id in RegionData.get_all_region_ids():
+		if gm.get_player_flag("region_%s" % id, false):
+			visited_regions[id] = true
+
+
+## Persist a region visit into the player-flag save (reuses the existing
+## ElementDiscoveryManager save path — no new save logic).
+func _set_region_visited_flag(region_id: String) -> void:
+	var gm := get_parent()
+	if gm != null and gm.has_method("set_player_flag"):
+		gm.set_player_flag("region_%s" % region_id, true)
 
 
 # -----------------------------------------------------------------------------
@@ -57,6 +79,7 @@ func enter_region(region_id: String) -> bool:
 	var previous_buff := RegionData.get_buff_element(previous)
 	current_region_id = region_id
 	visited_regions[region_id] = true
+	_set_region_visited_flag(region_id)
 
 	region_entered.emit(region_id, previous)
 
@@ -195,3 +218,7 @@ func reset() -> void:
 	current_region_id = DEFAULT_REGION
 	visited_regions.clear()
 	visited_regions[current_region_id] = true
+	var gm := get_parent()
+	if gm != null and gm.has_method("set_player_flag"):
+		for id in RegionData.get_all_region_ids():
+			gm.set_player_flag("region_%s" % id, false)

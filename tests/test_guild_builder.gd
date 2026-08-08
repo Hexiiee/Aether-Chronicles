@@ -24,17 +24,27 @@ static func _assert(cond: bool, msg: String) -> void:
 static func run_all_tests() -> void:
 	_cleanup_saves()
 	print("=== CHECKPOINT: GUILD FREE-FORM BUILDER (grey-box placement) ===")
-	_test_palette_selection()
-	_test_overlap_rejection()
-	_test_placement_and_undo()
-	_test_save_reload_roundtrip()
+	# A single dedicated test-root keeps the world-factory self-contained: every
+	# node the tests create lives under here and is freed wholesale at the end,
+	# so the suite never pollutes Engine.get_main_loop().root with leaked
+	# SubViewports between runs (the old pattern added worlds straight to root and
+	# never freed them — the "world-factory" hang/leak the regression harness hit).
+	var test_root := Node.new()
+	test_root.name = "GuildBuilderTestRoot"
+	Engine.get_main_loop().root.add_child(test_root)
+	_test_palette_selection(test_root)
+	_test_overlap_rejection(test_root)
+	_test_placement_and_undo(test_root)
+	_test_save_reload_roundtrip(test_root)
+	test_root.queue_free()
 	print()
 	print("Passed: %d | Failed: %d" % [_passed, _failed])
 
 
 # Build a fake stage + camera so the builder can bind and place nodes. The
-# stage is added to the live test tree so global transforms resolve (otherwise
-# global_position writes are no-ops and overlap checks read stale origins).
+# stage is added to a dedicated test root (not Engine.get_main_loop().root) so
+# global transforms resolve (otherwise global_position writes are no-ops and
+# overlap checks read stale origins) and everything is freed cleanly.
 static func _make_world(root: Node) -> Dictionary:
 	var stage := Node3D.new()
 	stage.name = "World3DStage"
@@ -54,10 +64,10 @@ static func _make_world(root: Node) -> Dictionary:
 	return {"stage": stage, "cam": cam, "vp": vp, "obstacle": ob}
 
 
-static func _test_palette_selection() -> void:
+static func _test_palette_selection(root: Node) -> void:
 	print("T1 palette selection state machine")
 	var b := GuildBuilder.new()
-	var w := _make_world(Engine.get_main_loop().root)
+	var w := _make_world(root)
 	b.bind(w["stage"], w["cam"], w["vp"], "tg_palette", [])
 	_assert(b.get_piece_ids().size() >= 5, "palette should have >=5 pieces (got %d)" % b.get_piece_ids().size())
 	_assert(not b.is_in_build_mode(), "should start outside build mode")
@@ -72,12 +82,14 @@ static func _test_palette_selection() -> void:
 	b.exit_build_mode()
 	_assert(not b.is_in_build_mode(), "should leave build mode on exit")
 	print("   pieces=%d selected=%s" % [b.get_piece_ids().size(), b.get_selected_piece()])
+	b.queue_free()
+	_free_world(w)
 
 
-static func _test_overlap_rejection() -> void:
+static func _test_overlap_rejection(root: Node) -> void:
 	print("T2 overlap / bounds rejection")
 	var b := GuildBuilder.new()
-	var w := _make_world(Engine.get_main_loop().root)
+	var w := _make_world(root)
 	# Obstacle at origin with radius 1.5 -> placing within ~2.2m must fail.
 	b.bind(w["stage"], w["cam"], w["vp"], "tg_overlap", [{"pos": Vector3(0, 0, 0), "radius": 1.5}])
 	b.enter_build_mode("bench")
@@ -94,12 +106,14 @@ static func _test_overlap_rejection() -> void:
 	var rejected_stack := not b._is_valid_placement(Vector3(10, 0, 10))
 	_assert(rejected_stack, "second placement overlapping existing building should be rejected")
 	b.exit_build_mode()
+	b.queue_free()
+	_free_world(w)
 
 
-static func _test_placement_and_undo() -> void:
+static func _test_placement_and_undo(root: Node) -> void:
 	print("T3 placement adds a node; undo removes it")
 	var b := GuildBuilder.new()
-	var w := _make_world(Engine.get_main_loop().root)
+	var w := _make_world(root)
 	b.bind(w["stage"], w["cam"], w["vp"], "tg_undo", [])
 	b.enter_build_mode("wall")
 	var before := b.get_placed_count()
@@ -116,13 +130,15 @@ static func _test_placement_and_undo() -> void:
 	_assert(undone, "undo_last should succeed")
 	_assert(b.get_placed_count() == before, "placed count should return to baseline after undo")
 	b.exit_build_mode()
+	b.queue_free()
+	_free_world(w)
 
 
-static func _test_save_reload_roundtrip() -> void:
+static func _test_save_reload_roundtrip(root: Node) -> void:
 	print("T4 save -> reload round-trips placed set (user:// per guild id)")
 	var gid := "rt_guild"
 	var b1 := GuildBuilder.new()
-	var w1 := _make_world(Engine.get_main_loop().root)
+	var w1 := _make_world(root)
 	b1.bind(w1["stage"], w1["cam"], w1["vp"], gid, [])
 	b1.enter_build_mode("bench")
 	b1.confirm_placement_at(Vector3(5, 0, 5))
@@ -130,10 +146,12 @@ static func _test_save_reload_roundtrip() -> void:
 	b1.exit_build_mode()
 	var saved_count := b1.get_placed_count()
 	_assert(saved_count == 2, "should have placed 2 buildings (got %d)" % saved_count)
+	b1.queue_free()
+	_free_world(w1)
 
 	# Simulate a fresh session: new builder, same guild id, same stage shape.
 	var b2 := GuildBuilder.new()
-	var w2 := _make_world(Engine.get_main_loop().root)
+	var w2 := _make_world(root)
 	b2.bind(w2["stage"], w2["cam"], w2["vp"], gid, [])
 	_assert(b2.get_placed_count() == saved_count, "reloaded builder should restore placed count (got %d, want %d)" % [b2.get_placed_count(), saved_count])
 	var recs := b2.get_placed_records()
@@ -142,6 +160,8 @@ static func _test_save_reload_roundtrip() -> void:
 		if r.get("piece_id") == "bench":
 			has_bench = true
 	_assert(has_bench, "reloaded records should include the bench piece")
+	b2.queue_free()
+	_free_world(w2)
 	# Cleanup the save file so the test is deterministic across runs.
 	var path := "user://guild_buildings_%s.save" % gid
 	if FileAccess.file_exists(path):
@@ -155,3 +175,13 @@ static func _cleanup_saves() -> void:
 		var p := "user://guild_buildings_%s.save" % gid
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
+
+
+## Free every node a _make_world() call created. The stage/camera/obstacle are
+## children of `stage`; the SubViewport is a sibling on the test root. Freeing
+## the tree roots frees their subtrees.
+static func _free_world(w: Dictionary) -> void:
+	if w.has("vp") and is_instance_valid(w["vp"]):
+		w["vp"].queue_free()
+	if w.has("stage") and is_instance_valid(w["stage"]):
+		w["stage"].queue_free()

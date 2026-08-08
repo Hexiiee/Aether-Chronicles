@@ -125,6 +125,15 @@ static func create_monster_texture(element_name: String, frame: int = 0, size: V
 	return tex
 
 
+static func _draw_single_eye(img: Image, head_center: Vector2, head_r: float, side: int) -> void:
+	var eye_col := Color(1.0, 1.0, 1.0, 1.0)
+	var pos := Vector2(head_center.x + head_r * 0.45 * float(side), head_center.y + head_r * 0.1)
+	for y in range(img.get_height()):
+		for x in range(img.get_width()):
+			if Vector2(x, y).distance_to(pos) <= head_r * 0.2:
+				img.set_pixel(x, y, eye_col)
+
+
 # ---- internal drawing helpers (all binary-alpha) --------------------------
 
 static func _draw_outline_border(img: Image, head_center: Vector2, head_r: float, center: Vector2, body_w: float, body_top: float, body_bottom: float, col: Color, thickness: int) -> void:

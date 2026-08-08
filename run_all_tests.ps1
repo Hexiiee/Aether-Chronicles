@@ -90,7 +90,11 @@ foreach ($t in Get-ChildItem "$project\tests\test_*.gd" | Sort-Object Name) {
 	# test_stonewarren_hub has `run_all_tests` but it is a non-static async coroutine
 	# (uses `await` for D3 ceremony frame), so it must run via --script where the
 	# SceneTree main loop is live and deferred/awaited calls resolve correctly.
-	$scriptStyleExceptions = @("test_stonewarren_hub")
+	# test_moplet_feet_slot is likewise `extends SceneTree` with an async
+	# run_all_tests(); dispatched through the scene harness it is never awaited and
+	# trips the 45s watchdog, so run it via --script where its _init drives the
+	# coroutine to completion.
+	$scriptStyleExceptions = @("test_stonewarren_hub", "test_moplet_feet_slot")
 	$useScript = (-not $hasRunAll) -or ($scriptStyleExceptions -contains $base)
 	$out = Join-Path $logdir ($base + ".txt")
 

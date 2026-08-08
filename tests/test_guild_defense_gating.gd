@@ -26,10 +26,18 @@ static func _assert(cond: bool, msg: String) -> void:
 
 static func run_all_tests() -> void:
 	print("=== CHECKPOINT: GUILD DEFENSE WEEKEND GATING ===")
+	# A single dedicated test-root keeps the world-factory self-contained: every
+	# node the tests create lives under here and is freed wholesale at the end,
+	# instead of being added straight to Engine.get_main_loop().root and leaked
+	# (the "world-factory" hang/leak the regression harness hit).
+	var test_root := Node.new()
+	test_root.name = "GuildDefenseTestRoot"
+	Engine.get_main_loop().root.add_child(test_root)
 	_test_is_weekend_truth_table()
-	_test_weekend_launches()
-	_test_offwindow_blocks()
-	_test_offwindow_message()
+	_test_weekend_launches(test_root)
+	_test_offwindow_blocks(test_root)
+	_test_offwindow_message(test_root)
+	test_root.queue_free()
 	print()
 	print("Passed: %d | Failed: %d" % [_passed, _failed])
 
@@ -57,8 +65,7 @@ class FakeWorld extends Node:
 # Build a trigger under a fake guild-house world. Uses the real GuildManager
 # autoload (present under the live runner) and assigns a minimal GuildData so the
 # in-guild gate passes. Returns a Dictionary with live references.
-static func _make_trigger(weekday: int, in_guild: bool) -> Dictionary:
-	var root := (Engine.get_main_loop() as SceneTree).root
+static func _make_trigger(weekday: int, in_guild: bool, root: Node) -> Dictionary:
 	var world := FakeWorld.new()
 	world.name = "FakeWorld"
 	root.add_child(world)
@@ -72,10 +79,10 @@ static func _make_trigger(weekday: int, in_guild: bool) -> Dictionary:
 	return {"trig": trig, "world": world}
 
 
-static func _test_weekend_launches() -> void:
+static func _test_weekend_launches(root: Node) -> void:
 	print("T2 Sat/Sun launch the defense (in guild)")
 	for wk in [6, 7]:
-		var ctx := _make_trigger(wk, true)
+		var ctx := _make_trigger(wk, true, root)
 		var trig: GuildDefenseTrigger = ctx["trig"]
 		var world: FakeWorld = ctx["world"]
 		trig._on_interacted(trig)
@@ -83,10 +90,10 @@ static func _test_weekend_launches() -> void:
 		world.queue_free()
 
 
-static func _test_offwindow_blocks() -> void:
+static func _test_offwindow_blocks(root: Node) -> void:
 	print("T3 Mon..Fri do NOT launch the defense (in guild)")
 	for wk in [1, 2, 3, 4, 5]:
-		var ctx := _make_trigger(wk, true)
+		var ctx := _make_trigger(wk, true, root)
 		var trig: GuildDefenseTrigger = ctx["trig"]
 		var world: FakeWorld = ctx["world"]
 		trig._on_interacted(trig)
@@ -94,9 +101,9 @@ static func _test_offwindow_blocks() -> void:
 		world.queue_free()
 
 
-static func _test_offwindow_message() -> void:
+static func _test_offwindow_message(root: Node) -> void:
 	print("T4 off-window shows clear 'opens on the weekend' message")
-	var ctx := _make_trigger(3, true)  # Wednesday
+	var ctx := _make_trigger(3, true, root)  # Wednesday
 	var trig: GuildDefenseTrigger = ctx["trig"]
 	var world: FakeWorld = ctx["world"]
 	trig._on_interacted(trig)

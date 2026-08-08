@@ -26,6 +26,16 @@ func _init() -> void:
 
 
 func _run() -> void:
+	# Hard ceiling so a mis-invoked single-process run (this gate needs a host
+	# AND a client on loopback) can never wedge the harness at its 300 s backstop.
+	# The two-process driver (run_guild_acceptance.ps1) completes in well under a
+	# minute; anything longer means the companion process never showed up.
+	var watchdog := create_timer(60.0)
+	watchdog.timeout.connect(func():
+		printerr("GUILD ACCEPTANCE WATCHDOG: forced quit after 60s (companion process missing?)")
+		quit(2)
+	)
+
 	var port := 19141
 	if OS.has_environment("NET_PORT"):
 		port = OS.get_environment("NET_PORT").to_int()

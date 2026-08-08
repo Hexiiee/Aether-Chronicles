@@ -20,6 +20,14 @@ const WardrobeManagerClass := preload("res://scripts/systems/wardrobe_manager.gd
 var _ran := false
 
 
+func _init() -> void:
+	# Entry point for --script execution. The SceneTree main loop drives the
+	# deferred frame + the async run_all_tests() coroutine; without this the suite
+	# has no _init and (when mis-dispatched through the scene harness) the async
+	# run_all_tests() is never awaited, firing the 45s watchdog.
+	call_deferred("_initialize")
+
+
 func _initialize() -> void:
 	if _ran:
 		return
@@ -75,7 +83,7 @@ static func run_all_tests() -> void:
 	test_gender_independent()
 	await test_starter_inventory_owned_unequipped()
 
-	print("\nTEST RESULTS: %d Passed, %d Failed" % [_passed, _failed])
+	print("\nPassed: %d | Failed: %d" % [_passed, _failed])
 	if _failed > 0:
 		push_error("Feet slot tests failed!")
 
@@ -145,6 +153,10 @@ static func test_bare_by_default_option_b() -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree and tree.root:
 		tree.root.add_child(hero)
+		# Two frames: the protagonist's nested _ready chain (protagonist -> Head/Feet
+		# slot -> MeshRoot -> WardrobeManager equip connection) needs more than one
+		# frame to fully settle before the bare-state measurement is meaningful.
+		await tree.process_frame
 		await tree.process_frame
 		assert_true(_mesh_count(hero.head_slot) == 0, "Head slot renders nothing on a fresh Moplet")
 		assert_true(_mesh_count(hero.feet_slot) == 0, "Feet slot renders nothing on a fresh Moplet (Option B)")

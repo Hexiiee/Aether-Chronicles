@@ -16,8 +16,20 @@ signal gender_changed(is_female: bool)
 
 enum Gender { MALE, FEMALE }
 
+## Locomotion state resolved every physics frame. Attack is intentionally out
+## of scope (the protagonist summons heroes, it does not fight directly).
+enum MoveState { IDLE, WALK, RUN, INTERACT, SCARED }
+
 const MALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet_male_frames.tres")
 const FEMALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet_female_frames.tres")
+
+## The protagonist ships with the authored Moplet art (MALE_FRAMES/FEMALE_FRAMES),
+## which is a single fixed facing driven by walk/idle + flip_h for left/right.
+## The direction-aware placeholder resolver (front/back/side facings + RUN state)
+## was a verified migration path, but real directional character art is still
+## on hold, so that code was removed rather than kept as dead/placeholder-only
+## logic. When real multi-facing art lands, re-introduce the resolver and point
+## MALE_FRAMES/FEMALE_FRAMES at the new resources.
 
 @export var current_gender: Gender = Gender.MALE
 @export var surface_speed: float = 5.0
@@ -52,6 +64,12 @@ var ear_color: Color = Color(0.118, 0.565, 1.0)
 var sigil_color: Color = Color(0.62, 0.45, 0.95)
 var eye_color: Color = Color(0.25, 0.35, 0.55)
 var blush_color: Color = Color(1.0, 0.62, 0.66)
+
+
+## Resolved per frame. Delve keeps a single facing (its animation is authored
+## that way). Surface movement uses the authored walk/idle animations, mirrored
+## left/right via flip_h.
+var _current_state: MoveState = MoveState.IDLE
 
 
 func _ready() -> void:
@@ -158,8 +176,10 @@ func apply_part_color(slot_key: String, color: Color) -> void:
 	match slot_key:
 		"moplet_body_color":
 			body_color = color
+			# Go through the shared shader API (sprite_modulate), not the node's
+			# modulate property, which is inert under material_override.
 			if sprite != null:
-				sprite.modulate = color
+				sprite_modulate = color
 		"moplet_ear_color":
 			ear_color = color
 		"moplet_sigil_color":
@@ -248,10 +268,12 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("char_interact"):
 		# Small flavour: interacting while on the surface plays the scared pose.
 		if not is_delving:
+			_current_state = MoveState.SCARED
 			play_animation(&"scared")
-			get_tree().create_timer(0.8).timeout.connect(func():
-				if is_instance_valid(self) and not is_delving:
-					play_animation(&"idle"))
+		get_tree().create_timer(0.8).timeout.connect(func():
+			if is_instance_valid(self) and not is_delving:
+				_current_state = MoveState.IDLE
+				play_animation(&"idle"))
 
 	move_dir = move_dir.normalized()
 	var current_speed := delve_speed if is_delving else surface_speed
@@ -264,18 +286,15 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	if sprite != null and not is_delving:
+	# Authored Moplet art path: walk/idle only, flip_h for left/right. Delve
+	# stays single-facing (its art is authored that way).
+	if not is_delving and sprite != null:
 		if move_dir.length() > 0.1:
 			if sprite.animation != &"walk":
 				play_animation(&"walk")
 			face_direction(move_dir.x)
 		elif sprite.animation == &"walk":
 			play_animation(&"idle")
-
-	if move_dir.x < 0:
-		sprite.flip_h = true
-	elif move_dir.x > 0:
-		sprite.flip_h = false
 
 	if is_delving and move_dir.length() > 0.1:
 		_trail_timer += delta

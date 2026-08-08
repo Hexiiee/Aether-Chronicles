@@ -107,6 +107,10 @@ func _process(delta: float) -> void:
 	if camera_3d != null and protagonist != null and _camera_follow_enabled:
 		var target := protagonist.global_position + Vector3(0, 4.0, 7.5)
 		camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
+		# Re-aim every frame so the camera pitches to the actual +Y4/+Z7.5
+		# offset (~28 deg) instead of keeping the stage's baked 18 deg basis.
+		# Without this the protagonist drifts toward the bottom of frame.
+		camera_3d.look_at(protagonist.global_position + Vector3(0, 0.9, 0), Vector3(0, 1, 0))
 	_poll_interactables()
 	_tick_defense()
 	if _builder != null and _builder.is_in_build_mode():

@@ -38,8 +38,11 @@ const BUILD_PIECES := {
 }
 
 const SAVE_PATH_TEMPLATE := "user://guild_buildings_%s.save"
-const GROUND_HALF_X := 38.0   # matches GuildGround BoxMesh (80 x 60) minus margin
-const GROUND_HALF_Z := 28.0
+# Defaults match the single-guild GuildGround BoxMesh (80 x 60) minus margin.
+# Overridable per plot via bind() so a Guild District can host multiple plots
+# with their own bounds on one shared stage.
+const DEFAULT_GROUND_HALF_X := 38.0
+const DEFAULT_GROUND_HALF_Z := 28.0
 
 # --- per-instance state ------------------------------------------------------
 var _stage: Node3D = null            # World3DStage (children live here)
@@ -52,6 +55,16 @@ var _ghost: MeshInstance3D = null
 var _placed: Array = []              # [{piece_id, pos:Vector3}] (authoritative list)
 var _placed_nodes: Array = []        # parallel Node3D refs for overlap tests
 var _obstacles: Array = []           # Node3D positions/radii to avoid (resource nodes, pad, trigger)
+# Per-plot ground extent (replaces the old hardcoded consts). Validity is
+# checked relative to (origin_x, origin_z) so multiple plots can live on one
+# shared stage without their bounds overlapping.
+var _ground_half_x: float = DEFAULT_GROUND_HALF_X
+var _ground_half_z: float = DEFAULT_GROUND_HALF_Z
+var _origin_x: float = 0.0
+var _origin_z: float = 0.0
+# When true, placement and save are fully disabled (visitor plots in a District
+# view another guild's build read-only and must never mutate that guild's save).
+var _read_only: bool = false
 
 
 func _ready() -> void:
@@ -64,13 +77,22 @@ func _ready() -> void:
 
 ## Bind to the world. `stage` is the World3DStage node that placed buildings
 ## should live under; `camera` projects the cursor; `viewport` maps mouse coords.
-## `guild_id` namespaces the save file.
-func bind(stage: Node3D, camera: Camera3D, viewport: Viewport, guild_id: String, obstacles: Array) -> void:
+## `guild_id` namespaces the save file. `ground_half_x` / `ground_half_z` override
+## the plot's walkable extent (per-plot in a District); `origin_x` / `origin_z`
+## shift the validity check so plots can sit side-by-side on one shared stage;
+## `read_only` disables placement and save so a visitor can only view another
+## guild's build.
+func bind(stage: Node3D, camera: Camera3D, viewport: Viewport, guild_id: String, obstacles: Array, ground_half_x: float = -1.0, ground_half_z: float = -1.0, read_only: bool = false, origin_x: float = 0.0, origin_z: float = 0.0) -> void:
 	_stage = stage
 	_camera = camera
 	_viewport = viewport
 	_guild_id = guild_id if guild_id != "" else "noguild"
 	_obstacles = obstacles if obstacles != null else []
+	_ground_half_x = ground_half_x if ground_half_x > 0.0 else DEFAULT_GROUND_HALF_X
+	_ground_half_z = ground_half_z if ground_half_z > 0.0 else DEFAULT_GROUND_HALF_Z
+	_origin_x = origin_x
+	_origin_z = origin_z
+	_read_only = read_only
 	_load()
 
 
@@ -90,12 +112,34 @@ func is_in_build_mode() -> bool:
 	return _build_mode
 
 
+## True when this builder is a read-only visitor view (placement + save blocked).
+func is_read_only() -> bool:
+	return _read_only
+
+
+## The guild id this builder is bound to (namespaces its save file).
+func get_guild_id() -> String:
+	return _guild_id
+
+
+## Toggle read-only after binding (visitor plots). Once set, placement and save
+## are permanently disabled for this builder instance.
+func set_read_only(value: bool) -> void:
+	_read_only = value
+	if value and _build_mode:
+		exit_build_mode()
+
+
 func get_selected_piece() -> String:
 	return _selected_piece
 
 
 ## Enter build mode with a chosen piece (must be a valid id). Creates the ghost.
+## Blocked entirely on read-only (visitor) plots — viewing another guild's build
+## must never allow placement or mutate their save.
 func enter_build_mode(piece_id: String) -> bool:
+	if _read_only:
+		return false
 	if not BUILD_PIECES.has(piece_id):
 		return false
 	if _stage == null or _camera == null:
@@ -185,7 +229,7 @@ func _process(_delta: float) -> void:
 ## Open-ground test: inside bounds, not overlapping obstacles, not overlapping
 ## other placed buildings, and not overlapping the player.
 func _is_valid_placement(pos: Vector3) -> bool:
-	if abs(pos.x) > GROUND_HALF_X or abs(pos.z) > GROUND_HALF_Z:
+	if abs(pos.x - _origin_x) > _ground_half_x or abs(pos.z - _origin_z) > _ground_half_z:
 		placement_rejected.emit("out_of_bounds")
 		return false
 	var fp: float = BUILD_PIECES[_selected_piece].get("footprint", 1.0)
@@ -212,7 +256,7 @@ func _is_valid_placement(pos: Vector3) -> bool:
 ## Confirm placement at the ghost's current position. Returns the placed node,
 ## or null if the spot is invalid.
 func confirm_placement() -> Node3D:
-	if not _build_mode or _ghost == null:
+	if _read_only or not _build_mode or _ghost == null:
 		return null
 	var pos: Vector3 = _ghost.global_position
 	if not _is_valid_placement(pos):
@@ -265,7 +309,10 @@ func _make_primitive_mesh(spec: Dictionary) -> Mesh:
 
 
 ## Remove the most recently placed building (undo). Persists the change.
+## No-op on read-only plots (nothing to mutate).
 func undo_last() -> bool:
+	if _read_only:
+		return false
 	if _placed.is_empty():
 		return false
 	_placed.pop_back()
@@ -285,7 +332,9 @@ func _save_path() -> String:
 
 
 func _save() -> void:
-	if _stage == null:
+	# Read-only plots never write — this is the hard safety guard preventing a
+	# visitor from corrupting another guild's persisted build layout.
+	if _read_only or _stage == null:
 		return
 	var f := FileAccess.open(_save_path(), FileAccess.WRITE)
 	if f == null:
@@ -317,8 +366,11 @@ func _rebuild_placed_nodes() -> void:
 		var node := _instantiate_piece(pid)
 		if node == null:
 			continue
-		node.global_position = Vector3(float(rec.get("x", 0.0)), float(rec.get("y", 0.0)), float(rec.get("z", 0.0)))
+		# add_child FIRST so the node is inside the tree before its global transform
+		# is written — setting global_position on a detached node triggers the
+		# "!is_inside_tree()" error and drops the placement at the origin.
 		_stage.add_child(node)
+		node.global_position = Vector3(float(rec.get("x", 0.0)), float(rec.get("y", 0.0)), float(rec.get("z", 0.0)))
 		_placed_nodes.append(node)
 
 
@@ -334,7 +386,7 @@ func get_placed_count() -> int:
 ## non-cursor placement path). Validates the spot, then delegates to the same
 ## placement bookkeeping as confirm_placement(). Returns the node or null.
 func confirm_placement_at(pos: Vector3) -> Node3D:
-	if not _build_mode:
+	if _read_only or not _build_mode:
 		return null
 	var snapped := Vector3(round(pos.x), 0.0, round(pos.z))
 	if not _is_valid_placement(snapped):
@@ -342,8 +394,8 @@ func confirm_placement_at(pos: Vector3) -> Node3D:
 	var node := _instantiate_piece(_selected_piece)
 	if node == null:
 		return null
-	node.global_position = snapped
 	_stage.add_child(node)
+	node.global_position = snapped
 	_placed.append({"piece_id": _selected_piece, "x": snapped.x, "y": snapped.y, "z": snapped.z})
 	_placed_nodes.append(node)
 	piece_placed.emit(_selected_piece, snapped)

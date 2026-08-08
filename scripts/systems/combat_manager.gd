@@ -6,6 +6,7 @@ class_name CombatManager
 const SkillLoadoutManager := preload("res://scripts/systems/skill_loadout_manager.gd")
 const CadenceTiming := preload("res://scripts/systems/cadence_timing.gd")
 const RewardManager := preload("res://scripts/systems/reward_manager.gd")
+const GearPassiveDataClass := preload("res://scripts/systems/gear_passive_data.gd")
 
 signal turn_started(unit: Dictionary)
 signal turn_ended(unit: Dictionary)
@@ -27,6 +28,14 @@ var current_turn_index: int = 0
 var player_team: Array[Dictionary] = []
 var enemy_team: Array[Dictionary] = []
 var turn_count: int = 0
+
+# --- Gear hook (Section 27.3) -------------------------------------------------
+# Set by the owner (e.g. GameManager wires this to
+# ProgressionManager.get_equipped_gear). Signature: (hero_id: String) -> String
+# (returns a GearItem tier like "SSS+", or "" when nothing is equipped). Lets
+# _create_unit merge equipped gear stats/passives into combat without a hard
+# dependency on ProgressionManager at parse time.
+var get_gear_callback: Callable = Callable()
 
 # =============================================================================
 # STALEMATE CAP (§8.4a) — expressed in ROUNDS, not raw actions.
@@ -163,6 +172,32 @@ func _create_unit(hero_data: Resource, team: Team, index: int, level: int) -> Di
 		difficulty_multiplier = DifficultyManager.get_enemy_stat_multiplier(difficulty_tier)
 		if not is_equal_approx(difficulty_multiplier, 1.0):
 			stats = DifficultyManager.apply_enemy_stat_multiplier(stats, difficulty_tier)
+
+	# --- Section 27.3 GEAR: merge equipped gear stats + passives into combat.
+	# Gear is a SINGLE slot per hero (see GearPassiveData.TIER_STAT_SEED note).
+	# Stats are additive flat bonuses; passives are percentage / special effects
+	# resolved by _apply_gear_passive() below. Player heroes only — ferals have
+	# no gear layer.
+	var gear_tier := ""
+	var gear_passive: Dictionary = {}
+	if team == Team.PLAYER:
+		# Prefer an explicitly-wired callback; fall back to the GameManager
+		# autoload so any combat host (CombatUI, arena, sims) reads gear without
+		# each one wiring the callback manually.
+		var resolver: Callable = get_gear_callback
+		if not resolver.is_valid():
+			var gm = get_node_or_null("/root/GameManager")
+			if gm != null and gm.get("progression") != null and gm.progression.has_method("get_equipped_gear"):
+				resolver = gm.progression.get_equipped_gear
+		if resolver.is_valid():
+			gear_tier = resolver.call(hero_data.id)
+		if not gear_tier.is_empty():
+			var seed: Dictionary = GearPassiveDataClass.stat_seed(gear_tier)
+			stats["ATK"] = int(stats.get("ATK", 0)) + int(seed.get("atk", 0))
+			stats["DEF"] = int(stats.get("DEF", 0)) + int(seed.get("def", 0))
+			stats["HP"] = int(stats.get("HP", 0)) + int(seed.get("hp", 0))
+			gear_passive = GearPassiveDataClass.get_passive(GearPassiveDataClass.passive_id_for(gear_tier))
+
 	var unit = {
 		"hero_data": hero_data,
 		"team": team,
@@ -201,8 +236,21 @@ func _create_unit(hero_data: Resource, team: Team, index: int, level: int) -> Di
 		# combat entry path (menu, team builder, sim) has skills without UI hacks.
 		# duplicate() so that any per-combat mutation (cooldowns, swaps) never
 		# bleeds back into the cached .tres HeroData the loadout came from.
-		"skills": SkillLoadoutManager.get_skills_for(hero_data).duplicate()
+		"skills": SkillLoadoutManager.get_skills_for(hero_data).duplicate(),
+		# Section 27.3 — equipped gear (single slot). Carried on the unit so the
+		# passive resolver and combat math can read it; "" = no gear.
+		"gear_tier": gear_tier,
+		# Resolved gear passive fields (all applied at creation by
+		# _apply_gear_passive). Defaults are no-op so absent gear is transparent.
+		"gear_damage_reduction": 0.0,
+		"gear_crit_damage_mult": 1.0,
+		"gear_skill_coeff_mult": 1.0,
+		"gear_reaction_amp": 1.0,
+		"shield": 0,
 	}
+	# Apply percentage / special gear passives on top of the flat stat merge.
+	if not gear_passive.is_empty():
+		_apply_gear_passive(unit, gear_passive)
 	if team == Team.PLAYER:
 		unit.grid_x = 0
 		unit.grid_y = 1 + index
@@ -211,6 +259,48 @@ func _create_unit(hero_data: Resource, team: Team, index: int, level: int) -> Di
 		unit.grid_y = 1 + index
 	return unit
 
+
+## Apply a gear passive (SkillData-style dict from GearPassiveData) to a
+## combat unit at creation. This is THE passive resolver for gear; it reuses
+## the same tag/coefficient shape GearPassiveData mirrors from SkillData so a
+## future hero-skill passive system can share it. Percentage stats are applied
+## to the unit's live stats; special effects are stored on gear_* / shield
+## fields that _resolve_skill consults.
+func _apply_gear_passive(unit: Dictionary, passive: Dictionary) -> void:
+	var coeff: float = float(passive.get("coefficient", 0.0))
+	var mag2: float = float(passive.get("magnitude2", 0.0))
+	for tag in passive.get("tags", []):
+		match tag:
+			"atk":
+				unit.atk = int(round(unit.atk * (1.0 + coeff)))
+			"def":
+				unit.def = int(round(unit.def * (1.0 + coeff)))
+			"hp":
+				unit.max_hp = int(round(unit.max_hp * (1.0 + coeff)))
+				unit.hp = unit.max_hp
+			"spd":
+				unit.spd = int(round(unit.spd * (1.0 + coeff)))
+			"damage_reduction":
+				unit.gear_damage_reduction = coeff
+			"crit_damage":
+				unit.gear_crit_damage_mult = 1.0 + coeff
+			"skill_coefficient":
+				unit.gear_skill_coeff_mult = 1.0 + coeff
+			"shield":
+				unit.shield = int(round(unit.max_hp * coeff))
+			"all_stats":
+				unit.atk = int(round(unit.atk * (1.0 + coeff)))
+				unit.def = int(round(unit.def * (1.0 + coeff)))
+				unit.max_hp = int(round(unit.max_hp * (1.0 + coeff)))
+				unit.hp = unit.max_hp
+				unit.spd = int(round(unit.spd * (1.0 + coeff)))
+			"reaction_amp":
+				unit.gear_reaction_amp = 1.0 + mag2
+
+
+# =============================================================================
+# PHASE 4 — REGIONAL (NATION) BUFFS
+# =============================================================================
 func _generate_turn_order() -> void:
 	turn_order.clear()
 	for unit in player_team:
@@ -424,7 +514,7 @@ func _apply_brace_timing(target: Dictionary, attacker: Dictionary, skill: SkillD
 
 func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData, incoming_mult: float = 1.0) -> void:
 	var crit_chance = BattleCalculator.get_crit_chance(attacker.crt)
-	var crit_damage = BattleCalculator.get_crit_damage(attacker.crt)
+	var crit_damage = BattleCalculator.get_crit_damage(attacker.crt) * float(attacker.get("gear_crit_damage_mult", 1.0))
 	var team_elements: Array[ElementData.Element] = []
 	for u in player_team:
 		if u.alive: team_elements.append(u.hero_data.primary_element)
@@ -436,7 +526,7 @@ func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData, 
 	# `cadence_mult` is the STRIKE multiplier (on the attacker, set by
 	# _apply_strike_timing); `incoming_mult` is the BRACE multiplier (on the
 	# defender, applied to the incoming hit). The §8.4 formula is never modified.
-	var coeff: float = skill.coefficient * float(attacker.get("cadence_mult", 1.0)) * incoming_mult
+	var coeff: float = skill.coefficient * float(attacker.get("cadence_mult", 1.0)) * incoming_mult * float(attacker.get("gear_skill_coeff_mult", 1.0))
 
 	# §5a — Evasion gate, rolled BEFORE the §8.4 damage formula. On a dodge the
 	# hit deals exactly 0 and applies no reaction status; it is surfaced via the
@@ -494,8 +584,20 @@ func _resolve_skill(attacker: Dictionary, target: Dictionary, skill: SkillData, 
 		turn_ended.emit(attacker)
 		return
 
-	var damage_mult: float = reaction[ReactionSystem.RES_DAMAGE_MULT]
+	var damage_mult: float = reaction[ReactionSystem.RES_DAMAGE_MULT] * float(target.get("gear_reaction_amp", 1.0))
 	final_damage = int(final_damage * damage_mult)
+	# Section 27.3 — gear damage-reduction passive (e.g. Superior Ward -6%,
+	# Mythic Aegis -8%). Applied to the incoming hit after reactions, before
+	# HP is subtracted. A shield (Mythic Aegis) absorbs first, then the
+	# remaining damage is reduced by the fraction.
+	var dr: float = float(target.get("gear_damage_reduction", 0.0))
+	if target.get("shield", 0) > 0:
+		var absorbed: int = min(int(target.shield), final_damage)
+		target.shield -= absorbed
+		final_damage -= absorbed
+	final_damage = int(final_damage * (1.0 - dr))
+	if final_damage < 0:
+		final_damage = 0
 
 	target.hp -= final_damage
 	if target.hp <= 0:

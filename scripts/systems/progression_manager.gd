@@ -47,7 +47,9 @@ const FREEWING_MANTLE_LEVEL := 100   # unchanged (Section 16.1)
 const MAX_HERO_CAP_LEVEL := 200
 
 # --- Per-hero progression record -------------------------------------------
-# keyed by hero_id; value = {level, exp, star}
+# keyed by hero_id; value = {level, exp, star, equipped_gear}
+# `equipped_gear` is a GearItem tier string (e.g. "SSS+") or "" when unequipped.
+# Gear stats/passives are merged into combat by CombatManager._create_unit().
 var hero_records: Dictionary = {}
 
 # --- Aetherling (Protagonist) progression -----------------------------------
@@ -201,6 +203,38 @@ func star_up_with_umbral(hero_id: String) -> bool:
 		return false
 	rec["star"] = cur + 1
 	return true
+
+
+## ---------------------------------------------------------------------------
+## GEAR EQUIPMENT (Section 27.3) — one stat-bearing gear slot per hero.
+## `tier` is a GearItem tier string ("F".."SSS+") or "" for none. Stored in
+## the per-hero record so it persists with the rest of progression and is
+## read by CombatManager at unit creation.
+## ---------------------------------------------------------------------------
+
+## Equip a gear tier to a hero. Returns true on change.
+func equip_gear(hero_id: String, tier: String) -> bool:
+	var rec := _ready_hero(hero_id)
+	if rec.get("equipped_gear", "") == tier:
+		return false
+	rec["equipped_gear"] = tier
+	return true
+
+
+## Unequip a hero's gear (sets tier to ""). Returns true on change.
+func unequip_gear(hero_id: String) -> bool:
+	var rec := _ready_hero(hero_id)
+	if rec.get("equipped_gear", "") == "":
+		return false
+	rec["equipped_gear"] = ""
+	return true
+
+
+## The equipped gear tier for a hero, or "" if none.
+func get_equipped_gear(hero_id: String) -> String:
+	if not hero_records.has(hero_id):
+		return ""
+	return hero_records[hero_id].get("equipped_gear", "")
 
 
 # ---------------------------------------------------------------------------

@@ -13,7 +13,15 @@ class_name PlayerProfile
 
 const MAX_PARTY_SIZE := 3
 
-var id: String = ""
+# --- Section 27.10: Account / Login ---------------------------------------
+# login_state tracks the (guest-first) account linkage without breaking the
+# existing local-anonymous-id path: players who never log in stay GUEST and
+# keep full single-player access. Values mirror AccountManager.LoginState.
+enum LoginState { GUEST = 0, LINKING = 1, LINKED = 2 }
+
+var id: String = ""               # local anonymous id (unchanged; always present)
+var account_id: String = ""       # server-side account id once linked (empty while guest)
+var login_state: int = LoginState.GUEST
 var display_name: String = ""
 var ready: bool = false
 ## Full unlocked collection (synced for roster display).
@@ -36,6 +44,8 @@ func to_dict() -> Dictionary:
 		})
 	return {
 		"id": id,
+		"account_id": account_id,
+		"login_state": login_state,
 		"display_name": display_name,
 		"ready": ready,
 		"hero_ids": hero_ids,
@@ -46,6 +56,8 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary) -> PlayerProfile:
 	var p := PlayerProfile.new()
 	p.id = d.get("id", "")
+	p.account_id = d.get("account_id", "")
+	p.login_state = int(d.get("login_state", LoginState.GUEST))
 	p.display_name = d.get("display_name", "")
 	p.ready = d.get("ready", false)
 	var hero_ids: PackedStringArray = d.get("hero_ids", [])
@@ -62,3 +74,17 @@ static func from_dict(d: Dictionary) -> PlayerProfile:
 		h.secondary_element = hd.get("secondary_element", -1)
 		p.active_party.append(h)
 	return p
+
+
+## Section 27.10 — guest-first: a profile is a guest until an account is linked.
+## Guests retain full single-player access; only Arena/Guild Battle require a
+## linked account (enforced by AccountManager.requires_login).
+func is_guest() -> bool:
+	return login_state != LoginState.LINKED
+
+
+## Section 27.10 — mark this profile as linked to a server-side account,
+## preserving all local data (caller uploads the profile dict to the backend).
+func link_to_account(acc_id: String) -> void:
+	account_id = acc_id
+	login_state = LoginState.LINKED

@@ -66,3 +66,79 @@ func get_tier_color() -> String:
 ## No combat numbers live here; HeroData.get_total_stats() is the only stat source.
 func get_combat_stats() -> Dictionary:
 	return {}
+
+
+## Dynamic Tier Bordering System
+## Creates a customized StyleBoxFlat border reflecting this skin's rarity tier,
+## equipped state, and locked state.
+## Tiers:
+##   Common (0):    2px border, #A0AAB2 (Silver Slate), 8px corner, 3px shadow
+##   Rare (1):      3px border, #4A90E2 (Electric Blue), 10px corner, 6px glow
+##   Epic (2):      4px border, #9B59B6 (Royal Amethyst), 12px corner, 9px glow
+##   Legendary (3): 5px border, #F1C40F (Celestial Gold), 14px corner, 12px gold glow
+##   Aetherial (4): 6px border, #FF6EFF (Prismatic Magenta), 16px corner, 16px radiant aura
+func create_tier_border_stylebox(is_equipped: bool = false, is_locked: bool = false) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	var base_color := Color(get_tier_color())
+
+	var border_width := 2
+	var corner_radius := 8
+	var shadow_size := 3
+	var shadow_col := Color(0, 0, 0, 0.3)
+	var bg_col := Color(0.12, 0.14, 0.16, 0.88)
+
+	match tier:
+		Tier.COMMON:
+			border_width = 2
+			corner_radius = 8
+			shadow_size = 3
+			shadow_col = Color(0, 0, 0, 0.35)
+			bg_col = Color(0.12, 0.14, 0.16, 0.88)
+			base_color = Color("#A0AAB2")
+		Tier.RARE:
+			border_width = 3
+			corner_radius = 10
+			shadow_size = 6
+			shadow_col = Color(0.29, 0.56, 0.89, 0.45)
+			bg_col = Color(0.08, 0.14, 0.22, 0.90)
+		Tier.EPIC:
+			border_width = 4
+			corner_radius = 12
+			shadow_size = 9
+			shadow_col = Color(0.61, 0.35, 0.71, 0.60)
+			bg_col = Color(0.14, 0.08, 0.20, 0.92)
+		Tier.LEGENDARY:
+			border_width = 5
+			corner_radius = 14
+			shadow_size = 12
+			shadow_col = Color(0.95, 0.77, 0.06, 0.75)
+			bg_col = Color(0.20, 0.16, 0.05, 0.94)
+		Tier.AETHERIAL:
+			border_width = 6
+			corner_radius = 16
+			shadow_size = 16
+			shadow_col = Color(1.0, 0.43, 1.0, 0.85)
+			bg_col = Color(0.22, 0.05, 0.22, 0.96)
+
+	if is_equipped:
+		border_width += 1
+		base_color = base_color.lightened(0.25)
+		shadow_size += 4
+		shadow_col = shadow_col.blend(Color(0.2, 1.0, 0.4, 0.7))
+	elif is_locked:
+		base_color = base_color.darkened(0.4)
+		base_color.a = 0.55
+		bg_col = bg_col.darkened(0.3)
+		bg_col.a = 0.65
+		shadow_size = 2
+		shadow_col = Color(0, 0, 0, 0.2)
+
+	sb.border_color = base_color
+	sb.set_border_width_all(border_width)
+	sb.set_corner_radius_all(corner_radius)
+	sb.bg_color = bg_col
+	sb.shadow_color = shadow_col
+	sb.shadow_size = shadow_size
+
+	return sb
+

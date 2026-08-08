@@ -12,6 +12,10 @@ signal combat_ended(result: String)
 signal damage_dealt(target: Dictionary, amount: int, element: ElementData.Element)
 signal evasion_occurred(target: Node2D, element: ElementData.Element)
 signal hero_summoned(hero: Dictionary, slot: int, team: String)
+# Emitted the instant an attacker commences a strike, BEFORE damage resolves,
+# so the 2.5D layer can play the lunge toward the target. Additive (read-only
+# for existing callers/tests).
+signal attack_started(attacker: Dictionary, target: Dictionary)
 
 enum Team { PLAYER, ENEMY }
 enum State { IDLE, SELECT_TARGET, EXECUTING, ENDED }
@@ -69,8 +73,20 @@ var enemy_units: Array[Node2D] = []
 # by +10% all stats inside its borders, for every combatant of that element.
 var combat_region_id: String = ""
 
-func start_combat(player_heroes: Array, enemy_heroes: Array, level: int = 1, region_id: String = "") -> void:
+# Item 2 (design doc Section 24) — DIFFICULTY TIER. Player-selected tier that
+# scales ENEMY stats via DifficultyManager. "Normal" = no scaling (1.0x).
+# Set from start_combat; defaults to "Normal" so any caller that does not pass
+# a tier sees unchanged behaviour.
+var difficulty_tier: String = "Normal"
+
+const DifficultyManager := preload("res://scripts/systems/difficulty_manager.gd")
+
+func start_combat(player_heroes: Array, enemy_heroes: Array, level: int = 1, region_id: String = "", difficulty: String = "Normal", enemy_level: int = -1) -> void:
 	combat_region_id = region_id
+	difficulty_tier = difficulty if DifficultyManager.TIERS.has(difficulty) else "Normal"
+	# enemy_level defaults to the shared `level` for backward compatibility with
+	# existing callers; the live single-player path passes the squad-scaled level.
+	var resolved_enemy_level: int = level if enemy_level < 0 else enemy_level
 	player_team.clear()
 	enemy_team.clear()
 	player_units.clear()
@@ -87,7 +103,7 @@ func start_combat(player_heroes: Array, enemy_heroes: Array, level: int = 1, reg
 
 	for i in range(enemy_heroes.size()):
 		var hero_data = enemy_heroes[i]
-		var unit = _create_unit(hero_data, Team.ENEMY, i, level)
+		var unit = _create_unit(hero_data, Team.ENEMY, i, resolved_enemy_level)
 		enemy_team.append(unit)
 		if unit.node != null:
 			enemy_units.append(unit.node)
@@ -137,6 +153,15 @@ func _create_unit(hero_data: Resource, team: Team, index: int, level: int) -> Di
 	var region_multiplier := get_region_multiplier(hero_data.primary_element)
 	if not is_equal_approx(region_multiplier, RegionData.NEUTRAL_MULTIPLIER):
 		stats = RegionData.apply_stat_multiplier(stats, region_multiplier)
+	# Item 2 — DIFFICULTY TIER. Only the ENEMY team scales: the tier multiplier
+	# is layered ON TOP of the nation buff (same helper RegionData uses) but
+	# must never touch player stats. Normal is a 1.0x no-op, so this is a no-op
+	# for every existing caller that omits the difficulty argument.
+	var difficulty_multiplier: float = 1.0
+	if team == Team.ENEMY:
+		difficulty_multiplier = DifficultyManager.get_enemy_stat_multiplier(difficulty_tier)
+		if not is_equal_approx(difficulty_multiplier, 1.0):
+			stats = DifficultyManager.apply_enemy_stat_multiplier(stats, difficulty_tier)
 	var unit = {
 		"hero_data": hero_data,
 		"team": team,
@@ -145,6 +170,8 @@ func _create_unit(hero_data: Resource, team: Team, index: int, level: int) -> Di
 		"node": null,
 		"region_id": get_active_region_id(),
 		"region_buff": region_multiplier,
+		"difficulty_tier": difficulty_tier,
+		"difficulty_mult": difficulty_multiplier,
 		"hp": stats.get("HP", 100),
 		"max_hp": stats.get("HP", 100),
 		"atk": stats.get("ATK", 50),
@@ -278,6 +305,7 @@ func _execute_enemy_turn(unit: Dictionary) -> void:
 			target["cadence_window"] = CadenceTiming.now()
 			brace_grade = _apply_brace_timing(target, unit, skill)
 			brace_mult = float(target.get("cadence_mult", 1.0))
+		attack_started.emit(unit, target)
 		_resolve_skill(unit, target, skill, brace_mult)
 		if target != null:
 			target.erase("cadence_window")
@@ -318,6 +346,7 @@ func player_select_target(attacker: Dictionary, target: Dictionary, skill_index:
 		if cadence_enabled:
 			attacker["cadence_window"] = CadenceTiming.now()
 		_apply_strike_timing(attacker, target, skill)
+		attack_started.emit(attacker, target)
 		_resolve_skill(attacker, target, skill)
 		attacker["cadence_mult"] = 1.0
 		attacker.erase("cadence_window")

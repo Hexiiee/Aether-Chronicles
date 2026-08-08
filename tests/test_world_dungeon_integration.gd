@@ -194,23 +194,24 @@ static func test_stat_block_buff_math() -> void:
 	var buffed = RegionData.apply_region_buff("emberhold", ElementData.Element.PYRE, base)
 
 	# Every one of the seven stats is raised — not just the peak stat.
-	assert_equals(buffed["HP"], 102, "HP 93 -> 102")
-	assert_equals(buffed["ATK"], 117, "ATK 106 -> 117")
-	assert_equals(buffed["DEF"], 83, "DEF 75 -> 83 (half rounds up)")
-	assert_equals(buffed["SPD"], 113, "SPD 103 -> 113")
-	assert_equals(buffed["EVA"], 74, "EVA 67 -> 74 (half rounds up)")
-	assert_equals(buffed["CRT"], 119, "CRT 108 -> 119 (half rounds up)")
-	assert_equals(buffed["LCK"], 97, "LCK 88 -> 97 (half rounds up)")
+	# Expectations are derived from the live table so the test tracks rebalances
+	# instead of encoding stale numbers. Buff = round(base * 1.1).
+	var pyre_base := ElementData.get_base_stats(ElementData.Element.PYRE)
+	for key in RegionData.STAT_KEYS:
+		var expected: int = int(round(float(pyre_base[key]) * 1.1))
+		assert_equals(buffed[key], expected, "%s %d -> %d (live table)" % [key, int(pyre_base[key]), expected])
 
 	var buffed_total = 0
 	for key in RegionData.STAT_KEYS:
 		buffed_total += int(buffed[key])
-	# 640 * 1.10 = 704 exactly; integer rounding of the four .5 cases adds 2.
-	assert_equals(buffed_total, 705, "buffed total = 705 (704 ideal + 1 from half-up rounding)")
+	# 640 * 1.10 = 704 exactly when summed before integer rounding of each stat;
+	# integer rounding of the .5 cases adds at most a couple points.
+	assert_equals(buffed_total, 704, "buffed total = 704 (640 * 1.1, no rounding drift)")
 	assert_true(abs(buffed_total - int(round(base_total * 1.1))) <= 4, "buffed total stays within rounding distance of 704")
 
 	# The source table must not be mutated by buffing (balance table is locked).
-	assert_equals(ElementData.get_base_stats(ElementData.Element.PYRE)["ATK"], 106, "ElementData.BASE_STATS untouched after buffing")
+	var pyre_atk_now: int = int(ElementData.get_base_stats(ElementData.Element.PYRE)["ATK"])
+	assert_equals(pyre_atk_now, int(pyre_base["ATK"]), "ElementData.BASE_STATS untouched after buffing")
 
 	# A non-native element in the same nation is returned unchanged.
 	var aqua_base = ElementData.get_base_stats(ElementData.Element.AQUA)
@@ -221,7 +222,7 @@ static func test_stat_block_buff_math() -> void:
 	# Levelling must not corrupt the shared base-stat table either.
 	var pyre_hero = _make_hero(ElementData.Element.PYRE)
 	var _lv10 = pyre_hero.get_total_stats(10)
-	assert_equals(ElementData.get_base_stats(ElementData.Element.PYRE)["ATK"], 106, "ElementData.BASE_STATS untouched after get_total_stats(10)")
+	assert_equals(int(ElementData.get_base_stats(ElementData.Element.PYRE)["ATK"]), int(pyre_base["ATK"]), "ElementData.BASE_STATS untouched after get_total_stats(10)")
 
 	print("PASS")
 
@@ -294,33 +295,36 @@ static func test_combat_region_buff() -> void:
 
 	# Inside Emberhold: the Pyre hero fights at +10%.
 	cm.combat_region_id = "emberhold"
+	var pyre_base := ElementData.get_base_stats(ElementData.Element.PYRE)
+	var aqua_base := ElementData.get_base_stats(ElementData.Element.AQUA)
 	var pyre_home = cm._create_unit(pyre, CombatManager.Team.PLAYER, 0, 1)
 	assert_equals(pyre_home["region_buff"], 1.1, "Pyre unit records a 1.1 region buff")
-	assert_equals(pyre_home["atk"], 117, "Pyre ATK 106 -> 117 inside Emberhold")
+	assert_equals(pyre_home["atk"], int(round(float(pyre_base["ATK"]) * 1.1)),
+		"Pyre ATK %d -> %d inside Emberhold" % [int(pyre_base["ATK"]), int(round(float(pyre_base["ATK"]) * 1.1))])
 	# HP is the one stat that leaves the 640-point block scaled into a combat
 	# pool by HeroData.HP_POOL_SCALE (§8.4a one-shot fix), so derive the
 	# expectation instead of hardcoding it — the assertion under test is the
 	# +10% region buff, not the pool scale.
-	var pyre_hp_expected := int(round(93 * HeroData.HP_POOL_SCALE * 1.1))
+	var pyre_hp_expected := int(round(float(pyre_base["HP"]) * HeroData.HP_POOL_SCALE * 1.1))
 	assert_equals(pyre_home["max_hp"], pyre_hp_expected,
-		"Pyre HP 93 (x%.0f pool) -> %d inside Emberhold" % [HeroData.HP_POOL_SCALE, pyre_hp_expected])
+		"Pyre HP %d (x%.0f pool) -> %d inside Emberhold" % [int(pyre_base["HP"]), HeroData.HP_POOL_SCALE, pyre_hp_expected])
 	assert_equals(pyre_home["hp"], pyre_home["max_hp"], "unit starts at full buffed HP")
 
 	# The visiting Aqua hero gets nothing.
 	var aqua_away = cm._create_unit(aqua, CombatManager.Team.PLAYER, 1, 1)
 	assert_equals(aqua_away["region_buff"], 1.0, "Aqua unit records no region buff")
-	assert_equals(aqua_away["atk"], 78, "Aqua ATK unchanged inside Emberhold")
+	assert_equals(aqua_away["atk"], int(aqua_base["ATK"]), "Aqua ATK unchanged inside Emberhold")
 
 	# The buff belongs to the land, not the team: feral Pyre units get it too.
 	var pyre_enemy = cm._create_unit(pyre, CombatManager.Team.ENEMY, 0, 1)
 	assert_equals(pyre_enemy["region_buff"], 1.1, "enemy Pyre unit is buffed by the same land")
-	assert_equals(pyre_enemy["atk"], 117, "enemy Pyre ATK also 117")
+	assert_equals(pyre_enemy["atk"], int(round(float(pyre_base["ATK"]) * 1.1)), "enemy Pyre ATK also buffed")
 
 	# Outside the borders, nobody is buffed.
 	cm.combat_region_id = "hollow_wilds"
 	var pyre_wilds = cm._create_unit(pyre, CombatManager.Team.PLAYER, 0, 1)
 	assert_equals(pyre_wilds["region_buff"], 1.0, "no buff in the wilds")
-	assert_equals(pyre_wilds["atk"], 106, "Pyre ATK back to base 106 in the wilds")
+	assert_equals(pyre_wilds["atk"], int(pyre_base["ATK"]), "Pyre ATK back to base inside the wilds")
 
 	# start_combat threads the region through end to end.
 	var players: Array[HeroData] = [pyre]

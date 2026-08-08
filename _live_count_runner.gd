@@ -21,12 +21,14 @@ extends Node
 #   These expose a `static func run_all_tests()`, which this runner calls via
 #   `S.run_all_tests()`. Run them as a SCENE with the LIVE_TARGET env var:
 #     $env:LIVE_TARGET="<name>"; & <godot> --headless --path . "res://_live_count_runner.tscn"
-#   Suites in this group (15):
+#   Suites in this group (22):
 #     test_balance_simulation, test_battle_calculator, test_damage_formula,
 #     test_dead_stat_remediation, test_difficulty_tiers, test_discovery_event_flow,
 #     test_discovery_progression, test_kill_drop_rewards, test_memtier,
 #     test_movement_abilities, test_raw_hero_combat, test_reaction_integration,
-#     test_reaction_system, test_ui_gating, test_world_dungeon_integration
+#     test_reaction_system, test_ui_gating, test_world_dungeon_integration,
+#     test_wardrobe_shop_integration, test_hollow_peddler, test_starlight_wish_system,
+#     test_map_system, test_account_login, test_pvp_arena, test_guild_battle
 #
 # STYLE B — _init / _run_tests SceneTree suites (DO NOT USE THIS RUNNER):
 #   These extend SceneTree and self-run from `_init()` -> `_run_tests()`; they do
@@ -63,7 +65,10 @@ func _ready() -> void:
 		return
 
 	var S = load(path)
-	S.run_all_tests()
+	var res = S.run_all_tests()
+	# Await if the suite's run_all_tests is a coroutine (e.g. uses `await` internally).
+	if res is Signal:
+		await res
 	await get_tree().process_frame
 	print("LIVECOUNT %s passed=%d failed=%d total=%d" % [target, S._passed, S._failed, S._passed + S._failed])
 

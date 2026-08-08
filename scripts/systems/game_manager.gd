@@ -16,6 +16,7 @@ var quest_progression: Node
 var world_manager: WorldManager
 var dungeon_manager: DungeonManager
 var wallet: PlayerWallet
+var progression: ProgressionManager
 const QUEST_PROGRESSION_SCRIPT := preload("res://scripts/systems/quest_progression.gd")
 
 func _ready() -> void:
@@ -45,6 +46,15 @@ func _ready() -> void:
 	# (cosmetic shop, guild, login rewards) read this via GameManager.wallet.
 	wallet = PlayerWallet.new()
 	wallet.load_progress()
+
+	# Section 27.1 / 27.2 — progression (levels / EXP / stars) owns no currency
+	# itself; shard spends delegate to the single PlayerWallet shard pool.
+	progression = ProgressionManager.new()
+	progression.load_progress()
+	progression.spend_shards_callback = func(element: int, count: int) -> bool:
+		return wallet.spend_shard(element, count)
+	progression.spend_umbral_callback = func() -> bool:
+		return wallet.spend_umbral_star_shard()
 
 	_load_team()
 
@@ -173,3 +183,22 @@ func set_combat_active(value: bool) -> void:
 		return
 	combat_active = value
 	combat_state_changed.emit(combat_active)
+
+## Section 27.1 — a hero's current level (delegates to ProgressionManager;
+## defaults to 1 before progression exists so old callers are unaffected).
+func get_hero_level(hero: HeroData) -> int:
+	if progression != null and hero != null:
+		return progression.get_hero_level(hero.id)
+	return 1
+
+## Section 27.1 — resolve the effective enemy level for an encounter against
+## `team` in `region_id`, using the deployed squad's average level clamped to
+## the region's danger_tier band (EnemyLevelScaler). Returns 1 with no squad.
+func resolve_enemy_level(team: Array, region_id: String) -> int:
+	if progression == null:
+		return 1
+	var levels: Array = []
+	for h in team:
+		if h is HeroData:
+			levels.append(get_hero_level(h))
+	return EnemyLevelScaler.compute_enemy_level(levels, region_id)

@@ -1,0 +1,65 @@
+[gd_scene load_steps=2 format=3 uid="uid://world_map_scene"]
+
+[ext_resource type="Script" path="res://scripts/ui/world_map.gd" id="1_worldmap"]
+
+[node name="WorldMap" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_worldmap")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.02, 0.03, 0.06, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -460.0
+offset_top = -360.0
+offset_right = 460.0
+offset_bottom = 360.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = "World Map"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 28
+
+[node name="FilterBar" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="MapHost" type="Control" parent="Panel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+custom_minimum_size = Vector2(840, 480)
+
+[node name="Detail" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = "Hover a marker for details."
+autowrap_mode = 2
+horizontal_alignment = 1
+
+[node name="CloseHint" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = "ESC to close · click a lit Beacon to fast-travel"
+horizontal_alignment = 1

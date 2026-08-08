@@ -13,6 +13,9 @@ class_name MenuShowcase
 ## by the main menu (set_pool) so the showcase stays decoupled from data loading.
 
 signal hero_changed(hero: HeroData)
+## DEBUG (additive): forwards the FeaturedHeroCard's per-step population reports
+## up to the main menu's on-screen debug label.
+signal card_debug(step: String, ok: bool, detail: String)
 
 const DEFAULT_CYCLE_SECONDS: float = 5.0
 
@@ -28,6 +31,11 @@ var _card_flipped: bool = false
 func _ready() -> void:
 	if card != null:
 		card.flip_changed.connect(_on_card_flip)
+		if card.has_signal("card_debug"):
+			card.connect("card_debug", _on_card_debug)
+
+func _on_card_debug(step: String, ok: bool, detail: String) -> void:
+	card_debug.emit(step, ok, detail)
 
 ## Provide the ranked hero pool (set by main_menu). `count` limits how many are
 ## cycled. Safe if empty — the showcase simply stays idle.
@@ -35,6 +43,7 @@ func set_pool(heroes: Array, cycle_seconds: float = DEFAULT_CYCLE_SECONDS) -> vo
 	_pool = heroes.duplicate()
 	_cycle_seconds = cycle_seconds
 	_index = 0
+	card_debug.emit("showcase:set_pool", _pool.size() > 0, "pool_size=%d" % _pool.size())
 	if _pool.is_empty():
 		_running = false
 		return
@@ -43,6 +52,7 @@ func set_pool(heroes: Array, cycle_seconds: float = DEFAULT_CYCLE_SECONDS) -> vo
 
 ## Jump to a specific hero (used by Step 6 spotlight). Keeps cycling afterward.
 func spotlight(hero: HeroData) -> void:
+	card_debug.emit("showcase:spotlight", hero != null, "hero=%s" % (hero.display_name if hero != null else "null"))
 	if hero == null:
 		return
 	if _pool.is_empty():
@@ -60,8 +70,10 @@ func spotlight(hero: HeroData) -> void:
 
 func _show_current() -> void:
 	if _pool.is_empty() or card == null:
+		card_debug.emit("showcase:_show_current", false, "empty pool or missing card — cannot show hero")
 		return
 	var h: HeroData = _pool[_index]
+	card_debug.emit("showcase:_show_current", true, "showing '%s' (%d/%d)" % [h.display_name, _index + 1, _pool.size()])
 	if card.has_method("set_hero"):
 		card.call("set_hero", h)
 	hero_changed.emit(h)

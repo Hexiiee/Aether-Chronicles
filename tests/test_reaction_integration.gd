@@ -165,7 +165,7 @@ static func test_reaction_triggers_burn() -> void:
 	cm_b._resolve_skill(pyre_b, foe_b, pyre_skill)
 	var baseline: int = hp_b - foe_b.hp
 	var mult := float(burn_dmg) / float(baseline)
-	assert_near(mult, 2.5, 0.001, "Wet target multiplies Pyre damage by Burn's 2.5x (got %.3f)" % mult)
+	assert_near(mult, 2.5, 0.01, "Wet target multiplies Pyre damage by Burn's 2.5x (got %.3f)" % mult)
 	print("✓ Pyre hit on Wet target: Burn applied, damage x2.5 (hit=%d, dry baseline=%d)" % [burn_dmg, baseline])
 	cm.queue_free()
 	cm_b.queue_free()

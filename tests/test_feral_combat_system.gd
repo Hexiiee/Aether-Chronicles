@@ -13,7 +13,7 @@ func _init() -> void:
 	test_feral_data_resource()
 	test_load_feral_tres_files()
 	test_feral_combat_execution()
-	print("\nTEST RESULTS: %d Passed, %d Failed" % [_passed, _failed])
+	print("Passed: %d | Failed: %d" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
 
 func assert_true(cond: bool, msg: String = "") -> void:

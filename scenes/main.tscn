@@ -1,11 +1,11 @@
-[gd_scene format=3 uid="uid://main_scene"]
+[gd_scene format=3 uid="uid://c2k648ssfyf5y"]
 
-[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
-[ext_resource type="Script" path="res://scripts/ui/element_grid.gd" id="2_grid"]
+[ext_resource type="Script" uid="uid://da2vniawlucdu" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="Script" uid="uid://cu7cl1h0ipbrl" path="res://scripts/ui/element_grid.gd" id="2_grid"]
 [ext_resource type="PackedScene" path="res://scenes/ui/featured_hero_card.tscn" id="3_fhc"]
-[ext_resource type="Script" path="res://scripts/ui/menu_showcase.gd" id="4_show"]
+[ext_resource type="Script" uid="uid://cuqemq8ggpm4t" path="res://scripts/ui/menu_showcase.gd" id="4_show"]
 
-[node name="Main" type="Control"]
+[node name="Main" type="Control" unique_id=1044890910]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,16 +14,16 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=646422460]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.05, 0.04, 0.10, 1)
+color = Color(0.05, 0.04, 0.1, 1)
 
-[node name="BgGradient" type="ColorRect" parent="."]
+[node name="BgGradient" type="ColorRect" parent="." unique_id=1563343920]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -32,188 +32,193 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.08, 0.06, 0.18, 0.45)
 
-[node name="TitleLabel" type="Label" parent="."]
+[node name="TitleLabel" type="Label" parent="." unique_id=1100255485]
 layout_mode = 0
-offset_left = 0.0
 offset_top = 28.0
 offset_right = 1920.0
 offset_bottom = 96.0
-horizontal_alignment = 1
 text = "AETHERIAL CHRONICLES"
+horizontal_alignment = 1
 
-[node name="SubtitleLabel" type="Label" parent="."]
+[node name="SubtitleLabel" type="Label" parent="." unique_id=1646285964]
 layout_mode = 0
-offset_left = 0.0
 offset_top = 100.0
 offset_right = 1920.0
 offset_bottom = 136.0
-horizontal_alignment = 1
 text = "A Hard-Earned Card-Combat Adventure — No Pay-to-Win. Ever."
+horizontal_alignment = 1
 
-[node name="VersionLabel" type="Label" parent="."]
+[node name="VersionLabel" type="Label" parent="." unique_id=1610712706]
 layout_mode = 0
 offset_left = 1740.0
 offset_top = 1056.0
 offset_right = 1910.0
 offset_bottom = 1080.0
-horizontal_alignment = 2
 text = "v0.1 Alpha"
+horizontal_alignment = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1269275394]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 155.0
 offset_right = 1880.0
 offset_bottom = 1040.0
 theme_override_constants/margin_left = 0
-theme_override_constants/margin_right = 0
 theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
 theme_override_constants/margin_bottom = 0
 
-[node name="HBox" type="HBoxContainer" parent="MarginContainer"]
+[node name="HBox" type="HBoxContainer" parent="MarginContainer" unique_id=2146738105]
 layout_mode = 2
-separation = 30
 
-[node name="Left" type="VBoxContainer" parent="MarginContainer/HBox"]
+[node name="Left" type="VBoxContainer" parent="MarginContainer/HBox" unique_id=591214932]
 custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="VButtons" type="VBoxContainer" parent="MarginContainer/HBox/Left"]
+[node name="VButtons" type="VBoxContainer" parent="MarginContainer/HBox/Left" unique_id=1582293728]
 layout_mode = 2
 size_flags_vertical = 4
-separation = 14
 
-[node name="PlayButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+[node name="PlayButton" type="Button" parent="MarginContainer/HBox/Left/VButtons" unique_id=1018373768]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 text = "⚔  PLAY — Quick Battle"
 
-[node name="TeamButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+[node name="TeamButton" type="Button" parent="MarginContainer/HBox/Left/VButtons" unique_id=1434348613]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 text = "🃏  BUILD TEAM"
 
-[node name="WardrobeButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+[node name="WardrobeButton" type="Button" parent="MarginContainer/HBox/Left/VButtons" unique_id=311489333]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 text = "✨  WARDROBE & BOUTIQUE"
 
-[node name="DelveButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+[node name="DelveButton" type="Button" parent="MarginContainer/HBox/Left/VButtons" unique_id=1570874367]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 text = "🌍  DELVE WORLD"
 
-[node name="SettingsButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+[node name="SettingsButton" type="Button" parent="MarginContainer/HBox/Left/VButtons" unique_id=1157236457]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "⚙  SETTINGS"
 
-[node name="QuitButton" type="Button" parent="MarginContainer/HBox/Left/VButtons"]
+[node name="QuitButton" type="Button" parent="MarginContainer/HBox/Left/VButtons" unique_id=1462741106]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "✕  QUIT"
 
-[node name="Center" type="VBoxContainer" parent="MarginContainer/HBox"]
+[node name="Center" type="VBoxContainer" parent="MarginContainer/HBox" unique_id=1553919559]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="ElementPanelLabel" type="Label" parent="MarginContainer/HBox/Center"]
+[node name="ElementPanelLabel" type="Label" parent="MarginContainer/HBox/Center" unique_id=23161517]
 layout_mode = 2
 text = "ELEMENTS OF THE WORLD"
 horizontal_alignment = 1
 
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/HBox/Center"]
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/HBox/Center" unique_id=1065832626]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="GridContainer" type="GridContainer" parent="MarginContainer/HBox/Center/ScrollContainer"]
+[node name="GridContainer" type="GridContainer" parent="MarginContainer/HBox/Center/ScrollContainer" unique_id=622191960]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 columns = 5
 script = ExtResource("2_grid")
 
-[node name="Right" type="VBoxContainer" parent="MarginContainer/HBox"]
+[node name="Right" type="VBoxContainer" parent="MarginContainer/HBox" unique_id=572240129]
 custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="StatsPanel" type="PanelContainer" parent="MarginContainer/HBox/Right"]
+[node name="StatsPanel" type="PanelContainer" parent="MarginContainer/HBox/Right" unique_id=2036012622]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="VBox" type="VBoxContainer" parent="MarginContainer/HBox/Right/StatsPanel"]
+[node name="VBox" type="VBoxContainer" parent="MarginContainer/HBox/Right/StatsPanel" unique_id=755148558]
 layout_mode = 2
 
-[node name="StatsPanelTitle" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+[node name="StatsPanelTitle" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox" unique_id=564968709]
 layout_mode = 2
 text = "— YOUR CHRONICLES —"
 horizontal_alignment = 1
 
-[node name="DiscoveryLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+[node name="DiscoveryLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox" unique_id=1022480592]
 layout_mode = 2
 text = "🌟 Elements Discovered: 0 / 4"
 
-[node name="HeroCountLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+[node name="HeroCountLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox" unique_id=1686693882]
 layout_mode = 2
 text = "🃏 Hero Roster: 150 Cards Available"
 
-[node name="TokenLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+[node name="TokenLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox" unique_id=964413838]
 layout_mode = 2
 text = "💎 Courage Tokens: 0"
 
-[node name="Separator" type="HSeparator" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+[node name="Separator" type="HSeparator" parent="MarginContainer/HBox/Right/StatsPanel/VBox" unique_id=33406248]
 layout_mode = 2
 
-[node name="LoginLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+[node name="LoginLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox" unique_id=307427375]
 layout_mode = 2
 text = "📅 Monthly Login Streak: Day 0"
 
-[node name="LoginClaimButton" type="Button" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+[node name="LoginClaimButton" type="Button" parent="MarginContainer/HBox/Right/StatsPanel/VBox" unique_id=971652247]
+visible = false
 layout_mode = 2
 text = "Claim Daily Reward"
-visible = false
 
-[node name="Separator2" type="HSeparator" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+[node name="Separator2" type="HSeparator" parent="MarginContainer/HBox/Right/StatsPanel/VBox" unique_id=1936312279]
 layout_mode = 2
 
-[node name="ManifestoLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox"]
+[node name="ManifestoLabel" type="Label" parent="MarginContainer/HBox/Right/StatsPanel/VBox" unique_id=249144295]
 layout_mode = 2
-text = "\"No Pay-To-Win. No Stat Purchases.\nAll cosmetics are visual only.\nEvery hero is earnable through play.\""
+text = "\"No Pay-To-Win. No Stat Purchases.
+All cosmetics are visual only.
+Every hero is earnable through play.\""
 autowrap_mode = 2
 
-[node name="MenuShowcase" type="Control" parent="."]
-layout_mode = 0
-offset_left = 1050.0
-offset_top = 280.0
+[node name="MenuShowcase" type="Control" parent="." unique_id=2147000568]
+anchors_preset = 0
+offset_left = 941.0
+offset_top = 229.0
 offset_right = 1330.0
 offset_bottom = 700.0
 script = ExtResource("4_show")
 
-[node name="FeaturedHeroCard" parent="MenuShowcase" instance=ExtResource("3_fhc")]
+[node name="ShowcaseBackdrop" type="ColorRect" parent="MenuShowcase"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.04, 0.06, 0.12, 0.95)
 
-[node name="RosterStrip" type="ScrollContainer" parent="."]
+[node name="FeaturedHeroCard" parent="MenuShowcase" unique_id=730127337 instance=ExtResource("3_fhc")]
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RosterStrip" type="ScrollContainer" parent="." unique_id=1612349012]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 1040.0
 offset_right = 1700.0
 offset_bottom = 1076.0
-horizontal_scroll_mode = 1
 
-[node name="RosterHBox" type="HBoxContainer" parent="RosterStrip"]
+[node name="RosterHBox" type="HBoxContainer" parent="RosterStrip" unique_id=863207734]
 layout_mode = 2
 
-[node name="MopletCompanion" type="TextureRect" parent="."]
+[node name="DebugLabel" type="Label" parent="." unique_id=900000001]
 layout_mode = 0
-offset_left = 1720.0
-offset_top = 940.0
-offset_right = 1800.0
-offset_bottom = 1020.0
-stretch_mode = 5
-mouse_filter = 0
-
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 1200.0
+offset_bottom = 96.0
+text = "DEBUG: awaiting heartbeat..."
+horizontal_alignment = 0
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.6, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 14

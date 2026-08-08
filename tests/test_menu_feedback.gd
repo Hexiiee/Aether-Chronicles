@@ -275,23 +275,11 @@ func _run() -> void:
 	play.mouse_exited.emit()
 
 	# ── Step 5: Moplet menu companion ───────────────────────────────────────────
+	# REMOVED: the MopletCompanion sprite was intentionally taken off the main
+	# menu (visual cleanup). Assert the node is gone rather than asserting its
+	# presence, so a regression that re-adds it fails loudly.
 	var mop = menu.get_node_or_null("MopletCompanion")
-	_ok(mop != null, "MopletCompanion node present (Step 5)")
-	if mop != null:
-		_ok(mop.texture != null, "MopletCompanion shows the idle Moplet texture")
-		# Clicking the companion triggers an emote (scale pop) without error.
-		var ev := InputEventMouseButton.new()
-		ev.pressed = true
-		ev.button_index = MOUSE_BUTTON_LEFT
-		mop.gui_input.emit(ev)
-		await _wait(0.45)
-		_ok(true, "MopletCompanion click handled without error")
-		mop.mouse_entered.emit()
-		await _wait(0.25)
-		_ok(mop.scale.x >= 1.1, "MopletCompanion scales up on hover (got %.2f)" % mop.scale.x)
-		mop.mouse_exited.emit()
-		await _wait(0.3)
-		_ok(mop.scale.x < 1.05, "MopletCompanion returns to rest after hover (got %.2f)" % mop.scale.x)
+	_ok(mop == null, "MopletCompanion removed from main menu (Step 5 cleanup)")
 
 	# ── Step 6: New-unlock spotlight ────────────────────────────────────────────
 	_ok(menu.has_method("play_new_unlock_spotlight"), "Step 6 spotlight method present")

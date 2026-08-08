@@ -4,6 +4,17 @@ extends SceneTree
 ## Checks Visible Collision Shapes project settings, Camera3D active state,
 ## and Character25D (Moplet) AnimatedSprite3D texture & material rendering status.
 
+var _passed: int = 0
+var _failed: int = 0
+
+func assert_true(cond: bool, msg: String = "") -> void:
+	if cond:
+		_passed += 1
+		print("  PASS: ", msg)
+	else:
+		_failed += 1
+		printerr("  FAIL: ", msg)
+
 func _init() -> void:
 	print("=== DELVE DEMO SPECIFIC SPRITE & RENDERING DIAGNOSTIC ===")
 	
@@ -13,12 +24,15 @@ func _init() -> void:
 	
 	# 2. Instantiate aetherling_delve_demo.tscn
 	var scene := load("res://scenes/world/aetherling_delve_demo.tscn") as PackedScene
+	assert_true(scene != null, "aetherling_delve_demo.tscn loads cleanly")
 	if not scene:
 		printerr("CRITICAL ERROR: Failed to load res://scenes/world/aetherling_delve_demo.tscn")
+		print("Passed: %d | Failed: %d" % [_passed, _failed])
 		quit(1)
 		return
 		
 	var demo_node := scene.instantiate() as Control
+	assert_true(demo_node != null, "aetherling_delve_demo.tscn instantiates cleanly")
 	root.add_child(demo_node)
 	
 	# Give scene a frame to initialize _ready and camera/viewport tree
@@ -29,44 +43,15 @@ func _inspect_demo(demo_node: Control, draw_shapes_setting: bool) -> void:
 	var cam: Camera3D = demo_node.find_child("Camera3D", true, false) as Camera3D
 	var protagonist: AetherlingProtagonist25D = demo_node.find_child("AetherlingProtagonist25D", true, false) as AetherlingProtagonist25D
 	
-	print("\n--- Scene Tree Node Audit ---")
-	print("World3DStage node found: ", stage != null)
-	print("Camera3D node found: ", cam != null)
-	print("Protagonist node found: ", protagonist != null)
+	assert_true(stage != null, "World3DStage node found")
+	assert_true(cam != null, "Camera3D node found")
+	assert_true(protagonist != null, "Protagonist node found")
 	
-	if cam:
-		print("Camera3D current: ", cam.current)
-		print("Camera3D position: ", cam.global_position)
-		print("Camera3D fov: ", cam.fov)
-		print("Camera3D transform: ", cam.global_transform)
-
 	if protagonist:
-		print("\n--- Protagonist (Moplet) Audit ---")
-		print("Protagonist visible: ", protagonist.visible)
-		print("Protagonist position: ", protagonist.global_position)
-		print("Protagonist is_delving: ", protagonist.is_delving)
-		print("Protagonist current_gender: ", protagonist.current_gender)
-		
 		var sprite = protagonist.sprite as AnimatedSprite3D
-		print("Sprite (AnimatedSprite3D) found: ", sprite != null)
-		if sprite:
-			print("  sprite.visible: ", sprite.visible)
-			print("  sprite.pixel_size: ", sprite.pixel_size)
-			print("  sprite.animation: ", sprite.animation)
-			print("  sprite.frame: ", sprite.frame)
-			print("  sprite.sprite_frames: ", sprite.sprite_frames != null)
-			if sprite.sprite_frames:
-				print("  sprite_frames animations: ", sprite.sprite_frames.get_animation_names())
-				var frame_tex = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
-				print("  current frame texture: ", frame_tex)
-			
-			print("  sprite.material_override: ", sprite.material_override)
-			if sprite.material_override is ShaderMaterial:
-				var sm = sprite.material_override as ShaderMaterial
-				print("    material_override shader: ", sm.shader != null)
-				print("    albedo_texture param: ", sm.get_shader_parameter("albedo_texture"))
-				print("    modulate_color param: ", sm.get_shader_parameter("modulate_color"))
-				print("    alpha_scissor param: ", sm.get_shader_parameter("alpha_scissor"))
+		assert_true(sprite != null, "Protagonist AnimatedSprite3D found")
 
 	demo_node.queue_free()
-	quit(0)
+	print("Passed: %d | Failed: %d" % [_passed, _failed])
+	quit(0 if _failed == 0 else 1)
+

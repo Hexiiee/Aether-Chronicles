@@ -35,6 +35,16 @@ var is_delving: bool = false:
 var current_cosmetic_id: String = ""
 var current_data = null
 
+## Blush/freckle toggle (Face slot). Independent of the equipped preset.
+var blush_enabled: bool = false:
+	set(value):
+		blush_enabled = value
+		_apply_blush()
+
+## Per-part colour overrides applied on top of the CosmeticData defaults.
+## Keys: "iris", "blush". Set by the wardrobe's per-part colour pickers.
+var _part_colors: Dictionary = {}
+
 @onready var mesh_root: Node3D = $MeshRoot
 
 ## Built-in catalog: slot -> cosmetic_id -> CosmeticData. Head cosmetics are
@@ -48,6 +58,19 @@ static var CATALOG: Dictionary = {
 	},
 	"Feet": {
 		"mud_treader_boots": _make("mud_treader_boots", "Feet", "Mud-Treader Boots", CosmeticDataClass.MeshType.BOOTS, Color(0.73, 0.49, 0.33), Color(0.3, 0.18, 0.1), 0.0),
+	},
+	## Face slot (§20.2). Deliberately PRESETS, not continuous sliders: the
+	## Moplet face is designed to read at 64px, so each entry is a bundle of a
+	## few big shapes (eye silhouette + tilt + pupil size + brow angle).
+	"Face": {
+		"content_default": _make_face("content_default", "Content (Default)", CosmeticDataClass.EyeShape.ROUND, 0.0, 0.55, 0.0, false),
+		"content_soft": _make_face("content_soft", "Content (Soft)", CosmeticDataClass.EyeShape.NARROW, 0.05, 0.5, 0.08, false),
+		"worried": _make_face("worried", "Worried", CosmeticDataClass.EyeShape.TALL, -0.22, 0.62, 0.30, true),
+		"curious": _make_face("curious", "Curious", CosmeticDataClass.EyeShape.ROUND, 0.10, 0.68, 0.18, true),
+		"sleepy": _make_face("sleepy", "Sleepy", CosmeticDataClass.EyeShape.NARROW, -0.08, 0.42, 0.0, false),
+		"excited": _make_face("excited", "Excited", CosmeticDataClass.EyeShape.SPARKLE, 0.12, 0.72, 0.22, true),
+		"brow_furrowed": _make_face("brow_furrowed", "Determined (Furrowed Brow)", CosmeticDataClass.EyeShape.ROUND, -0.05, 0.5, -0.34, true),
+		"brow_raised": _make_face("brow_raised", "Surprised (Raised Brow)", CosmeticDataClass.EyeShape.TALL, 0.06, 0.66, 0.42, true),
 	}
 }
 
@@ -63,6 +86,24 @@ static func _make(id: String, slot: String, name: String, mesh: int, color: Colo
 	d.color = color
 	d.emissive = emissive
 	d.emissive_energy = emissive_energy
+	return d
+
+
+## Build a Face-slot preset. Mirrors _make() but fills the face shape bundle.
+## Face presets carry MeshType.FACE so the same _build_mesh() dispatch that
+## handles Head/Feet handles them with no parallel system.
+static func _make_face(id: String, name: String, eye_shape: int, eye_tilt: float, pupil_scale: float, brow_angle: float, has_brows: bool) -> Resource:
+	var d := CosmeticDataClass.new()
+	d.cosmetic_id = id
+	d.slot = "Face"
+	d.display_name = name
+	d.mesh_type = CosmeticDataClass.MeshType.FACE
+	d.color = Color(0.12, 0.10, 0.14)   # sclera/lid line default
+	d.eye_shape = eye_shape
+	d.eye_tilt = eye_tilt
+	d.pupil_scale = pupil_scale
+	d.brow_angle = brow_angle
+	d.has_brows = has_brows
 	return d
 
 
@@ -120,8 +161,13 @@ func _ensure_mesh_root() -> void:
 func _clear_mesh() -> void:
 	if mesh_root == null:
 		return
+	# Remove IMMEDIATELY rather than queue_free(): equip() rebuilds on the very
+	# next line, and a deferred free would leave the outgoing cosmetic parented
+	# alongside the incoming one for the rest of the frame (double-rendered
+	# geometry, and wrong child counts for anything inspecting the slot).
 	for c in mesh_root.get_children():
-		c.queue_free()
+		mesh_root.remove_child(c)
+		c.free()
 
 
 func _build_mesh() -> void:
@@ -136,6 +182,8 @@ func _build_mesh() -> void:
 			_add_diadem(current_data)
 		CosmeticDataClass.MeshType.BOOTS:
 			_add_boots(current_data)
+		CosmeticDataClass.MeshType.FACE:
+			_add_face(current_data)
 		_:
 			pass
 
@@ -241,6 +289,133 @@ func _add_boots(data: Resource) -> void:
 		mesh_root.add_child(boot)
 
 
+## Face slot: builds the Moplet's face from a preset bundle — two eyes (each an
+## optional brow + eye white + pupil) plus optional blush spots. Everything is
+## sized for a face that must read at 64px, so it is a handful of big shapes.
+## Named children ("EyeL"/"EyeR"/"BrowL"/"BrowR"/"BlushL"/"BlushR") let the
+## wardrobe recolour individual parts without a rebuild.
+func _add_face(data: Resource) -> void:
+	var line_mat := StandardMaterial3D.new()
+	line_mat.albedo_color = data.color
+
+	var iris := _part_colors.get("iris", data.iris_color) as Color
+	var iris_mat := StandardMaterial3D.new()
+	iris_mat.albedo_color = iris
+
+	# Eye silhouette dimensions per preset shape.
+	var eye_w := 0.070
+	var eye_h := 0.070
+	match data.eye_shape:
+		CosmeticDataClass.EyeShape.TALL:
+			eye_w = 0.060
+			eye_h = 0.092
+		CosmeticDataClass.EyeShape.NARROW:
+			eye_w = 0.078
+			eye_h = 0.044
+		CosmeticDataClass.EyeShape.SPARKLE:
+			eye_w = 0.076
+			eye_h = 0.080
+		_:
+			pass
+
+	var eye_x := 0.085
+	for side in [-1, 1]:
+		var suffix: String = "L" if side < 0 else "R"
+
+		var eye := MeshInstance3D.new()
+		eye.name = "Eye" + suffix
+		var eye_mesh := SphereMesh.new()
+		# SphereMesh clamps `height` to <= 2*radius, so the silhouette is shaped
+		# with a unit sphere + non-uniform node scale instead of by fighting
+		# that clamp (which silently flattened every preset to the same shape).
+		eye_mesh.radius = 0.5
+		eye_mesh.height = 1.0
+		eye_mesh.radial_segments = 12
+		eye_mesh.rings = 6
+		eye.mesh = eye_mesh
+		eye.material_override = line_mat
+		eye.scale = Vector3(eye_w * 2.0, eye_h * 2.0, eye_w * 2.0)
+		eye.position = Vector3(side * eye_x, 0.0, 0.14)
+		# Outer-corner tilt: mirror the tilt so both eyes droop/lift outward.
+		eye.rotation.z = data.eye_tilt * float(side)
+		mesh_root.add_child(eye)
+
+		# Pupil / iris disc sits just in front of the eye silhouette.
+		var pupil := MeshInstance3D.new()
+		pupil.name = "Pupil" + suffix
+		var pupil_mesh := SphereMesh.new()
+		var pupil_r: float = eye_w * data.pupil_scale
+		pupil_mesh.radius = pupil_r
+		pupil_mesh.height = pupil_r * 2.0
+		pupil_mesh.radial_segments = 10
+		pupil_mesh.rings = 5
+		pupil.mesh = pupil_mesh
+		pupil.material_override = iris_mat
+		pupil.position = Vector3(side * eye_x, 0.0, 0.155)
+		mesh_root.add_child(pupil)
+
+		if data.has_brows:
+			var brow := MeshInstance3D.new()
+			brow.name = "Brow" + suffix
+			var brow_box := BoxMesh.new()
+			brow_box.size = Vector3(eye_w * 1.8, 0.012, 0.012)
+			brow.mesh = brow_box
+			brow.material_override = line_mat
+			brow.position = Vector3(side * eye_x, eye_h + 0.045, 0.145)
+			brow.rotation.z = data.brow_angle * float(side)
+			mesh_root.add_child(brow)
+
+	_apply_blush()
+
+
+## Blush/freckle spots are a TOGGLE, independent of the equipped Face preset —
+## turning them on/off never changes which preset is equipped, and recolouring
+## them never touches the eyes or brows.
+func _apply_blush() -> void:
+	if mesh_root == null:
+		return
+	for existing in mesh_root.get_children():
+		if str(existing.name).begins_with("Blush"):
+			mesh_root.remove_child(existing)
+			existing.free()
+	if not blush_enabled:
+		return
+	var blush_mat := StandardMaterial3D.new()
+	blush_mat.albedo_color = _part_colors.get("blush", Color(1.0, 0.62, 0.66)) as Color
+	for side in [-1, 1]:
+		var blush := MeshInstance3D.new()
+		blush.name = "Blush" + ("L" if side < 0 else "R")
+		var spot := SphereMesh.new()
+		spot.radius = 0.042
+		spot.height = 0.050
+		spot.radial_segments = 10
+		spot.rings = 5
+		blush.mesh = spot
+		blush.material_override = blush_mat
+		blush.position = Vector3(side * 0.135, -0.062, 0.135)
+		mesh_root.add_child(blush)
+
+
+## Recolour ONE part of this slot in place (no rebuild, no cross-talk between
+## parts). `part` is one of "iris" / "blush". Returns true if applied.
+func set_part_color(part: String, color: Color) -> bool:
+	_part_colors[part] = color
+	match part:
+		"iris":
+			var touched := false
+			for child in mesh_root.get_children() if mesh_root != null else []:
+				if str(child.name).begins_with("Pupil") and child is MeshInstance3D:
+					var m := StandardMaterial3D.new()
+					m.albedo_color = color
+					child.material_override = m
+					touched = true
+			return touched
+		"blush":
+			_apply_blush()
+			return blush_enabled
+	return false
+
+
 ## §20.3 Delve-Stance Adaptation. The Moplet shrinks to ~0.85m while burrowing,
 ## so the head anchor rides lower and the cosmetic tilts to avoid clipping the
 ## ground. Surface pose rides the full-height anchor.
@@ -250,7 +425,9 @@ func _apply_pose() -> void:
 	var head_y: float = 1.02
 	if is_delving:
 		head_y = 0.78
-		mesh_root.rotation.x = 0.35   # tilt back, ride the surface like a lily pad
+		# The Face must stay readable head-on, so it does NOT take the lily-pad
+		# tilt that headgear uses — it only rides lower and shrinks slightly.
+		mesh_root.rotation.x = 0.0 if slot_name == "Face" else 0.35
 		mesh_root.scale = Vector3(0.9, 0.9, 0.9)
 	else:
 		mesh_root.rotation.x = 0.0

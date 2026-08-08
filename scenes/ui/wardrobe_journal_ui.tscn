@@ -18,7 +18,16 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.08, 0.09, 0.12, 0.96)
+color = Color(0.03, 0.04, 0.07, 1)
+
+[node name="BackgroundGradient" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.1, 0.13, 0.26, 1)
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -55,67 +64,113 @@ size_flags_horizontal = 3
 layout_mode = 2
 text = "Courage Tokens: 0"
 
+[node name="HeaderAccent" type="ColorRect" parent="VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 3)
+color = Color(0.9, 0.7, 0.2, 1)
+self_modulate = Color(1, 1, 1, 0.85)
+
 [node name="TabContainer" type="TabContainer" parent="VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/max_tab_width = 240
+theme_override_constants/tab_align = 0
 
 [node name="HeroSkins" type="Control" parent="VBox/TabContainer"]
 layout_mode = 2
 
-[node name="HBox" type="HBoxContainer" parent="VBox/TabContainer/HeroSkins"]
+[node name="GlassBackdrop" type="ColorRect" parent="VBox/TabContainer/HeroSkins"]
+layout_mode = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.15, 0.26, 0.55)
+mouse_filter = 2
+
+[node name="Body" type="VBoxContainer" parent="VBox/TabContainer/HeroSkins"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 8
 
-[node name="Scroll" type="ScrollContainer" parent="VBox/TabContainer/HeroSkins/HBox"]
+[node name="FilterRow" type="HBoxContainer" parent="VBox/TabContainer/HeroSkins/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="TierFilterLabel" type="Label" parent="VBox/TabContainer/HeroSkins/Body/FilterRow"]
+layout_mode = 2
+text = "Filter:"
+
+[node name="TierFilter" type="OptionButton" parent="VBox/TabContainer/HeroSkins/Body/FilterRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="FilterSpacer" type="Control" parent="VBox/TabContainer/HeroSkins/Body/FilterRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="VBoxFilter" type="VBoxContainer" parent="VBox/TabContainer/HeroSkins/HBox/Scroll"]
+[node name="HBox" type="HBoxContainer" parent="VBox/TabContainer/HeroSkins/Body"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Scroll" type="ScrollContainer" parent="VBox/TabContainer/HeroSkins/Body/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="TierFilter" type="OptionButton" parent="VBox/TabContainer/HeroSkins/HBox/Scroll/VBoxFilter"]
+[node name="VBoxFilter" type="VBoxContainer" parent="VBox/TabContainer/HeroSkins/Body/HBox/Scroll"]
 layout_mode = 2
+size_flags_horizontal = 3
 
-[node name="SkinGrid" type="GridContainer" parent="VBox/TabContainer/HeroSkins/HBox/Scroll/VBoxFilter"]
+[node name="SkinGrid" type="GridContainer" parent="VBox/TabContainer/HeroSkins/Body/HBox/Scroll/VBoxFilter"]
 layout_mode = 2
 columns = 3
 
-[node name="DetailPanel" type="PanelContainer" parent="VBox/TabContainer/HeroSkins/HBox"]
+[node name="DetailPanel" type="PanelContainer" parent="VBox/TabContainer/HeroSkins/Body/HBox"]
 custom_minimum_size = Vector2(350, 0)
 layout_mode = 2
 
-[node name="VBox" type="VBoxContainer" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel"]
+[node name="VBox" type="VBoxContainer" parent="VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel"]
 layout_mode = 2
 
-[node name="TitleLabel" type="Label" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox"]
+[node name="TitleLabel" type="Label" parent="VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel/VBox"]
 layout_mode = 2
 text = "Select a Skin"
 
-[node name="TierLabel" type="Label" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox"]
+[node name="TierLabel" type="Label" parent="VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel/VBox"]
 layout_mode = 2
 text = "Tier: -"
 
-[node name="LoreLabel" type="Label" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox"]
+[node name="LoreLabel" type="Label" parent="VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel/VBox"]
 layout_mode = 2
 text = "Lore blurb will appear here."
 autowrap_mode = 2
 
-[node name="SourceLabel" type="Label" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox"]
+[node name="SourceLabel" type="Label" parent="VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel/VBox"]
 layout_mode = 2
 text = "Source: -"
 
-[node name="EquipButton" type="Button" parent="VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox"]
+[node name="EquipButton" type="Button" parent="VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel/VBox"]
 layout_mode = 2
 text = "Equip Skin"
 
 [node name="MopletCustomizer" type="Control" parent="VBox/TabContainer"]
-visible = false
 layout_mode = 2
+
+[node name="GlassBackdrop" type="ColorRect" parent="VBox/TabContainer/MopletCustomizer"]
+layout_mode = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.15, 0.26, 0.55)
+mouse_filter = 2
 
 [node name="HBox" type="HBoxContainer" parent="VBox/TabContainer/MopletCustomizer"]
 layout_mode = 1
@@ -138,6 +193,11 @@ theme_override_constants/separation = 15
 layout_mode = 2
 text = "Aetherling (Moplet) Live Character Preview:"
 horizontal_alignment = 1
+
+[node name="PartTabs" type="HBoxContainer" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 4
 
 [node name="PreviewHBox" type="HBoxContainer" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
 layout_mode = 2
@@ -163,14 +223,45 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 
+[node name="PartSwatches" type="GridContainer" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview/PreviewHBox/SwatchVBox"]
+layout_mode = 2
+columns = 5
+
 [node name="ColorCodeLabel" type="Label" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
 layout_mode = 2
 text = "Hex Color: #1E90FF (100% Free)"
 horizontal_alignment = 1
 
-[node name="BoutiqueShop" type="Control" parent="VBox/TabContainer"]
-visible = false
+[node name="FaceLabel" type="Label" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
 layout_mode = 2
+text = "Face Presets"
+horizontal_alignment = 1
+
+[node name="BlushToggle" type="CheckBox" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
+layout_mode = 2
+text = "Blush / Freckles"
+
+[node name="FaceScroll" type="ScrollContainer" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview"]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+
+[node name="FaceGrid" type="GridContainer" parent="VBox/TabContainer/MopletCustomizer/HBox/VBoxPreview/FaceScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 3
+
+[node name="BoutiqueShop" type="Control" parent="VBox/TabContainer"]
+layout_mode = 2
+
+[node name="GlassBackdrop" type="ColorRect" parent="VBox/TabContainer/BoutiqueShop"]
+layout_mode = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.15, 0.26, 0.55)
+mouse_filter = 2
 
 [node name="VBox" type="VBoxContainer" parent="VBox/TabContainer/BoutiqueShop"]
 layout_mode = 1
@@ -200,8 +291,17 @@ layout_mode = 2
 columns = 4
 
 [node name="MonthlyLogin" type="Control" parent="VBox/TabContainer"]
-visible = false
 layout_mode = 2
+
+[node name="GlassBackdrop" type="ColorRect" parent="VBox/TabContainer/MonthlyLogin"]
+layout_mode = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.15, 0.26, 0.55)
+mouse_filter = 2
 
 [node name="VBox" type="VBoxContainer" parent="VBox/TabContainer/MonthlyLogin"]
 layout_mode = 1

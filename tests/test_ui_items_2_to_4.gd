@@ -13,7 +13,7 @@ func _init() -> void:
 	test_item_2_back_buttons()
 	test_item_3_element_grid()
 	test_item_4_wardrobe_visual_pass()
-	print("\nTEST RESULTS: %d Passed, %d Failed" % [_passed, _failed])
+	print("Passed: %d | Failed: %d" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
 
 static func assert_true(cond: bool, msg: String = "") -> void:

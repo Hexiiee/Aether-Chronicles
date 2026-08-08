@@ -87,6 +87,9 @@ foreach ($t in Get-ChildItem "$project\tests\test_*.gd" | Sort-Object Name) {
 	#     runner cannot drive a static async coroutine, so it must run via --script
 	#     where the suite's own SceneTree drives it. List such hybrids explicitly.
 	$hasRunAll = $src -match 'static func run_all_tests'
+	# test_stonewarren_hub has `run_all_tests` but it is a non-static async coroutine
+	# (uses `await` for D3 ceremony frame), so it must run via --script where the
+	# SceneTree main loop is live and deferred/awaited calls resolve correctly.
 	$scriptStyleExceptions = @("test_stonewarren_hub")
 	$useScript = (-not $hasRunAll) -or ($scriptStyleExceptions -contains $base)
 	$out = Join-Path $logdir ($base + ".txt")

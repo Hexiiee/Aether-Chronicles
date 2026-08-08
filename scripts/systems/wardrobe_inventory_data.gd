@@ -84,6 +84,20 @@ func equip_cosmetic(slot: String, cosmetic_id: String) -> void:
 func get_equipped_cosmetic(slot: String) -> String:
 	return equipped_cosmetics.get(slot, "")
 
+
+## Legacy migration: the customizer used to store ONE global `moplet_color`.
+## It is now split into five per-part slots. Carry an old save's single colour
+## onto the body part (the part it visually drove) and drop the old key, so a
+## returning player keeps their colour instead of silently losing it.
+func migrate_legacy_moplet_color() -> bool:
+	var legacy: String = str(equipped_cosmetics.get("moplet_color", ""))
+	if legacy == "":
+		return false
+	if get_equipped_cosmetic("moplet_body_color") == "":
+		equipped_cosmetics["moplet_body_color"] = legacy
+	equipped_cosmetics.erase("moplet_color")
+	return true
+
 ## Equip a skin for a specific hero. skin_id "" = revert to default.
 func equip_hero_skin(hero_id: String, skin_id: String) -> void:
 	equipped_hero_skins[hero_id] = skin_id

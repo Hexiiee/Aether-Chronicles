@@ -37,6 +37,22 @@ const SHARD_BONUS_BOSS := 1
 const COSMETIC_CHANCE_NORMAL := 0.015
 const COSMETIC_CHANCE_BOSS := 0.04
 
+# --- Section 27.4: Forge Dust (gear-upgrade currency) ----------------------
+# Unconditional (NOT pity-gated), rolled per kill and scaled by monster type.
+# Values are named consts (placeholders for playtesting).
+const FORGE_DUST_MINION_MIN := 10
+const FORGE_DUST_MINION_MAX := 20
+const FORGE_DUST_NORMAL_MIN := 15
+const FORGE_DUST_NORMAL_MAX := 30
+const FORGE_DUST_BOSS_MIN := 30
+const FORGE_DUST_BOSS_MAX := 50
+
+# --- Section 27.6: Starlight (gacha currency) ------------------------------
+# Boss kills ONLY: 50% chance of 15-30. Never minion/normal (secondary path).
+const STARLIGHT_BOSS_MIN := 15
+const STARLIGHT_BOSS_MAX := 30
+const STARLIGHT_BOSS_CHANCE := 0.5
+
 ## Element -> crafting material display name. NONE_ELEMENT -> neutral "Wild".
 static var MATERIALS: Dictionary = {
 	ElementData.Element.PYRE: "Emberdust",
@@ -119,6 +135,8 @@ static func roll_kill_drop(
 		"cosmetic_id": "",
 		"cosmetic_name": "",
 		"cosmetic_slot": "",
+		"forge_dust": 0,
+		"starlight": 0,
 		"pity_triggered": false
 	}
 
@@ -128,6 +146,38 @@ static func roll_kill_drop(
 	result["shard_count"] = 1
 	if is_boss:
 		result["shard_count"] = 2
+
+	# Section 27.4 — Forge Dust: UNCONDITIONAL (not pity-gated), rolled every
+	# kill and scaled by monster type only. Uses an INDEPENDENT internal RNG so
+	# it never consumes a value from the caller's `rng` (material/cosmetic/pity
+	# sequence stays exactly as designed). Seeded deterministically per kill.
+	var fd_min: int = FORGE_DUST_NORMAL_MIN
+	var fd_max: int = FORGE_DUST_NORMAL_MAX
+	if is_boss:
+		fd_min = FORGE_DUST_BOSS_MIN
+		fd_max = FORGE_DUST_BOSS_MAX
+	elif danger_tier <= 1:
+		# The doc's "minion/creep" bucket: low-tier zones (danger_tier 1) are
+		# treated as minion-level encounters; higher tiers use the normal range.
+		fd_min = FORGE_DUST_MINION_MIN
+		fd_max = FORGE_DUST_MINION_MAX
+	# Local RNG, reseeded deterministically per kill from dungeon/boss/tier so
+	# results are reproducible. Kept local (not a member) because it carries no
+	# state between calls and never consumes a value from the caller's `rng`
+	# (material/cosmetic/pity sequence stays exactly as designed).
+	var forge_rng := RandomNumberGenerator.new()
+	forge_rng.seed = (dungeon_id.hash() ^ (int(is_boss) * 7919) ^ (danger_tier * 104729)) & 0x7FFFFFFF
+	result["forge_dust"] = int(round(fd_min + (fd_max - fd_min) * forge_rng.randf()))
+
+	# Section 27.6 — Starlight: on BOSS kills only, 50% chance of 15-30. Uses
+	# the same independent per-kill RNG (seeded from dungeon/boss/tier) so it
+	# never consumes a value from the caller's `rng`. Never drops on minion/
+	# normal kills, keeping it a secondary path (per spec).
+	if is_boss:
+		var sl_rng := RandomNumberGenerator.new()
+		sl_rng.seed = (dungeon_id.hash() ^ (int(is_boss) * 7919) ^ (danger_tier * 104729) ^ 0x5B5) & 0x7FFFFFFF
+		if sl_rng.randf() < 0.5:
+			result["starlight"] = int(round(STARLIGHT_BOSS_MIN + (STARLIGHT_BOSS_MAX - STARLIGHT_BOSS_MIN) * sl_rng.randf()))
 
 	# Element-aligned crafting material.
 	var mat_chance: float = MATERIAL_CHANCE_NORMAL

@@ -37,6 +37,20 @@ extends Control
 @onready var title_label:   Label = $TitleLabel
 @onready var subtitle_label: Label = $SubtitleLabel
 
+# DEBUG (additive): on-screen heartbeat + FeaturedHeroCard population tracer.
+# Surfaces silent failures (e.g. a blank featured card) instead of leaving the
+# menu broken with no clue. Purely a debug aid — not a gameplay feature.
+@onready var debug_label: Label = $DebugLabel
+var _debug_last_ok: bool = true
+var _debug_last_step: String = "init"
+var _debug_heartbeat: float = 0.0
+## Rolling trace of every card_debug step seen this session. The whole
+## population cascade fires in one frame, so without history the label only
+## ever shows the final step.
+const DEBUG_TRACE_MAX: int = 14
+var _debug_steps: Array[String] = []
+var _debug_fail_count: int = 0
+
 # Background gradient panel — tinted on hover by the menu feedback layer.
 @onready var bg_gradient: ColorRect = get_node_or_null("BgGradient") as ColorRect
 
@@ -48,13 +62,33 @@ var _hero_count_loaded: int = 0
 
 func _ready() -> void:
 	_wire_buttons()
+	_accent_build_team_button()
 	_count_heroes_async()
 	_refresh_stats()
 	_setup_menu_feedback()
+
+	# DEBUG (additive): route the FeaturedHeroCard population tracer to the
+	# on-screen debug label so a blank card reports its failing step.
+	#
+	# ORDERING IS LOAD-BEARING: this connect MUST happen before
+	# _setup_featured_showcase(). set_pool() emits the whole population cascade
+	# (showcase:set_pool -> _show_current -> fhc:* -> set_hero:*) SYNCHRONOUSLY.
+	# When the connect ran after it, every one of those emissions fired into an
+	# empty listener list and the label only ever showed the direct
+	# _on_card_debug("menu:ready", ...) call below — looking like the chain had
+	# never run at all.
+	if showcase != null and showcase.has_signal("card_debug"):
+		showcase.card_debug.connect(_on_card_debug)
+	else:
+		_on_card_debug("menu:connect", false,
+			"MenuShowcase missing or has no card_debug signal — showcase=%s" % showcase)
+
 	_setup_featured_showcase()
 	_setup_roster_strip()
-	_setup_moplet_companion()
 	_setup_new_unlock_spotlight()
+	_apply_burrow_theme()
+
+	_on_card_debug("menu:ready", true, "main menu _ready complete")
 
 	# Refresh stats whenever wardrobe/login changes
 	var wm = get_node_or_null("/root/WardrobeManager")
@@ -63,6 +97,43 @@ func _ready() -> void:
 	var lrm = get_node_or_null("/root/LoginRewardManager")
 	if lrm:
 		lrm.login_reward_claimed.connect(func(_d, _r): _refresh_stats())
+
+# ── DEBUG: heartbeat + FeaturedHeroCard population tracer ───────────────────────
+# Surfaces silent failures (e.g. a blank featured card) on-screen instead of
+# leaving the menu broken with no clue. Not a gameplay feature.
+
+func _process(delta: float) -> void:
+	if debug_label == null:
+		return
+	_debug_heartbeat += delta
+	if _debug_heartbeat >= 1.0:
+		_debug_heartbeat = 0.0
+		var status := "OK" if _debug_last_ok else "FAIL"
+		debug_label.text = "HB %ds | %s | last: %s\nsteps(%d, %d fail): %s" % [
+			int(Time.get_ticks_msec() / 1000.0), status, _debug_last_step,
+			_debug_steps.size(), _debug_fail_count, ", ".join(_debug_steps)]
+		debug_label.modulate = Color(0.6, 1.0, 0.6) if _debug_last_ok else Color(1.0, 0.4, 0.4)
+
+func _on_card_debug(step: String, ok: bool, detail: String) -> void:
+	_debug_last_ok = ok
+	_debug_last_step = "%s :: %s" % [step, detail]
+	# Keep a running trace. The population cascade fires synchronously in a
+	# single frame, so a "last step only" label hides every step but the final
+	# one — which is exactly what made this failure look like total silence.
+	_debug_steps.append("%s %s" % ["OK " if ok else "FAIL", step])
+	if _debug_steps.size() > DEBUG_TRACE_MAX:
+		_debug_steps.pop_front()
+	if not ok:
+		_debug_fail_count += 1
+	print("[CardDebug] %s | %s :: %s" % ["OK" if ok else "FAIL", step, detail])
+	if debug_label != null:
+		var status := "OK" if ok else "FAIL"
+		debug_label.text = "[%s] %s :: %s\nsteps(%d, %d fail): %s" % [
+			status, step, detail, _debug_steps.size(), _debug_fail_count,
+			", ".join(_debug_steps)]
+		debug_label.modulate = Color(0.6, 1.0, 0.6) if ok else Color(1.0, 0.4, 0.4)
+	if not ok:
+		push_error("[FeaturedHeroCard DEBUG] %s :: %s" % [step, detail])
 
 # ── Step 3: Featured Hero Showcase ──────────────────────────────────────────────
 
@@ -74,10 +145,19 @@ func _ready() -> void:
 const ROSTER_PORTRAIT_SIZE := Vector2(28, 28)
 
 func _setup_featured_showcase() -> void:
+	# DEBUG: very first line, so this step proves the function is entered at all
+	# and distinguishes "never called" from "called but returned early".
+	_on_card_debug("menu:_setup_featured_showcase:enter", true,
+		"showcase=%s valid=%s" % [showcase, is_instance_valid(showcase) if showcase != null else false])
 	if showcase == null or not is_instance_valid(showcase):
+		_on_card_debug("menu:_setup_featured_showcase:no_showcase", false,
+			"MenuShowcase node missing — showcase population aborted before set_pool")
 		return
 	# Cycle the rarest/strongest owned heroes (real roster loaded in _count_heroes_async).
-	showcase.set_pool(_showcase_heroes(4), 5.0)
+	var pool := _showcase_heroes(4)
+	_on_card_debug("menu:_showcase_heroes", pool.size() > 0,
+		"ranked pool=%d (from _all_heroes=%d)" % [pool.size(), _all_heroes.size()])
+	showcase.set_pool(pool, 5.0)
 
 func _setup_roster_strip() -> void:
 	if roster_hbox == null or not is_instance_valid(roster_hbox):
@@ -106,64 +186,6 @@ func _setup_roster_strip() -> void:
 ## silhouette branch above already handles the unowned case.
 func _is_hero_owned(_hero: HeroData) -> bool:
 	return true
-
-# ── Step 5: Moplet menu companion (isolated, additive) ──────────────────────
-const MOPLET_COMPANION_TEXTURE := "res://data/assets/aetherling/moplet_male_idle.png"
-
-@onready var moplet_companion: Node = get_node_or_null("MopletCompanion")
-var _moplet_breath_tween: Tween = null
-
-func _setup_moplet_companion() -> void:
-	if moplet_companion == null or not is_instance_valid(moplet_companion):
-		return
-	if ResourceLoader.exists(MOPLET_COMPANION_TEXTURE):
-		moplet_companion.texture = load(MOPLET_COMPANION_TEXTURE)
-	# Breathing idle animation (subtle vertical squash/stretch loop).
-	if _moplet_breath_tween != null and _moplet_breath_tween.is_valid():
-		_moplet_breath_tween.kill()
-	_moplet_breath_tween = create_tween().set_loops()
-	_moplet_breath_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_moplet_breath_tween.tween_property(moplet_companion, "scale", Vector2(1.0, 0.94), 1.1)
-	_moplet_breath_tween.tween_property(moplet_companion, "scale", Vector2(1.0, 1.0), 1.1)
-	moplet_companion.mouse_entered.connect(_on_moplet_hover)
-	moplet_companion.mouse_exited.connect(_on_moplet_unhover)
-	moplet_companion.gui_input.connect(_on_moplet_input)
-
-func _on_moplet_hover() -> void:
-	if _moplet_breath_tween != null and _moplet_breath_tween.is_valid():
-		_moplet_breath_tween.pause()
-	var t := create_tween()
-	t.tween_property(moplet_companion, "scale", Vector2(1.12, 1.12), 0.15)
-
-func _on_moplet_unhover() -> void:
-	var t := create_tween()
-	t.tween_property(moplet_companion, "scale", Vector2(1.0, 1.0), 0.18)
-	if _moplet_breath_tween != null and _moplet_breath_tween.is_valid():
-		_moplet_breath_tween.play()
-
-func _on_moplet_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_moplet_emote()
-
-func _moplet_emote() -> void:
-	# Local visual + sound emote (reuses the Step 1 sting generator).
-	if _moplet_breath_tween != null and _moplet_breath_tween.is_valid():
-		_moplet_breath_tween.pause()
-	var pop := create_tween()
-	pop.tween_property(moplet_companion, "scale", Vector2(1.25, 1.25), 0.1)
-	pop.tween_property(moplet_companion, "scale", Vector2(1.0, 1.0), 0.25)
-	pop.finished.connect(func():
-		if _moplet_breath_tween != null and _moplet_breath_tween.is_valid():
-			_moplet_breath_tween.play())
-	var sfx = get_node_or_null("MenuHoverSfx")
-	if sfx != null and sfx.has_method("play"):
-		sfx.stream = _build_hover_sting()
-		sfx.play()
-	# Reuse the Bonds/Guilds preset-phrase emote system when a network session exists.
-	if is_inside_tree():
-		var nm = get_node_or_null("/root/NetworkManager")
-		if nm != null and nm.has_method("send_emote"):
-			nm.send_emote(randi_range(0, 4))
 
 # ── Step 6: New-unlock spotlight (lowest priority, additive) ──────────────────
 # The most recently unlocked hero/skin gets a one-time "steps into the light"
@@ -200,6 +222,28 @@ func _wire_buttons() -> void:
 	settings_button.pressed.connect(_on_settings)
 	quit_button.pressed.connect(_on_quit)
 	login_claim_button.pressed.connect(_on_claim_login)
+
+# ── Build-Team CTA accent (visual only) ────────────────────────────────────────
+# Gives the BUILD TEAM button the same Aether-tinted accent trim used across the
+# Genshin-style detail screens (team builder / wardrobe). Pure presentation: no
+# handler, stat, or data path is touched.
+func _accent_build_team_button() -> void:
+	if team_button == null or not is_instance_valid(team_button):
+		return
+	var accent := Color("#9B59B6")   # Aether/rare-tier accent (reuses F->SSS+ ladder)
+	team_button.add_theme_color_override("font_color", accent.lightened(0.25))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.16, 0.12, 0.26, 0.85)
+	sb.border_color = accent
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	team_button.add_theme_stylebox_override("normal", sb)
+	var sb_hover := sb.duplicate() as StyleBoxFlat
+	sb_hover.bg_color = Color(0.26, 0.18, 0.42, 0.95)
+	team_button.add_theme_stylebox_override("hover", sb_hover)
+	var sb_pressed := sb.duplicate() as StyleBoxFlat
+	sb_pressed.bg_color = Color(0.34, 0.24, 0.52, 1.0)
+	team_button.add_theme_stylebox_override("pressed", sb_pressed)
 
 # ── Stats panel refresh ───────────────────────────────────────────────────────
 
@@ -286,7 +330,16 @@ func _start_combat(team: Array[HeroData]) -> void:
 
 	var combat_manager = arena as CombatManager
 	if combat_manager:
-		combat_manager.start_combat(team, enemy_team, 1)
+		# Section 27.1 / enemy scaling: enemies track the squad's average level,
+		# clamped to the current region's danger_tier band. Resolve via GameManager
+		# (falls back to level 1 before progression exists).
+		var gm := get_node_or_null("/root/GameManager")
+		var region_id := ""
+		var enemy_lvl := 1
+		if gm != null:
+			region_id = gm.world_manager.current_region_id if gm.world_manager != null else ""
+			enemy_lvl = gm.resolve_enemy_level(team, region_id)
+		combat_manager.start_combat(team, enemy_team, 1, region_id, "Normal", enemy_lvl)
 
 	var combat_ui = arena.get_node_or_null("CombatUI")
 	if combat_ui and combat_ui.has_method("initialize"):
@@ -343,15 +396,21 @@ func _load_hero_pool() -> Array:
 	var pool: Array = []
 	var dir := DirAccess.open("res://data/heroes/")
 	if dir == null:
+		_on_card_debug("menu:_load_hero_pool", false,
+			"DirAccess.open('res://data/heroes/') returned null — no heroes can load")
 		return pool
 	dir.list_dir_begin()
 	var file := dir.get_next()
+	var seen := 0
 	while file != "":
 		if file.ends_with(".tres") or file.ends_with(".res"):
+			seen += 1
 			var res = load("res://data/heroes/" + file)
 			if res is HeroData:
 				pool.append(res)
 		file = dir.get_next()
+	_on_card_debug("menu:_load_hero_pool", pool.size() > 0,
+		"loaded %d HeroData from %d resource files" % [pool.size(), seen])
 	return pool
 
 ## Build the FeralData pool from res://data/ferals/.
@@ -842,3 +901,194 @@ func _make_shimmer(btn: Button, spec: Dictionary) -> ColorRect:
 	shimmer.modulate.a = 0.0
 	shimmer.visible = false
 	return shimmer
+
+
+## =============================================================================
+## BURROW VISUAL PASS — underground/lantern theming for the main menu
+## =============================================================================
+## Replaces the flat navy background, plain colour-square element tiles, "???"
+## locked text, default system font and flat grey nav bars with the burrow look:
+## layered dirt + roots under a warm lantern, glowing gem orbs, silhouetted
+## locked orbs, a rustic serif display face and carved-wood plank buttons.
+##
+## STRICTLY PRESENTATIONAL. This section assigns materials, styleboxes, fonts and
+## colours only. It does not connect, disconnect or re-route any signal, and it
+## does not touch navigation, stats, save data or the element/discovery logic.
+## Every node lookup is null-guarded so a trimmed scene or the headless test
+## harness degrades to "unstyled" rather than erroring.
+## =============================================================================
+
+var _burrow_bg_material: ShaderMaterial = null
+
+func _apply_burrow_theme() -> void:
+	_apply_burrow_background()
+	_apply_menu_typography()
+	_apply_wood_buttons()
+	_apply_parchment_panels()
+	_apply_element_orbs()
+
+# ── Background ────────────────────────────────────────────────────────────────
+
+func _apply_burrow_background() -> void:
+	var bg := get_node_or_null("Background") as ColorRect
+	if bg == null or not is_instance_valid(bg):
+		return
+	var vp_size := Vector2(1920, 1080)
+	if is_inside_tree() and get_viewport() != null:
+		vp_size = get_viewport().get_visible_rect().size
+	_burrow_bg_material = MenuBurrowTheme.apply_burrow_background(bg, vp_size)
+
+	# The old BgGradient is a flat navy wash that would mute the burrow art.
+	# It is still the hover-tint target (_refresh_background_tint), so it is kept
+	# alive and simply dropped to a near-transparent warm veil instead of being
+	# removed — that preserves the Step 1 tint behaviour without hiding the dirt.
+	if bg_gradient != null and is_instance_valid(bg_gradient):
+		_bg_base_color = Color(0.12, 0.07, 0.03, 0.10)
+		bg_gradient.color = _bg_base_color
+
+# ── Typography ────────────────────────────────────────────────────────────────
+
+func _apply_menu_typography() -> void:
+	var display := MenuBurrowTheme.display_font()
+	var body := MenuBurrowTheme.body_font()
+	var hand := MenuBurrowTheme.hand_font()
+
+	# Title — large warm serif with a lantern-gold tint and a soft dark outline
+	# so it stays legible against the brightest part of the lantern pool.
+	if title_label != null and is_instance_valid(title_label):
+		if display != null:
+			title_label.add_theme_font_override("font", display)
+		title_label.add_theme_font_size_override("font_size", 62)
+		title_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.58))
+		title_label.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.02, 0.9))
+		title_label.add_theme_constant_override("outline_size", 8)
+		title_label.add_theme_color_override("font_shadow_color", Color(0.9, 0.55, 0.15, 0.35))
+		title_label.add_theme_constant_override("shadow_offset_y", 3)
+
+	# Subtitle — hand-lettered, like a note scrawled by a Moplet.
+	if subtitle_label != null and is_instance_valid(subtitle_label):
+		if hand != null:
+			subtitle_label.add_theme_font_override("font", hand)
+		subtitle_label.add_theme_font_size_override("font_size", 24)
+		subtitle_label.add_theme_color_override("font_color", Color(0.86, 0.75, 0.58))
+		subtitle_label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.85))
+		subtitle_label.add_theme_constant_override("outline_size", 5)
+
+	# Section headers.
+	for header_path in [
+		"MarginContainer/HBox/Center/ElementPanelLabel",
+		"MarginContainer/HBox/Right/StatsPanel/VBox/StatsPanelTitle",
+	]:
+		var lbl := get_node_or_null(header_path) as Label
+		if lbl == null or not is_instance_valid(lbl):
+			continue
+		if display != null:
+			lbl.add_theme_font_override("font", display)
+		lbl.add_theme_font_size_override("font_size", 26)
+		lbl.add_theme_color_override("font_color", MenuBurrowTheme.LANTERN)
+		lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.85))
+		lbl.add_theme_constant_override("outline_size", 5)
+
+	# Body copy in the stats panel — parchment-toned serif.
+	for body_path in [
+		"MarginContainer/HBox/Right/StatsPanel/VBox/DiscoveryLabel",
+		"MarginContainer/HBox/Right/StatsPanel/VBox/HeroCountLabel",
+		"MarginContainer/HBox/Right/StatsPanel/VBox/TokenLabel",
+		"MarginContainer/HBox/Right/StatsPanel/VBox/LoginLabel",
+		"MarginContainer/HBox/Right/StatsPanel/VBox/ManifestoLabel",
+		"VersionLabel",
+	]:
+		var lbl := get_node_or_null(body_path) as Label
+		if lbl == null or not is_instance_valid(lbl):
+			continue
+		if body != null:
+			lbl.add_theme_font_override("font", body)
+		lbl.add_theme_font_size_override("font_size", 17)
+		lbl.add_theme_color_override("font_color", MenuBurrowTheme.PARCHMENT)
+
+# ── Carved-wood nav buttons ───────────────────────────────────────────────────
+
+func _apply_wood_buttons() -> void:
+	var display := MenuBurrowTheme.display_font()
+	var nav_buttons: Array = [
+		play_button, team_button, wardrobe_button,
+		delve_button, settings_button, quit_button,
+	]
+	var idx := 0.0
+	for btn in nav_buttons:
+		if btn == null or not is_instance_valid(btn):
+			idx += 1.0
+			continue
+
+		# Each plank gets its own grain/knot seed.
+		var wood := MenuBurrowTheme.make_wood_material(idx * 3.77)
+		if wood != null:
+			btn.material = wood
+
+		# Accent stays element-derived, matching the existing hover FX mapping.
+		var accent := _element_accent_for(btn)
+		btn.add_theme_stylebox_override("normal", MenuBurrowTheme.wood_stylebox("normal", accent))
+		btn.add_theme_stylebox_override("hover", MenuBurrowTheme.wood_stylebox("hover", accent))
+		btn.add_theme_stylebox_override("pressed", MenuBurrowTheme.wood_stylebox("pressed", accent))
+		btn.add_theme_stylebox_override("focus", MenuBurrowTheme.wood_stylebox("focus", accent))
+
+		if display != null:
+			btn.add_theme_font_override("font", display)
+		btn.add_theme_font_size_override("font_size", 21)
+		# Carved letterforms: pale engraved text with a dark cut shadow.
+		btn.add_theme_color_override("font_color", Color(0.94, 0.86, 0.70))
+		btn.add_theme_color_override("font_hover_color", Color(1.0, 0.93, 0.76))
+		btn.add_theme_color_override("font_pressed_color", Color(1.0, 0.82, 0.50))
+		btn.add_theme_color_override("font_outline_color", Color(0.07, 0.04, 0.02, 0.95))
+		btn.add_theme_constant_override("outline_size", 4)
+
+		# Warm the plank under the cursor. Uses its own local signal connections
+		# on the shader material only — the button's `pressed` signal and every
+		# existing handler are untouched.
+		btn.mouse_entered.connect(_on_wood_hover.bind(btn, true))
+		btn.mouse_exited.connect(_on_wood_hover.bind(btn, false))
+		btn.focus_entered.connect(_on_wood_hover.bind(btn, true))
+		btn.focus_exited.connect(_on_wood_hover.bind(btn, false))
+		idx += 1.0
+
+func _on_wood_hover(btn: Button, active: bool) -> void:
+	if btn == null or not is_instance_valid(btn):
+		return
+	var mat := btn.material as ShaderMaterial
+	if mat == null:
+		return
+	var tw := create_tween()
+	tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_method(
+		func(v: float): mat.set_shader_parameter("hover_glow", v),
+		float(mat.get_shader_parameter("hover_glow") if mat.get_shader_parameter("hover_glow") != null else 0.0),
+		1.0 if active else 0.0,
+		0.20)
+
+# ── Parchment panels ──────────────────────────────────────────────────────────
+
+func _apply_parchment_panels() -> void:
+	var stats_panel := get_node_or_null("MarginContainer/HBox/Right/StatsPanel") as PanelContainer
+	if stats_panel != null and is_instance_valid(stats_panel):
+		stats_panel.add_theme_stylebox_override("panel", MenuBurrowTheme.parchment_stylebox())
+
+	# Give the stats column a little breathing room now that it has a plate.
+	var stats_vbox := get_node_or_null("MarginContainer/HBox/Right/StatsPanel/VBox") as VBoxContainer
+	if stats_vbox != null and is_instance_valid(stats_vbox):
+		stats_vbox.add_theme_constant_override("separation", 10)
+
+	# Nav column spacing, so the planks read as separate boards.
+	var vbuttons := get_node_or_null("MarginContainer/HBox/Left/VButtons") as VBoxContainer
+	if vbuttons != null and is_instance_valid(vbuttons):
+		vbuttons.add_theme_constant_override("separation", 16)
+
+# ── Element orbs ──────────────────────────────────────────────────────────────
+
+## Push the orb styling down into the element grid. The grid owns card creation
+## and discovery state, so it applies the look per-card; this just tells it to.
+func _apply_element_orbs() -> void:
+	var grid := get_node_or_null("MarginContainer/HBox/Center/ScrollContainer/GridContainer")
+	if grid == null or not is_instance_valid(grid):
+		return
+	if grid.has_method("apply_burrow_style"):
+		grid.apply_burrow_style()

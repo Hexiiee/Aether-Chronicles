@@ -74,15 +74,17 @@ static func run_all_tests() -> void:
 	_test_effective_hazard()
 	_test_enemy_stat_scaling()
 	_test_reward_flows_to_rewards()
-	_test_nightmare_deferred()
+	_test_nightmare_unlocked()
+	_test_combat_manager_applies_tier()
 
 
 static func _test_default_normal() -> void:
-	print("T1 default Normal always available")
+	print("T1 default Easy + Normal always available")
 	var flags := ScriptedFlags.new()
 	var tiers := DifficultyManager.selectable_tiers("emberhold", flags)
-	_assert(tiers.size() == 1, "only one tier by default")
-	_assert(tiers[0] == "Normal", "default tier is Normal")
+	_assert(tiers.size() == 2, "Easy + Normal available by default (got %d)" % tiers.size())
+	_assert(tiers.has("Easy"), "Easy available by default")
+	_assert(tiers.has("Normal"), "Normal available by default")
 
 
 static func _test_hard_locked() -> void:
@@ -100,7 +102,7 @@ static func _test_unlock() -> void:
 	_assert(DifficultyManager.is_hard_unlocked("emberhold", flags), "Hard unlocked after unlock call")
 	var tiers := DifficultyManager.selectable_tiers("emberhold", flags)
 	_assert(tiers.has("Hard"), "Hard now selectable")
-	_assert(tiers.size() == 2, "two tiers selectable")
+	_assert(tiers.size() == 3, "Easy + Normal + Hard selectable after Hard unlock (got %d)" % tiers.size())
 	_assert(not DifficultyManager.is_hard_unlocked("mirrorfen", flags), "other dungeon still locked")
 
 
@@ -145,7 +147,66 @@ static func _test_reward_flows_to_rewards() -> void:
 	_assert(hard_drop.currency == 12, "Hard tier1 currency 12 (8*1.5), got %d" % hard_drop.currency)
 
 
-static func _test_nightmare_deferred() -> void:
-	print("T9 Nightmare deferred (not in TIERS)")
-	_assert(not DifficultyManager.TIERS.has("Nightmare"), "Nightmare not present in TIERS")
-	_assert(DifficultyManager.TIERS.size() == 2, "exactly Normal + Hard tiers")
+static func _test_nightmare_unlocked() -> void:
+	print("T9 Nightmare present and gated behind Hard clear")
+	_assert(DifficultyManager.TIERS.has("Nightmare"), "Nightmare present in TIERS")
+	_assert(DifficultyManager.TIERS.has("Philippines"), "Philippines (flavour) present in TIERS")
+	_assert(DifficultyManager.TIERS.size() == 5, "Easy/Normal/Hard/Nightmare/Philippines (got %d)" % DifficultyManager.TIERS.size())
+	var flags := ScriptedFlags.new()
+	_assert(not DifficultyManager.is_nightmare_unlocked("emberhold", flags), "Nightmare locked before Hard clear")
+	DifficultyManager.unlock_hard("emberhold", flags)
+	_assert(not DifficultyManager.is_nightmare_unlocked("emberhold", flags), "Nightmare still locked after only Hard clear")
+	DifficultyManager.unlock_nightmare("emberhold", flags)
+	var tiers := DifficultyManager.selectable_tiers("emberhold", flags)
+	_assert(tiers.has("Nightmare"), "Nightmare selectable after Nightmare unlock")
+	_assert(tiers.has("Philippines"), "Philippines selectable after Nightmare unlock")
+
+
+static func _make_tier_probe() -> Resource:
+	var h := HeroData.new()
+	h.id = "tier_probe"
+	h.display_name = "TierProbe"
+	h.primary_element = ElementData.Element.TERRA
+	h.secondary_element = HeroData.NONE_ELEMENT
+	h.skills = []
+	return h
+
+
+## T10 — INTEGRATION: the difficulty tier is wired into CombatManager._create_unit.
+## Build the SAME enemy on Normal and on Hard and assert the Hard enemy unit
+## actually comes out with higher stats, while the player is untouched.
+static func _test_combat_manager_applies_tier() -> void:
+	print("T10 CombatManager._create_unit scales enemy stats by tier")
+	const CombatManager = preload("res://scripts/systems/combat_manager.gd")
+
+	var player_hero: Resource = _make_tier_probe()
+	var enemy_hero: Resource = _make_tier_probe()
+
+	# --- Normal run ---
+	var cm_n := CombatManager.new()
+	cm_n.cadence_enabled = false
+	cm_n.start_combat([player_hero], [enemy_hero], 1, "", "Normal")
+	var normal_player: Dictionary = cm_n.player_team[0]
+	var normal_enemy: Dictionary = cm_n.enemy_team[0]
+
+	# --- Hard run (same heroes, same level, same region) ---
+	var cm_h := CombatManager.new()
+	cm_h.cadence_enabled = false
+	cm_h.start_combat([player_hero], [enemy_hero], 1, "", "Hard")
+	var hard_player: Dictionary = cm_h.player_team[0]
+	var hard_enemy: Dictionary = cm_h.enemy_team[0]
+
+	# Enemy stats must scale up on Hard.
+	_assert(hard_enemy["difficulty_tier"] == "Hard", "Hard enemy records its tier")
+	_assert(hard_enemy["difficulty_mult"] > 1.0, "Hard enemy carries a >1.0 difficulty mult")
+	_assert(hard_enemy["atk"] > normal_enemy["atk"], "Hard enemy ATK higher than Normal (got %d vs %d)" % [hard_enemy["atk"], normal_enemy["atk"]])
+	_assert(hard_enemy["max_hp"] > normal_enemy["max_hp"], "Hard enemy HP higher than Normal (got %d vs %d)" % [hard_enemy["max_hp"], normal_enemy["max_hp"]])
+	_assert(hard_enemy["def"] > normal_enemy["def"], "Hard enemy DEF higher than Normal (got %d vs %d)" % [hard_enemy["def"], normal_enemy["def"]])
+
+	# Player stats must be identical regardless of tier (tier only scales enemies).
+	_assert(hard_player["atk"] == normal_player["atk"], "player ATK unchanged by tier")
+	_assert(hard_player["max_hp"] == normal_player["max_hp"], "player HP unchanged by tier")
+	_assert(hard_player["difficulty_mult"] == 1.0, "player difficulty_mult stays 1.0")
+
+	cm_n.free()
+	cm_h.free()

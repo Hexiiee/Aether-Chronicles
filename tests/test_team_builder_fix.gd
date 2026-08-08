@@ -12,7 +12,7 @@ func _init() -> void:
 	print("=== TESTING ITEM 1: TEAM BUILDER & HERO CARD FIXES ===")
 	test_hero_card_instantiation_and_set_selected()
 	test_team_builder_roster_and_selection()
-	print("\nTEST RESULTS: %d Passed, %d Failed" % [_passed, _failed])
+	print("Passed: %d | Failed: %d" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
 
 static func assert_true(cond: bool, msg: String = "") -> void:

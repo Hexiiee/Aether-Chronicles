@@ -35,12 +35,12 @@ _data = {
 }
 
 [node name="ElementDiscoveryNotification" type="Control" unique_id=651589254]
-layout_mode = 3
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_right = 1920.0
-offset_bottom = 1080.0
+offset_right = 0.0
+offset_bottom = 0.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_notif")
@@ -52,27 +52,48 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 660.0
-offset_top = 400.0
-offset_right = 1260.0
-offset_bottom = 680.0
+offset_left = -300.0
+offset_top = -140.0
+offset_right = 300.0
+offset_bottom = 140.0
 grow_horizontal = 2
 grow_vertical = 2
+pivot_offset = Vector2(300, 140)
 
-[node name="Icon" type="TextureRect" parent="Panel" unique_id=748365447]
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Panel/Margin/VBox" unique_id=748365447]
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameLabel" type="Label" parent="Panel" unique_id=1839218526]
+[node name="NameLabel" type="Label" parent="Panel/Margin/VBox" unique_id=1839218526]
 layout_mode = 2
 text = "Hidden Element Discovered"
 horizontal_alignment = 1
+autowrap_mode = 2
 
-[node name="DescLabel" type="Label" parent="Panel" unique_id=1984206510]
+[node name="DescLabel" type="Label" parent="Panel/Margin/VBox" unique_id=1984206510]
 layout_mode = 2
 text = "Unlock condition description"
 horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="StatsLabel" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1721166054]
 libraries/ = SubResource("AnimationLibrary_4201t")

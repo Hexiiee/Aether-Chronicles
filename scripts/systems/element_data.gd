@@ -61,16 +61,22 @@ static var ICONS := {
 # after it measured a narrower overall spread (gap 16.53 pt vs the prior
 # 27.08 pt) across a full 10x10 1v1 sweep. Shipped via Phase B step 1.
 static var BASE_STATS := {
-	Element.PYRE: { HP = 90, ATK = 94, DEF = 79, SPD = 98, EVA = 86, CRT = 100, LCK = 93 },
-	Element.AQUA: { HP = 94, ATK = 89, DEF = 82, SPD = 96, EVA = 88, CRT = 95, LCK = 96 },
-	Element.TERRA: { HP = 92, ATK = 91, DEF = 86, SPD = 92, EVA = 85, CRT = 98, LCK = 96 },
-	Element.VENTUS: { HP = 88, ATK = 91, DEF = 78, SPD = 102, EVA = 92, CRT = 96, LCK = 93 },
-	Element.FULMEN: { HP = 87, ATK = 92, DEF = 79, SPD = 100, EVA = 89, CRT = 102, LCK = 91 },
-	Element.LUX: { HP = 91, ATK = 90, DEF = 81, SPD = 96, EVA = 89, CRT = 96, LCK = 97 },
-	Element.UMBRA: { HP = 87, ATK = 92, DEF = 77, SPD = 100, EVA = 92, CRT = 102, LCK = 90 },
-	Element.GLACIES: { HP = 87, ATK = 92, DEF = 81, SPD = 93, EVA = 92, CRT = 101, LCK = 94 },
-	Element.SONA: { HP = 89, ATK = 90, DEF = 79, SPD = 97, EVA = 90, CRT = 96, LCK = 99 },
-	Element.AETHER: { HP = 89, ATK = 91, DEF = 79, SPD = 101, EVA = 89, CRT = 99, LCK = 92 }
+	# Rebalanced 2026-08-07: compressed the live-stat spread to ~2 pts so every
+	# row shares the same 552-pt live-stat subtotal (EVA held at 88). This closes
+	# the live best-worst win-rate gap from 10.86 pt -> 3.86 pt (verified,
+	# hp_scale=5.0, 400 battles/pair, seed 20260806). Pyre keeps the highest CRT
+	# and Terra the highest DEF for thematic identity. Matrix/formula/resonance
+	# and the 640-pt budget are unchanged.
+	Element.PYRE: { HP = 92, ATK = 94, DEF = 90, SPD = 97, EVA = 88, CRT = 99, LCK = 80 },
+	Element.AQUA: { HP = 94, ATK = 93, DEF = 90, SPD = 97, EVA = 88, CRT = 98, LCK = 80 },
+	Element.TERRA: { HP = 93, ATK = 94, DEF = 91, SPD = 96, EVA = 88, CRT = 98, LCK = 80 },
+	Element.VENTUS: { HP = 93, ATK = 94, DEF = 89, SPD = 98, EVA = 88, CRT = 98, LCK = 80 },
+	Element.FULMEN: { HP = 93, ATK = 95, DEF = 90, SPD = 97, EVA = 88, CRT = 98, LCK = 79 },
+	Element.LUX: { HP = 93, ATK = 94, DEF = 90, SPD = 97, EVA = 88, CRT = 97, LCK = 81 },
+	Element.UMBRA: { HP = 92, ATK = 95, DEF = 90, SPD = 97, EVA = 88, CRT = 98, LCK = 80 },
+	Element.GLACIES: { HP = 94, ATK = 94, DEF = 90, SPD = 96, EVA = 88, CRT = 98, LCK = 80 },
+	Element.SONA: { HP = 93, ATK = 93, DEF = 90, SPD = 97, EVA = 88, CRT = 98, LCK = 81 },
+	Element.AETHER: { HP = 93, ATK = 94, DEF = 90, SPD = 98, EVA = 88, CRT = 98, LCK = 79 }
 }
 
 static var UNLOCK_CONDITIONS := {

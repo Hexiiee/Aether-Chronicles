@@ -16,6 +16,8 @@ class_name FeaturedHeroCard
 
 signal hovered(hero: HeroData)
 signal flip_changed(flipped: bool)
+## DEBUG (additive): forwards HeroCardView's step reports upward.
+signal card_debug(step: String, ok: bool, detail: String)
 
 @onready var flip: Control = $Flip
 @onready var front: Control = $Flip/Front
@@ -46,14 +48,30 @@ func _ready() -> void:
 	back.modulate.a = 0.0
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
+	# Forward the inner HeroCardView's per-step debug reports upward.
+	if card_view != null and card_view.has_signal("card_debug"):
+		card_view.connect("card_debug", _on_card_view_debug)
+
+func _on_card_view_debug(step: String, ok: bool, detail: String) -> void:
+	card_debug.emit(step, ok, detail)
 
 func set_hero(hero_data: HeroData) -> void:
 	hero = hero_data
+	card_debug.emit("fhc:set_hero:start", true, "hero=%s" % (hero.display_name if hero != null else "null"))
 	if hero == null:
+		card_debug.emit("fhc:set_hero:null", false, "null hero passed — card stays blank")
 		return
 	if not is_node_ready() or card_view == null or not card_view.is_node_ready():
 		await ready
+		if not is_node_ready() or card_view == null or not card_view.is_node_ready():
+			card_debug.emit("fhc:set_hero:await_ready", false, "wrapper/card_view never became ready")
+			return
+	if card_view == null:
+		card_debug.emit("fhc:card_view:missing", false, "HeroCardView child not found — cannot populate")
+		return
+	card_debug.emit("fhc:card_view:present", true, "HeroCardView resolved")
 	_card_set_hero(hero)
+	card_debug.emit("fhc:_card_set_hero:called", true, "delegated to HeroCardView.set_hero")
 	# Build the back face from existing metadata (no new text fields invented).
 	var tier := hero.card_frame_tier
 	if tier <= 0:
@@ -62,6 +80,7 @@ func set_hero(hero_data: HeroData) -> void:
 	back_stars.text = "★".repeat(mini(tier, 4))
 	back_title.text = hero.display_name
 	lore_text.text = _lore_blurb(hero, tier)
+	card_debug.emit("fhc:back_face:built", true, "title='%s' tier=%d" % [hero.display_name, tier])
 
 ## Cursor-driven parallax: feed the front card a normalised cursor position.
 ## `norm` is Vector2 in 0..1 over the card rect. Safe to call every frame.

@@ -23,6 +23,11 @@ signal card_selected(hero: HeroData)
 signal card_deselected(hero: HeroData)
 signal card_hovered(hero: HeroData)
 
+## DEBUG (additive): reports each population step so a silent failure in the
+## set_hero chain surfaces on the main-menu debug label instead of leaving a
+## blank card. step = phase name; ok = post-condition met; detail = why/what.
+signal card_debug(step: String, ok: bool, detail: String)
+
 # ---- Scene node references ----
 @onready var card_root: PanelContainer = $CardRoot
 @onready var card_background: ColorRect = $CardRoot/Layers/CardBackground
@@ -82,13 +87,27 @@ var current_hero: HeroData:
 ## Configure the card to display a specific hero.
 func set_hero(hero_data: HeroData, level: int = 1) -> void:
 	hero = hero_data
+	card_debug.emit("set_hero:start", true, "hero=%s" % (hero.display_name if hero != null else "null"))
 	if not is_node_ready():
 		await ready
+		# If the node still isn't ready after awaiting, the coroutine likely
+		# stalled — report it so the blank card points here.
+		if not is_node_ready():
+			card_debug.emit("set_hero:await_ready", false, "node never became ready; population aborted")
+			return
 	_apply_element_theme()
+	card_debug.emit("apply_element_theme", true, "rim/foil params set (guarded)")
 	_apply_frame_tier()
+	card_debug.emit("apply_frame_tier", true, "tier label set")
 	_apply_portrait()
+	var portrait_ok := portrait_rect != null and portrait_rect.texture != null
+	card_debug.emit("apply_portrait", portrait_ok, "texture=%s" % (portrait_rect.texture if portrait_ok else "null (procedural may have failed)"))
 	_apply_info_panel(level)
+	var info_ok := name_label != null and name_label.text == hero.display_name
+	card_debug.emit("apply_info_panel", info_ok, "name='%s' (expected '%s')" % [name_label.text if name_label != null else "?", hero.display_name])
 	_apply_particles()
+	card_debug.emit("apply_particles", true, "emitting=%s" % (particle_layer.emitting if particle_layer else false))
+	card_debug.emit("set_hero:done", true, "card populated")
 
 
 ## Convenience alias for set_hero.
@@ -141,6 +160,22 @@ func _apply_frame_tier() -> void:
 		return
 
 	var tier := hero.card_frame_tier
+
+	# If hero has an equipped skin from WardrobeManager, check skin tier
+	if hero.id != "":
+		var wm = get_node_or_null("/root/WardrobeManager")
+		if wm:
+			var skin_id: String = wm.get_equipped_hero_skin(hero.id)
+			if skin_id != "":
+				var skin_path := "res://data/hero_skins/%s.tres" % skin_id
+				if ResourceLoader.exists(skin_path):
+					var skin = load(skin_path)
+					if skin is HeroSkinData:
+						# Map skin tier enum (0..4) to card frame tier
+						var skin_frame_tier: int = int(skin.tier) + 1
+						if skin_frame_tier > tier:
+							tier = skin_frame_tier
+
 	# If the hero hasn't been explicitly assigned a tier, use the recommended
 	# default based on element / dual-aspect status.
 	if tier <= 0:
@@ -169,20 +204,46 @@ func _apply_frame_tier() -> void:
 			_foil_material.set_shader_parameter("accent_color", aspect["secondary_color"])
 
 
+
 func _apply_portrait() -> void:
 	if hero == null or portrait_rect == null:
 		return
 
-	# Use the hero's card art texture if available, otherwise fall back to
-	# portrait, otherwise generate a procedural placeholder.
-	if hero.card_art_texture:
-		portrait_rect.texture = hero.card_art_texture
-	elif hero.portrait_texture:
-		portrait_rect.texture = hero.portrait_texture
-	else:
-		# Procedural 256x256 card portrait with element silhouette and patterns.
-		portrait_rect.texture = CardPortraitGenerator.get_portrait(hero)
+	# --- Skin resolution order ---
+	# 1. Equipped skin's card_art_texture  (WardrobeManager → HeroSkinData)
+	# 2. Equipped skin's portrait_texture
+	# 3. Hero's own card_art_texture       (set directly on HeroData resource)
+	# 4. Hero's own portrait_texture
+	# 5. Procedural CardPortraitGenerator  (element silhouette — always succeeds)
+	var resolved_texture: Texture2D = null
 
+	# Look up the currently equipped skin from WardrobeManager.
+	if hero.id != "":
+		var wm = get_node_or_null("/root/WardrobeManager")
+		if wm:
+			var skin_id: String = wm.get_equipped_hero_skin(hero.id)
+			if skin_id != "":
+				var skin_path := "res://data/hero_skins/%s.tres" % skin_id
+				if ResourceLoader.exists(skin_path):
+					var skin = load(skin_path)
+					if skin is HeroSkinData:
+						if skin.card_art_texture:
+							resolved_texture = skin.card_art_texture
+						elif skin.portrait_texture:
+							resolved_texture = skin.portrait_texture
+
+	# Fallback to textures stored directly on the HeroData resource.
+	if resolved_texture == null:
+		if hero.card_art_texture:
+			resolved_texture = hero.card_art_texture
+		elif hero.portrait_texture:
+			resolved_texture = hero.portrait_texture
+
+	# Final fallback: procedural 256×256 element-themed portrait.
+	if resolved_texture == null:
+		resolved_texture = CardPortraitGenerator.get_portrait(hero)
+
+	portrait_rect.texture = resolved_texture
 
 	# Apply parallax shader to portrait.
 	if _parallax_material:

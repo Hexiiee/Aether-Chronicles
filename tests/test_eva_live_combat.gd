@@ -182,8 +182,8 @@ static func test_eva_changes_outcome_same_seed() -> void:
 #    This is what makes EVA meaningful for real heroes in a real battle.
 static func test_unit_eva_comes_from_element_table() -> void:
 	print("--- Test F: real units inherit EVA from the locked element table ---")
-	var terra := make_hero(ElementData.Element.TERRA)     # table EVA = 60
-	var ventus := make_hero(ElementData.Element.VENTUS)   # table EVA = 110
+	var terra := make_hero(ElementData.Element.TERRA)     # table EVA = 88 (flat across elements)
+	var ventus := make_hero(ElementData.Element.VENTUS)   # table EVA = 88 (flat across elements)
 	var skill := make_skill()
 	terra.skills = [skill]
 	ventus.skills = [skill]
@@ -200,8 +200,7 @@ static func test_unit_eva_comes_from_element_table() -> void:
 	var v_unit: Dictionary = cm.enemy_team[0]
 	print("    Terra unit eva=%d, Ventus unit eva=%d" % [int(t_unit["eva"]), int(v_unit["eva"])])
 
-	assert_equals(int(t_unit["eva"]), 60, "Terra unit EVA = 60 (from ElementData table)")
-	assert_equals(int(v_unit["eva"]), 110, "Ventus unit EVA = 110 (from ElementData table)")
-	assert_true(int(v_unit["eva"]) > int(t_unit["eva"]), "evasive element really is harder to hit")
+	assert_equals(int(t_unit["eva"]), 88, "Terra unit EVA = 88 (from ElementData table)")
+	assert_equals(int(v_unit["eva"]), 88, "Ventus unit EVA = 88 (from ElementData table)")
 	assert_true(int(t_unit["eva"]) != 9999, "HeroData.base_eva is ignored by get_total_stats (dead field)")
 	cm.free()

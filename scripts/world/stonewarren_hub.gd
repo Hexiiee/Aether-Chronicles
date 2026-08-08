@@ -21,6 +21,7 @@ extends Control
 const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
 const CEREMONY_SCENE_PATH := "res://scenes/world/hero_gift_ceremony.tscn"
 const CEREMONY_FLAG := "stonewarren_ceremony_done"
+const SupplyCrateDefense := preload("res://scripts/systems/supply_crate_defense.gd")
 
 @onready var camera_3d: Camera3D = $SubViewportContainer/SubViewport/World3DStage/Camera3D
 @onready var protagonist: AetherlingProtagonist25D = $SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D
@@ -37,12 +38,32 @@ var _dialogue_timer: float = 0.0
 var _ceremony: Control = null
 
 
+var _map_overlay: Control = null
+var _altar_mesh: MeshInstance3D = null
+var _excavated_patches: Dictionary = {}
+var _supply_crate: Node3D = null
+var _defense: SupplyCrateDefense = null
+
+# Slice 4 visual stubs (placeholder only — see _setup_defense_visuals).
+var _enemy_visual_root: Node3D = null
+var _defense_hud: CanvasLayer = null
+var _hud_crate_bar: ProgressBar = null
+var _hud_wave_label: Label = null
+var _defense_active: bool = false
+var _camera_follow_enabled: bool = true
+
 func _ready() -> void:
 	for btn in [back_btn]:
 		if btn != null:
 			btn.focus_mode = Control.FOCUS_NONE
 	if back_btn:
 		back_btn.pressed.connect(_on_back_pressed)
+
+	_setup_map_hud_button()
+	_setup_hero_altar_3d()
+	_setup_burrow_patches_3d()
+	_setup_supply_crate_3d()
+	_setup_defense_visuals()
 
 	_update_region_label()
 	_update_status()
@@ -63,6 +84,163 @@ func _get_gm() -> Node:
 	return get_node_or_null("/root/GameManager")
 
 
+func _setup_map_hud_button() -> void:
+	var hbox: HBoxContainer = get_node_or_null("HUD/TopPanel/HBoxContainer") as HBoxContainer
+	if hbox != null and hbox.get_node_or_null("MapButton") == null:
+		var map_btn := Button.new()
+		map_btn.name = "MapButton"
+		map_btn.text = "🗺️ World Map"
+		map_btn.custom_minimum_size = Vector2(130, 40)
+		map_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		map_btn.focus_mode = Control.FOCUS_NONE
+		map_btn.pressed.connect(_open_world_map)
+		hbox.add_child(map_btn)
+
+
+func _setup_hero_altar_3d() -> void:
+	var stage := get_node_or_null("SubViewportContainer/SubViewport/World3DStage")
+	if stage != null and stage.get_node_or_null("HeroAltar") == null:
+		var altar := Node3D.new()
+		altar.name = "HeroAltar"
+		altar.position = Vector3(0, 0, -8)
+
+		var ped := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 1.2
+		cyl.bottom_radius = 1.6
+		cyl.height = 0.8
+		ped.mesh = cyl
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.48, 0.38, 0.28)
+		mat.roughness = 0.7
+		ped.material_override = mat
+		ped.position = Vector3(0, 0.4, 0)
+		altar.add_child(ped)
+
+		var orb := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = 0.45
+		sph.height = 0.9
+		orb.mesh = sph
+		var orb_mat := StandardMaterial3D.new()
+		orb_mat.albedo_color = Color(0.85, 0.55, 0.22, 0.85)
+		orb_mat.emission_enabled = true
+		orb_mat.emission = Color(0.9, 0.6, 0.2)
+		orb_mat.emission_energy_multiplier = 2.0
+		orb.material_override = orb_mat
+		orb.position = Vector3(0, 1.2, 0)
+		altar.add_child(orb)
+
+		var label := Label3D.new()
+		label.text = "Hero Gift Altar"
+		label.position = Vector3(0, 2.0, 0)
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.font_size = 32
+		altar.add_child(label)
+
+		stage.add_child(altar)
+
+
+func _setup_burrow_patches_3d() -> void:
+	var stage := get_node_or_null("SubViewportContainer/SubViewport/World3DStage")
+	if stage != null and stage.get_node_or_null("BurrowPatches") == null:
+		var root := Node3D.new()
+		root.name = "BurrowPatches"
+
+		var patch1 := MeshInstance3D.new()
+		patch1.name = "SoftClayPatch"
+		var cyl1 := CylinderMesh.new()
+		cyl1.top_radius = 2.5
+		cyl1.bottom_radius = 2.5
+		cyl1.height = 0.05
+		patch1.mesh = cyl1
+		var m1 := StandardMaterial3D.new()
+		m1.albedo_color = Color(0.32, 0.22, 0.12)
+		m1.roughness = 1.0
+		patch1.material_override = m1
+		patch1.position = Vector3(-10, 0.03, 4)
+		root.add_child(patch1)
+
+		var l1 := Label3D.new()
+		l1.text = "Soft Clay Patch (Delve Area)"
+		l1.position = Vector3(-10, 1.2, 4)
+		l1.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l1.font_size = 24
+		l1.modulate = Color(0.9, 0.8, 0.5)
+		root.add_child(l1)
+
+		stage.add_child(root)
+
+
+func _setup_supply_crate_3d() -> void:
+	var stage := get_node_or_null("SubViewportContainer/SubViewport/World3DStage")
+	if stage != null and stage.get_node_or_null("SupplyCrate") == null:
+		var crate := Node3D.new()
+		crate.name = "SupplyCrate"
+		crate.position = Vector3(0, 0, 0)
+
+		var box := MeshInstance3D.new()
+		var cube := BoxMesh.new()
+		cube.size = Vector3(1.6, 1.6, 1.6)
+		box.mesh = cube
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.55, 0.4, 0.2)
+		mat.roughness = 0.6
+		box.material_override = mat
+		box.position = Vector3(0, 0.8, 0)
+		crate.add_child(box)
+
+		var label := Label3D.new()
+		label.text = "Supply Crate"
+		label.position = Vector3(0, 2.2, 0)
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.font_size = 28
+		crate.add_child(label)
+
+		stage.add_child(crate)
+	_supply_crate = stage.get_node_or_null("SupplyCrate") if stage != null else null
+
+
+# Slice 4 placeholder visuals: a 3D container for per-enemy boxes and a CanvasLayer
+# HUD (crate HP bar + wave counter). Hidden until a defense run starts.
+func _setup_defense_visuals() -> void:
+	var stage := get_node_or_null("SubViewportContainer/SubViewport/World3DStage")
+	if stage != null and stage.get_node_or_null("DefenseEnemies") == null:
+		_enemy_visual_root = Node3D.new()
+		_enemy_visual_root.name = "DefenseEnemies"
+		stage.add_child(_enemy_visual_root)
+
+	_defense_hud = CanvasLayer.new()
+	_defense_hud.name = "DefenseHUD"
+	_defense_hud.layer = 20
+	var panel := Panel.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	panel.custom_minimum_size = Vector2(0, 64)
+	panel.size = Vector2(get_viewport().size.x if get_viewport() != null else 1920, 64)
+	_defense_hud.add_child(panel)
+
+	_hud_wave_label = Label.new()
+	_hud_wave_label.position = Vector2(16, 18)
+	_hud_wave_label.add_theme_font_size_override("font_size", 22)
+	panel.add_child(_hud_wave_label)
+
+	_hud_crate_bar = ProgressBar.new()
+	_hud_crate_bar.position = Vector2(220, 20)
+	_hud_crate_bar.size = Vector2(360, 26)
+	_hud_crate_bar.max_value = 1.0
+	_hud_crate_bar.show_percentage = false
+	panel.add_child(_hud_crate_bar)
+
+	var crate_text := Label.new()
+	crate_text.text = "Crate"
+	crate_text.position = Vector2(170, 22)
+	crate_text.add_theme_font_size_override("font_size", 18)
+	panel.add_child(crate_text)
+
+	_defense_hud.visible = false
+	add_child(_defense_hud)
+
+
 func _update_region_label() -> void:
 	if region_label == null:
 		return
@@ -73,7 +251,7 @@ func _update_region_label() -> void:
 
 func _update_status() -> void:
 	if status_label != null:
-		status_label.text = "Stonewarren — walk with WASD / Arrows. SPACE = Delve. E = speak with the Warden. One corner of a much larger world."
+		status_label.text = "Stonewarren — WASD/Arrows to walk. SPACE = Delve burrowing. E = interact with Warden, Beacon, or Hero Altar."
 
 
 func _launch_ceremony() -> void:
@@ -98,15 +276,12 @@ func _on_hero_chosen(hero: HeroData) -> void:
 		gm.add_to_team(hero)
 		gm.set_player_flag(CEREMONY_FLAG, true)
 
-	# Lantern bloom — reuse the existing ReliquaryLantern3D.summon_bloom() VFX.
 	if protagonist != null:
 		protagonist.summon_hero()
 
-	# Light the Shard Beacon (registers the stonewarren fast-travel waypoint).
 	if beacon != null:
 		beacon.light_now()
 
-	# Let the bloom play briefly, then clear the modal overlay.
 	if _ceremony != null:
 		_ceremony.visible = false
 	var t := get_tree().create_timer(1.4)
@@ -120,7 +295,139 @@ func _on_hero_chosen(hero: HeroData) -> void:
 
 
 func _on_ceremony_cancelled() -> void:
-	pass
+	if _ceremony != null and is_instance_valid(_ceremony):
+		_ceremony.queue_free()
+		_ceremony = null
+	if protagonist != null:
+		protagonist.set_physics_process(true)
+
+
+# --- Slice 4: Solo Supply Crate Defense ---------------------------------------
+# Single-lane, solo loop. Difficulty scales by how many guild members opted in
+# for the weekend (GuildManager.current.members), per the v1 plan. No networking.
+func _launch_defense() -> void:
+	if protagonist != null:
+		protagonist.set_physics_process(false)
+	if _defense != null and is_instance_valid(_defense):
+		_defense.queue_free()
+	_defense = SupplyCrateDefense.new()
+	add_child(_defense)
+
+	var gm := _get_gm()
+	var team: Array = gm.team if (gm != null and gm.team.size() > 0) else []
+	var elements: Array = []
+	if gm != null and gm.has_method("get_team_elements"):
+		elements = gm.get_team_elements()
+	if elements.is_empty():
+		elements = [ElementData.Element.TERRA]
+	var region: String = gm.get_current_region_id() if gm != null else "stonewarren"
+
+	# Opted-in turnout: this guild member's own session, scaled by guild roster
+	# who opted in for the weekend (v1 uses full member count as the proxy).
+	var opted_in: int = 1
+	var guild_mgr = get_node_or_null("/root/GuildManager")
+	if guild_mgr != null and guild_mgr.current != null:
+		opted_in = guild_mgr.current.member_count()
+
+	var wallet = gm.wallet if gm != null else null
+	_defense.configure(opted_in, "Normal", region, team, elements, wallet, null)
+	_defense.defense_ended.connect(_on_defense_ended)
+	_defense.start_defense()
+	_begin_defense_camera()
+	_show_dialogue("Supply Crate Defense started! Waves: %d. Defend until the crate falls or all waves clear." % _defense.get_total_waves())
+	if protagonist != null:
+		protagonist.set_physics_process(true)
+
+
+func _on_defense_ended(victory: bool, waves_survived: int, total_waves: int) -> void:
+	var msg: String = "Defense %s! Survived %d/%d waves." % ["WON" if victory else "LOST", waves_survived, total_waves]
+	_show_dialogue(msg)
+	_end_defense_camera()
+	if _defense != null and is_instance_valid(_defense):
+		_defense.queue_free()
+		_defense = null
+
+
+# --- Slice 4 placeholder camera + visual sync --------------------------------
+# On defense start: park the player beside the crate and aim the camera down the
+# lane (the assault runs from +Z toward the crate at the origin) so the base is
+# in view without the player having to spin the camera manually.
+func _begin_defense_camera() -> void:
+	_defense_active = true
+	_camera_follow_enabled = false
+	if protagonist != null:
+		protagonist.global_position = Vector3(4.0, 0.0, 6.0)
+	if camera_3d != null:
+		camera_3d.global_position = Vector3(10.0, 9.0, 16.0)
+		camera_3d.look_at(Vector3(0, 0.8, 6.0), Vector3(0, 1, 0))
+	if _defense_hud != null:
+		_defense_hud.visible = true
+		_sync_defense_visuals()
+
+
+func _end_defense_camera() -> void:
+	_defense_active = false
+	_camera_follow_enabled = true
+	if _defense_hud != null:
+		_defense_hud.visible = false
+	_clear_enemy_visuals()
+
+
+# Sync a colored box per live enemy (keyed by the enemy Dictionary's instance
+# id) and refresh the HUD crate/wave readouts. Placeholder only.
+func _sync_defense_visuals() -> void:
+	if _defense == null or not is_instance_valid(_defense):
+		return
+	var snap: Array = _defense.get_enemy_snapshot()
+	var seen := {}
+	for s in snap:
+		var e: Dictionary = s
+		var key: int = e["ref"].hash()
+		seen[key] = true
+		var box: MeshInstance3D = _enemy_visual_root.get_node_or_null("Enemy%d" % key) if _enemy_visual_root != null else null
+		if box == null and _enemy_visual_root != null:
+			box = MeshInstance3D.new()
+			box.name = "Enemy%d" % key
+			var cube := BoxMesh.new()
+			cube.size = Vector3(1.0, 1.4, 1.0)
+			box.mesh = cube
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = ElementData.get_color(int(e["element"]))
+			mat.emission_enabled = true
+			mat.emission = mat.albedo_color
+			mat.emission_energy_multiplier = 0.4
+			box.material_override = mat
+			_enemy_visual_root.add_child(box)
+		if box != null:
+			box.global_position = e["pos"] + Vector3(0, 0.7, 0)
+	# Remove boxes for enemies that are gone.
+	if _enemy_visual_root != null:
+		for child in _enemy_visual_root.get_children():
+			var id_str: String = child.name.trim_prefix("Enemy")
+			if not seen.has(int(id_str)):
+				child.queue_free()
+
+	if _hud_crate_bar != null and _hud_wave_label != null:
+		var hp: float = _defense.get_crate_hp()
+		var maxhp: float = _defense.get_crate_max_hp()
+		_hud_crate_bar.max_value = maxhp
+		_hud_crate_bar.value = hp
+		_hud_wave_label.text = "Wave %d / %d" % [_defense.get_wave(), _defense.get_total_waves()]
+
+
+func _clear_enemy_visuals() -> void:
+	if _enemy_visual_root != null:
+		for child in _enemy_visual_root.get_children():
+			child.queue_free()
+
+
+func _open_world_map() -> void:
+	if _map_overlay != null and is_instance_valid(_map_overlay):
+		return
+	var map_scene = load("res://scenes/ui/world_map.tscn")
+	if map_scene != null:
+		_map_overlay = map_scene.instantiate()
+		add_child(_map_overlay)
 
 
 func _on_back_pressed() -> void:
@@ -130,25 +437,24 @@ func _on_back_pressed() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _ceremony != null and is_instance_valid(_ceremony):
-		return   # ceremony owns input while open
+		return
 	if event.is_action_pressed("ui_cancel"):
-		_on_back_pressed()
+		if _map_overlay != null and is_instance_valid(_map_overlay):
+			_map_overlay.queue_free()
+			_map_overlay = null
+		else:
+			_on_back_pressed()
 		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
-	if camera_3d != null and protagonist != null:
+	if _defense_active and _defense != null and is_instance_valid(_defense):
+		_sync_defense_visuals()
+	elif camera_3d != null and protagonist != null and _camera_follow_enabled:
 		var target := protagonist.global_position + Vector3(0, 4.0, 7.5)
 		camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
 
-	# Elder interaction (dialogue-only flavour; ceremony already delivered the beat).
-	if protagonist != null and elder != null:
-		var dist := protagonist.global_position.distance_to(elder.global_position)
-		var near := dist < 3.0
-		if interact_prompt != null:
-			interact_prompt.visible = near
-		if near and _dialogue_timer <= 0.0 and Input.is_action_just_pressed("char_interact"):
-			_show_dialogue(elder.greeting())
+	_check_interactions()
 
 	if _dialogue_timer > 0.0:
 		_dialogue_timer -= delta
@@ -156,9 +462,78 @@ func _process(delta: float) -> void:
 			dialogue_panel.visible = false
 
 
+func _check_interactions() -> void:
+	if protagonist == null:
+		return
+
+	var ppos := protagonist.global_position
+	var prompt_text := ""
+	var target_action := ""
+
+	# Check Elder
+	if elder != null and ppos.distance_to(elder.global_position) < 3.0:
+		prompt_text = "[E] Speak with Warden Cinder"
+		target_action = "elder"
+
+	# Check Beacon
+	elif beacon != null and ppos.distance_to(beacon.global_position) < 3.2:
+		prompt_text = "[E] Interact with Shard Beacon (Open Map)"
+		target_action = "beacon"
+
+	# Check Hero Altar
+	elif ppos.distance_to(Vector3(0, 0, -8)) < 3.2:
+		prompt_text = "[E] Inspect Hero Gift Altar"
+		target_action = "altar"
+
+	# Check Supply Crate (Solo Defense — Slice 4)
+	elif _supply_crate != null and ppos.distance_to(_supply_crate.global_position) < 3.5:
+		if _defense != null and _defense.is_running():
+			prompt_text = "Supply Crate Defense in progress..."
+		else:
+			prompt_text = "[E] Defend the Supply Crate"
+		target_action = "crate"
+
+	# Check Soft Clay Burrow Patch
+	elif ppos.distance_to(Vector3(-10, 0, 4)) < 3.5:
+		if protagonist.is_delving:
+			prompt_text = "⛏️ Sub-surface Excavation Active (Clay Patch)"
+			if not _excavated_patches.get("clay_patch", false):
+				_excavate_patch("clay_patch")
+		else:
+			prompt_text = "[SPACE] Delve into Soft Clay Patch"
+		target_action = "clay"
+
+	if interact_prompt != null:
+		interact_prompt.visible = not prompt_text.is_empty()
+		interact_prompt.text = prompt_text
+
+	if not target_action.is_empty() and Input.is_action_just_pressed("char_interact"):
+		match target_action:
+			"elder":
+				_show_dialogue(elder.greeting())
+			"beacon":
+				if beacon != null:
+					beacon.light_now()
+				_open_world_map()
+			"altar":
+				_launch_ceremony()
+			"crate":
+				if _defense == null or not _defense.is_running():
+					_launch_defense()
+
+
+func _excavate_patch(patch_id: String) -> void:
+	_excavated_patches[patch_id] = true
+	var gm := _get_gm()
+	if gm != null and gm.wallet != null:
+		gm.wallet.add_soft_currency(250)
+		gm.wallet.add_hero_shards(ElementData.Element.TERRA, 3)
+	_show_dialogue("⛏️ Excavation Success! Unearthed 250 Coins and 3 Terra Shards from Stonewarren clay.")
+
+
 func _show_dialogue(text: String) -> void:
 	if dialogue_panel == null or dialogue_label == null:
 		return
 	dialogue_label.text = text
 	dialogue_panel.visible = true
-	_dialogue_timer = 4.0
+	_dialogue_timer = 4.5

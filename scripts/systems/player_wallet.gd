@@ -28,6 +28,12 @@ var owned_cosmetics: Dictionary = {}    # cosmetic_id(String) -> true
 var owned_titles: Dictionary = {}       # title_id(String) -> title_name(String)
 var pity_counter: int = 0
 var guild_treasury: int = 0             # Section 21.3 pooled guild currency (separate from per-player soft_currency)
+# --- Section 27.2 / 27.5: Umbral Star Shards (+1 star to ANY hero, element-agnostic) ---
+var umbral_star_shards: int = 0
+# --- Section 27.3: Forge Dust (gear upgrade currency) ---
+var forge_dust: int = 0
+# --- Section 27.6: Starlight (separate gacha currency, never coins/dust) ---
+var starlight: int = 0
 
 
 ## Apply one RewardManager drop result. Returns a small summary of what changed.
@@ -54,6 +60,18 @@ func apply_drop(drop: Dictionary) -> Dictionary:
 	if s_count > 0:
 		hero_shards[s_elem] = int(hero_shards.get(s_elem, 0)) + s_count
 
+	# Section 27.3/27.4 — Forge Dust: unconditional (not pity-gated), so it is
+	# added whenever present regardless of material/cosmetic outcome.
+	var fd: int = int(drop.get("forge_dust", 0))
+	if fd > 0:
+		forge_dust += fd
+
+	# Section 27.6 — Starlight: dropped on boss kills only (handled by
+	# RewardManager), kept separate from coins/dust. Unconditional when present.
+	var sl: int = int(drop.get("starlight", 0))
+	if sl > 0:
+		starlight += sl
+
 	return {"currency_gained": gained, "cosmetic_newly_unlocked": newly_unlocked}
 
 
@@ -63,6 +81,72 @@ func get_material(element: int) -> int:
 
 func get_shard(element: int) -> int:
 	return int(hero_shards.get(element, 0))
+
+
+## Section 27.2 — spend `count` hero shards of `element`. Returns false (and
+## spends nothing) if underfunded. Used by ProgressionManager.star_up via a
+## callback so star-ups draw from the one shared shard pool.
+func spend_shard(element: int, count: int) -> bool:
+	var have: int = int(hero_shards.get(element, 0))
+	if count < 0 or have < count:
+		return false
+	hero_shards[element] = have - count
+	return true
+
+
+## Section 27.5 — Umbral Star Shards: +1 star to ANY hero, element-agnostic.
+func add_umbral_star_shards(count: int) -> void:
+	umbral_star_shards = max(0, umbral_star_shards + int(count))
+
+
+func get_umbral_star_shards() -> int:
+	return umbral_star_shards
+
+
+## Section 27.3 — Forge Dust balance query.
+func get_forge_dust() -> int:
+	return forge_dust
+
+
+## Section 27.3 — add Forge Dust to the wallet (grants, not spends).
+func add_forge_dust(amount: int) -> void:
+	forge_dust = max(0, forge_dust + int(amount))
+
+
+## Add soft currency (Arena/Guild rewards, etc.). Kept as a helper so reward
+## sources route through one method rather than mutating soft_currency directly.
+func add_coins(amount: int) -> void:
+	soft_currency = max(0, soft_currency + int(amount))
+
+
+## Section 27.3 — spend Forge Dust. Returns false (no spend) if underfunded.
+func spend_forge_dust(amount: int) -> bool:
+	if amount < 0 or forge_dust < amount:
+		return false
+	forge_dust -= amount
+	return true
+
+
+## Section 27.6 — Starlight balance query.
+func get_starlight() -> int:
+	return starlight
+
+
+## Section 27.6 — spend Starlight (a Wish pull). Returns false (no spend) if
+## underfunded. Called via StarlightWish's spend callback to the one pool.
+func spend_starlight(amount: int) -> bool:
+	if amount < 0 or starlight < amount:
+		return false
+	starlight -= amount
+	return true
+
+
+## Consume 1 Umbral Star Shard. Returns false (no spend) if none held.
+func spend_umbral_star_shard() -> bool:
+	if umbral_star_shards < 1:
+		return false
+	umbral_star_shards -= 1
+	return true
 
 
 func has_cosmetic(id: String) -> bool:
@@ -105,7 +189,10 @@ func save_progress() -> void:
 		"owned_cosmetics": owned_cosmetics,
 		"owned_titles": owned_titles,
 		"pity_counter": pity_counter,
-		"guild_treasury": guild_treasury
+		"guild_treasury": guild_treasury,
+		"umbral_star_shards": umbral_star_shards,
+		"forge_dust": forge_dust,
+		"starlight": starlight
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -128,6 +215,9 @@ func load_progress() -> void:
 			owned_titles = data.get("owned_titles", {})
 			pity_counter = int(data.get("pity_counter", 0))
 			guild_treasury = int(data.get("guild_treasury", 0))
+			umbral_star_shards = int(data.get("umbral_star_shards", 0))
+			forge_dust = int(data.get("forge_dust", 0))
+			starlight = int(data.get("starlight", 0))
 
 
 func reset_progress() -> void:

@@ -26,6 +26,8 @@ func _populate_options() -> void:
 	colorblind_option.add_item("Monochrome (Grayscale)", 4)
 
 func _load_current_settings() -> void:
+	if not is_inside_tree():
+		return
 	var am = get_node_or_null("/root/AccessibilityManager")
 	if am:
 		colorblind_option.selected = am.get_colorblind_mode()

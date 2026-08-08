@@ -3,8 +3,9 @@ class_name CombatUI
 
 const RewardManager := preload("res://scripts/systems/reward_manager.gd")
 
-# PlayerGrid/EnemyGrid/TopPanel/BottomPanel live on the parent CombatArena node
-# (the CombatManager), not on this CombatUI node — reference them via "..".
+# PlayerGrid/EnemyGrid/TopPanel/BottomPanel are siblings of this CombatUI node
+# under the shared HUD parent (CombatUI's parent is HUD), not children of it —
+# reference them via ".." (i.e. $"../PlayerGrid").
 @onready var player_grid: GridContainer = $"../PlayerGrid"
 @onready var enemy_grid: GridContainer = $"../EnemyGrid"
 @onready var turn_order_container: HBoxContainer = $"../TopPanel/TurnOrderContainer"
@@ -111,13 +112,35 @@ func _grant_victory_rewards() -> void:
 	var pity := {"counter": 0}
 	var total := 0
 	for enemy in combat_manager.enemy_team:
-		var drop = RewardManager.roll_kill_drop("emberhold", false, 1.0, [enemy.get("lck", 50)], rng, pity)
+		# Region + active party drive both loot and EXP (Section 23 / 27.1).
+		var region_id := ""
+		if gm.world_manager != null:
+			region_id = gm.world_manager.current_region_id
+		var danger_tier: int = RegionData.get_danger_tier(region_id) if region_id != "" else 1
+		var active_ids: Array = []
+		if gm.team.size() > 0:
+			for h in gm.team:
+				if h is HeroData:
+					active_ids.append(h.id)
+		var is_boss: bool = bool(enemy.get("is_boss", false))
+		var drop = RewardManager.roll_kill_drop(region_id if region_id != "" else "emberhold", is_boss, 1.0, [enemy.get("lck", 50)], rng, pity)
 		var applied = wallet.apply_drop(drop)
 		total += int(applied.get("currency_gained", 0))
+		# Section 27.1 — grant EXP for this kill (Aetherling always; active heroes only).
+		if gm.progression != null:
+			var kill_type := "normal"
+			if is_boss:
+				kill_type = "boss"
+			gm.progression.grant_kill_exp(active_ids, danger_tier, kill_type)
 	wallet.save_progress()
 	if gm.element_discovery != null:
 		gm.element_discovery.save_progress()
-	_add_log("Victory! +%d currency awarded & saved." % total)
+	if gm.progression != null:
+		gm.progression.save_progress()
+	var prog_msg := ""
+	if gm.progression != null:
+		prog_msg = " (Aetherling Lv%d)" % gm.progression.aetherling_level
+	_add_log("Victory! +%d currency awarded & saved.%s" % [total, prog_msg])
 
 func _on_damage_dealt(target: Dictionary, amount: int, element: ElementData.Element) -> void:
 	var card = unit_nodes.get(target)
@@ -153,6 +176,9 @@ func _add_log(message: String) -> void:
 		log_label.text = message
 
 func _on_auto_fight() -> void:
+	if not combat_manager:
+		push_warning("CombatUI._on_auto_fight: combat_manager not initialized; ignoring.")
+		return
 	if combat_manager.state == CombatManager.State.ENDED:
 		return
 	for unit in combat_manager.player_team:
@@ -164,6 +190,9 @@ func _on_auto_fight() -> void:
 			combat_manager.player_select_target(unit, target)
 
 func _on_end_turn() -> void:
+	if not combat_manager:
+		push_warning("CombatUI._on_end_turn: combat_manager not initialized; ignoring.")
+		return
 	if combat_manager.state == CombatManager.State.SELECT_TARGET:
 		var current = combat_manager.get_current_unit()
 		if current and current.team == CombatManager.Team.PLAYER:

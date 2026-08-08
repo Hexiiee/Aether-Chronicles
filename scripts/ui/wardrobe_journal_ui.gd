@@ -11,20 +11,28 @@ extends Control
 
 @onready var tab_container: TabContainer = $VBox/TabContainer
 @onready var currency_label: Label = $VBox/TopBar/CurrencyLabel
+@onready var header_accent: ColorRect = get_node_or_null("VBox/HeaderAccent") as ColorRect
 @onready var back_button: Button = get_node_or_null("VBox/TopBar/BackButton") as Button
 @onready var moplet_color_picker: ColorPicker = $VBox/TabContainer/MopletCustomizer/HBox/ColorPicker
 @onready var moplet_preview_rect: ColorRect = find_child("PreviewRect", true, false) as ColorRect
 @onready var moplet_color_code_label: Label = find_child("ColorCodeLabel", true, false) as Label
 @onready var moplet_sprite: TextureRect = find_child("MopletSprite", true, false) as TextureRect
+@onready var part_tabs: HBoxContainer = find_child("PartTabs", true, false) as HBoxContainer
+@onready var part_swatches: GridContainer = find_child("PartSwatches", true, false) as GridContainer
+@onready var face_grid: GridContainer = find_child("FaceGrid", true, false) as GridContainer
+@onready var blush_toggle: CheckBox = find_child("BlushToggle", true, false) as CheckBox
 
 # Skins tab
-@onready var skin_grid: GridContainer = $VBox/TabContainer/HeroSkins/HBox/Scroll/VBoxFilter/SkinGrid
-@onready var skin_detail_title: Label = $VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox/TitleLabel
-@onready var skin_detail_tier: Label = $VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox/TierLabel
-@onready var skin_detail_lore: Label = $VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox/LoreLabel
-@onready var skin_detail_source: Label = $VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox/SourceLabel
-@onready var equip_skin_button: Button = $VBox/TabContainer/HeroSkins/HBox/DetailPanel/VBox/EquipButton
-@onready var tier_filter_option: OptionButton = $VBox/TabContainer/HeroSkins/HBox/Scroll/VBoxFilter/TierFilter
+@onready var skin_grid: GridContainer = $VBox/TabContainer/HeroSkins/Body/HBox/Scroll/VBoxFilter/SkinGrid
+@onready var skin_detail_title: Label = $VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel/VBox/TitleLabel
+@onready var skin_detail_tier: Label = $VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel/VBox/TierLabel
+@onready var skin_detail_lore: Label = $VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel/VBox/LoreLabel
+@onready var skin_detail_source: Label = $VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel/VBox/SourceLabel
+@onready var equip_skin_button: Button = $VBox/TabContainer/HeroSkins/Body/HBox/DetailPanel/VBox/EquipButton
+## "All Tiers" filter. Lives in its own FilterRow directly beneath the tab bar
+## (not inside the scrolling grid) so it never competes with the four real tabs
+## for horizontal space.
+@onready var tier_filter_option: OptionButton = $VBox/TabContainer/HeroSkins/Body/FilterRow/TierFilter
 
 # Shop tab
 @onready var shop_grid: GridContainer = $VBox/TabContainer/BoutiqueShop/VBox/Scroll/ShopGrid
@@ -46,6 +54,22 @@ func _ready() -> void:
 		back_button.focus_mode = Control.FOCUS_NONE
 		back_button.pressed.connect(_on_back_pressed)
 
+	# Reserve a real height for the tab bar so its buttons don't overflow down
+	# over the first content row (the "All Tiers" FilterRow). Godot's TabContainer
+	# otherwise sizes the bar from the tab text/theme alone, which — with this
+	# project's default theme — collapses to a few pixels, letting the 4 tab
+	# buttons render on top of the tab content beneath them.
+	if tab_container != null:
+		var bar: TabBar = tab_container.find_child("TabBar", false, false) as TabBar
+		if bar == null:
+			for c in tab_container.get_children():
+				if c is TabBar:
+					bar = c
+					break
+		if bar != null:
+			bar.custom_minimum_size = Vector2(bar.custom_minimum_size.x, 40.0)
+			bar.size.y = maxf(bar.size.y, 40.0)
+
 	_load_skin_catalog()
 	_update_currency_display()
 	_setup_moplet_customizer()
@@ -58,8 +82,35 @@ func _ready() -> void:
 		wm.inventory_updated.connect(_on_inventory_updated)
 		wm.hero_skin_changed.connect(func(_h, _s): _refresh_skins_grid())
 
+	# Smooth tab-switch transition (visual only): fade + slide the incoming tab
+	# panel in instead of an instant cut. Pure presentation; no logic changed.
+	if tab_container != null and tab_container.has_signal("tab_changed"):
+		tab_container.tab_changed.connect(_on_tab_changed)
+		# Fade the initially-active tab in once on first open.
+		_fade_in_current_tab()
+
 func _on_back_pressed() -> void:
 	queue_free()
+
+## Smooth tab-switch transition (visual only). The TabContainer swaps the visible
+## child instantly; this re-fades the now-visible tab panel so the cut reads as a
+## soft cross-dissolve rather than a hard flip. No game logic depends on timing.
+func _on_tab_changed(_tab: int) -> void:
+	_fade_in_current_tab()
+
+func _fade_in_current_tab() -> void:
+	if tab_container == null:
+		return
+	var current = tab_container.get_current_tab_control()
+	if current == null:
+		return
+	current.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(current, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	# Subtle upward settle for a little extra polish. 'position' is the Control-
+	# compatible equivalent of Node2D's 'position_offset'.
+	current.position = Vector2(0, 10)
+	tw.parallel().tween_property(current, "position", Vector2.ZERO, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -114,6 +165,10 @@ func _refresh_skins_grid() -> void:
 
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(160, 210)
+
+		# Apply dynamic tier border stylebox reflecting skin rarity & state
+		var stylebox: StyleBoxFlat = skin.create_tier_border_stylebox(is_equipped, not is_owned)
+		card.add_theme_stylebox_override("panel", stylebox)
 
 		var margin := MarginContainer.new()
 		margin.add_theme_constant_override("margin_left", 6)
@@ -188,6 +243,10 @@ func _select_skin(skin) -> void:
 	skin_detail_title.text = skin.skin_name
 	skin_detail_tier.text = "Tier: %s (0 COMBAT STATS)" % skin.get_tier_label()
 	skin_detail_tier.modulate = Color(skin.get_tier_color())
+	# Consistent accent-trim colour scaled by the selected item's rarity (reuses
+	# the F->SSS+ tier colours already defined for lantern skins). Visual only.
+	if header_accent != null:
+		header_accent.color = Color(skin.get_tier_color())
 	skin_detail_lore.text = skin.lore_snippet
 	skin_detail_source.text = "Source: %s" % skin.acquisition_source
 
@@ -212,8 +271,26 @@ func _on_equip_selected_skin() -> void:
 		_select_skin(_selected_skin_data)
 
 # ---------------------------------------------------------------------------
-# TAB 2: FREE MOPLET (AETHERLING) COLOR CUSTOMIZER
+# TAB 2: FREE MOPLET (AETHERLING) MULTI-PART COLOR + FACE CUSTOMIZER
 # ---------------------------------------------------------------------------
+
+## The five independently-coloured Moplet parts. Each has its OWN wardrobe slot
+## key, so recolouring one part cannot disturb any other. (Replaces the retired
+## single global `moplet_color`.)
+const MOPLET_PARTS := [
+	{"key": "moplet_body_color", "label": "Body / Skin", "default": "#1E90FF"},
+	{"key": "moplet_ear_color", "label": "Ear Tufts", "default": "#7FC8F8"},
+	{"key": "moplet_sigil_color", "label": "Sigil Glow", "default": "#9E73F2"},
+	{"key": "moplet_eye_color", "label": "Eye Iris", "default": "#40598C"},
+	{"key": "moplet_blush_color", "label": "Cheek Blush", "default": "#FF9EA8"},
+]
+
+## Which part the shared ColorPicker is currently editing.
+var _active_part_index: int = 0
+## part slot key -> Color. The single source of truth for the live preview.
+var _part_colors: Dictionary = {}
+var _part_swatch_rects: Dictionary = {}
+var _part_buttons: Array = []
 
 func _setup_moplet_customizer() -> void:
 	moplet_color_picker.color_changed.connect(_on_moplet_color_changed)
@@ -227,33 +304,208 @@ func _setup_moplet_customizer() -> void:
 	for c in preset_colors:
 		moplet_color_picker.add_preset(c)
 
-	# Generate a procedural Moplet sprite for the live preview
+	# Use the REAL Moplet front-art (from the turnaround-sheet-derived assets),
+	# not the generic procedural hero thumbnail. Match the player's protagonist
+	# gender when the live Aetherling is available, else default to male.
 	if moplet_sprite:
-		var moplet_tex := PlaceholderSpriteGenerator.create_hero_texture("Aqua", 0, Vector2i(128, 128))
-		moplet_sprite.texture = moplet_tex
+		moplet_sprite.texture = _moplet_front_texture()
 
-	# Load saved color from WardrobeManager if available
+	# Load each part's saved colour independently from the WardrobeManager.
 	var wm = _get_wardrobe()
-	var saved_color_hex := ""
-	if wm:
-		saved_color_hex = wm.get_equipped_cosmetic("moplet_color")
-	if saved_color_hex != "":
-		moplet_color_picker.color = Color(saved_color_hex)
-	else:
-		moplet_color_picker.color = Color("#1E90FF")
+	for part in MOPLET_PARTS:
+		var hex := ""
+		if wm:
+			hex = wm.get_equipped_cosmetic(part["key"])
+		if hex == "":
+			hex = part["default"]
+		_part_colors[part["key"]] = Color(hex)
 
-	_on_moplet_color_changed(moplet_color_picker.color)
+	_build_part_selector()
+	_build_part_swatches()
+	_setup_face_gallery()
 
+	# Show the first part in the shared picker without writing anything.
+	_select_part(0)
+
+## One toggle button per part; they drive which part the shared ColorPicker
+## edits. This is the "reuse the existing color-picker UI, repeated per part"
+## approach — one picker, five targets, rather than five heavy picker widgets.
+func _build_part_selector() -> void:
+	if part_tabs == null:
+		return
+	for child in part_tabs.get_children():
+		child.queue_free()
+	_part_buttons.clear()
+	for i in range(MOPLET_PARTS.size()):
+		var part = MOPLET_PARTS[i]
+		var btn := Button.new()
+		btn.text = part["label"]
+		btn.toggle_mode = true
+		btn.focus_mode = Control.FOCUS_NONE
+		var idx := i
+		btn.pressed.connect(func(): _select_part(idx))
+		part_tabs.add_child(btn)
+		_part_buttons.append(btn)
+
+## A small live swatch per part, so all five colours are visible at once and a
+## change to one is obviously isolated from the others.
+func _build_part_swatches() -> void:
+	if part_swatches == null:
+		return
+	for child in part_swatches.get_children():
+		child.queue_free()
+	_part_swatch_rects.clear()
+	for part in MOPLET_PARTS:
+		var holder := VBoxContainer.new()
+		var rect := ColorRect.new()
+		rect.custom_minimum_size = Vector2(28, 28)
+		rect.color = _part_colors.get(part["key"], Color.WHITE)
+		rect.tooltip_text = part["label"]
+		holder.add_child(rect)
+		part_swatches.add_child(holder)
+		_part_swatch_rects[part["key"]] = rect
+
+func _select_part(index: int) -> void:
+	_active_part_index = clampi(index, 0, MOPLET_PARTS.size() - 1)
+	var part = MOPLET_PARTS[_active_part_index]
+	for i in range(_part_buttons.size()):
+		_part_buttons[i].button_pressed = (i == _active_part_index)
+	# Update the picker WITHOUT emitting, so merely switching parts never
+	# rewrites a colour value.
+	moplet_color_picker.set_block_signals(true)
+	moplet_color_picker.color = _part_colors.get(part["key"], Color.WHITE)
+	moplet_color_picker.set_block_signals(false)
+	_refresh_color_readout()
+
+## Colour change from the shared picker. Writes ONLY the active part's slot.
 func _on_moplet_color_changed(color: Color) -> void:
-	if moplet_preview_rect:
-		moplet_preview_rect.color = color
-	if moplet_sprite:
-		moplet_sprite.modulate = color.lightened(0.15)
-	if moplet_color_code_label:
-		moplet_color_code_label.text = "Hex Color: #" + color.to_html(false).to_upper() + " (100% Free)"
+	var part = MOPLET_PARTS[_active_part_index]
+	set_part_color(part["key"], color)
+
+## Set one part's colour. Public so tests (and other systems) can drive a
+## single part directly and confirm the other four are untouched.
+func set_part_color(slot_key: String, color: Color) -> void:
+	_part_colors[slot_key] = color
+
+	# Live preview: only this part's visual target updates.
+	var rect: ColorRect = _part_swatch_rects.get(slot_key, null)
+	if rect:
+		rect.color = color
+	if slot_key == "moplet_body_color":
+		if moplet_preview_rect:
+			moplet_preview_rect.color = color
+		if moplet_sprite:
+			moplet_sprite.modulate = color.lightened(0.15)
+
+	_refresh_color_readout()
+
 	var wm = _get_wardrobe()
 	if wm:
-		wm.equip_cosmetic("moplet_color", "#" + color.to_html(false))
+		wm.equip_cosmetic(slot_key, "#" + color.to_html(false))
+
+## Read back a part's current colour (live preview state).
+func get_part_color(slot_key: String) -> Color:
+	return _part_colors.get(slot_key, Color.WHITE)
+
+func _refresh_color_readout() -> void:
+	if moplet_color_code_label == null:
+		return
+	var part = MOPLET_PARTS[_active_part_index]
+	var c: Color = _part_colors.get(part["key"], Color.WHITE)
+	moplet_color_code_label.text = "%s: #%s (100%% Free)" % [
+		part["label"], c.to_html(false).to_upper()
+	]
+
+# --- Face presets (§20.2 cosmetic slot, gallery matches the Skins tab) -------
+
+## Face is a normal 11-slot cosmetic slot reusing CosmeticData + PaperdollSlot3D
+## — NOT a parallel system, and NOT a continuous slider rig (the face is
+## authored to read at 64px, so presets carry the whole expressive range).
+func _setup_face_gallery() -> void:
+	if blush_toggle:
+		var wm_b = _get_wardrobe()
+		if wm_b:
+			blush_toggle.button_pressed = wm_b.get_equipped_cosmetic("moplet_blush") == "on"
+		blush_toggle.toggled.connect(_on_blush_toggled)
+	_refresh_face_grid()
+
+## Blush/freckle toggle is independent of the equipped preset: flipping it
+## never changes which Face preset is equipped.
+func _on_blush_toggled(enabled: bool) -> void:
+	var wm = _get_wardrobe()
+	if wm:
+		wm.equip_cosmetic("moplet_blush", "on" if enabled else "")
+
+func _refresh_face_grid() -> void:
+	if face_grid == null:
+		return
+	for child in face_grid.get_children():
+		child.queue_free()
+
+	var wm = _get_wardrobe()
+	var equipped: String = wm.get_equipped_cosmetic("Face") if wm else ""
+	var catalog: Dictionary = PaperdollSlot3D.get_catalog().get("Face", {})
+
+	for face_id in catalog.keys():
+		var data = catalog[face_id]
+
+		# Same card layout as the Skins tab grid.
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(150, 130)
+
+		var margin := MarginContainer.new()
+		margin.add_theme_constant_override("margin_left", 6)
+		margin.add_theme_constant_override("margin_top", 6)
+		margin.add_theme_constant_override("margin_right", 6)
+		margin.add_theme_constant_override("margin_bottom", 6)
+		card.add_child(margin)
+
+		var vbox := VBoxContainer.new()
+		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		margin.add_child(vbox)
+
+		var name_lbl := Label.new()
+		name_lbl.text = data.display_name
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+		vbox.add_child(name_lbl)
+
+		var status_lbl := Label.new()
+		status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if face_id == equipped:
+			status_lbl.text = "✨ EQUIPPED"
+			status_lbl.modulate = Color(0.2, 1.0, 0.4)
+		else:
+			status_lbl.text = "Available"
+			status_lbl.modulate = Color(0.7, 0.9, 1.0)
+		vbox.add_child(status_lbl)
+
+		var btn := Button.new()
+		btn.text = "Equip"
+		btn.custom_minimum_size = Vector2(0, 28)
+		btn.disabled = face_id == equipped
+		var fid := str(face_id)
+		btn.pressed.connect(func(): equip_face_preset(fid))
+		vbox.add_child(btn)
+
+		face_grid.add_child(card)
+
+## Equip a Face preset through the SAME WardrobeManager path a Head item uses.
+func equip_face_preset(face_id: String) -> void:
+	var wm = _get_wardrobe()
+	if wm:
+		wm.equip_cosmetic("Face", face_id)
+	_refresh_face_grid()
+
+## Real Moplet front-art for the live preview (from the turnaround-sheet-derived
+## assets), instead of the generic procedural hero thumbnail. The protagonist is
+## spawned into the tree (not a /root autoload), so gender preference isn't
+## queryable here; default to the male front art, which exists alongside female.
+func _moplet_front_texture() -> Texture2D:
+	var path := "res://data/assets/aetherling/moplet_male_front.png"
+	if ResourceLoader.exists(path):
+		return load(path)
+	return null
 
 # ---------------------------------------------------------------------------
 # TAB 3: AETHERIAL COSMETIC BOUTIQUE (SHOP)
@@ -278,8 +530,14 @@ func _refresh_shop_grid() -> void:
 		if skin == null:
 			continue
 
+		var is_owned: bool = wm != null and wm.has_hero_skin(skin.hero_id, skin.skin_id)
+
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(200, 240)
+
+		# Apply dynamic tier border stylebox for boutique shop item card
+		var stylebox: StyleBoxFlat = skin.create_tier_border_stylebox(false, not is_owned)
+		card.add_theme_stylebox_override("panel", stylebox)
 
 		var margin := MarginContainer.new()
 		margin.add_theme_constant_override("margin_left", 8)
@@ -324,7 +582,6 @@ func _refresh_shop_grid() -> void:
 		vbox.add_child(price_info)
 
 		var btn_token := Button.new()
-		var is_owned: bool = wm != null and wm.has_hero_skin(skin.hero_id, skin.skin_id)
 		if is_owned:
 			btn_token.text = "Owned"
 			btn_token.disabled = true

@@ -22,7 +22,33 @@ enum MeshType {
 	HALO,        # floating ring above the head (Head slot)
 	DIadem,      # pointed crown with a gem (Head slot)
 	BOOTS,       # worn footwear that rides at the feet (Feet slot)
+	FACE,        # eye/brow/mouth shape set that reads at 64px (Face slot)
 }
+
+## Face-preset shape parameters (Face slot only; ignored by every other slot).
+## The Moplet face is authored to read at 64px, so a preset is a handful of big
+## shapes rather than a continuous slider rig: eye silhouette, eye tilt, pupil
+## size, and brow angle. A preset is therefore just a named bundle of these.
+enum EyeShape {
+	ROUND,       # wide friendly circle (content / curious)
+	TALL,        # vertically stretched oval (worried)
+	NARROW,      # squashed horizontal oval (content, relaxed)
+	SPARKLE,     # round + highlight wedge (excited)
+}
+
+@export var eye_shape: EyeShape = EyeShape.ROUND
+## Outer-corner tilt of the eyes in radians. Negative droops (worried),
+## positive lifts (mischievous).
+@export var eye_tilt: float = 0.0
+## Pupil radius as a fraction of the eye radius. Bigger = softer/cuter.
+@export var pupil_scale: float = 0.55
+## Brow angle in radians. Negative = furrowed inward, positive = raised.
+@export var brow_angle: float = 0.0
+## Whether this preset draws brows at all (some faces are browless by design).
+@export var has_brows: bool = true
+## Iris colour for this preset. Overridden at runtime by the player's
+## per-part `moplet_eye_color` pick, so this is only the catalog default.
+@export var iris_color: Color = Color(0.25, 0.35, 0.55, 1.0)
 
 @export var cosmetic_id: String = ""
 @export var slot: String = ""

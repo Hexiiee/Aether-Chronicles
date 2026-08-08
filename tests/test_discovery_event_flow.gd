@@ -182,12 +182,24 @@ static func test_notification_icon_property_regression() -> void:
 	assert_true(notif != null, "notification spawned during live discovery")
 
 	if notif != null:
-		var icon = notif.get_node_or_null("Panel/Icon")
-		assert_true(icon != null, "notification has an Icon node")
+		# Content nodes live under Panel/Margin/VBox — a PanelContainer only lays
+		# out one child, so the old Panel/Icon parenting stacked Icon/NameLabel/
+		# DescLabel in the same rect and rendered as a near-blank panel.
+		var icon = notif.get_node_or_null("Panel/Margin/VBox/Icon")
+		assert_true(icon != null, "notification has an Icon node under Panel/Margin/VBox")
 		if icon != null:
-			var expected = ElementData.get_color(ElementData.Element.UMBRA)
 			assert_true(icon is TextureRect, "Icon is a TextureRect")
-			assert_equals(icon.modulate, expected, "Icon.modulate set to the Umbra element color (assignment did not throw)")
+			# modulate must stay neutral: the element colour is carried by the
+			# icon texture + the panel stylebox border, not by tinting the node
+			# (tinting the shared parent was what washed the panel out to white).
+			assert_equals(icon.modulate, Color.WHITE, "Icon.modulate left neutral (assignment did not throw)")
+			assert_true(icon.texture != null, "Icon has a texture (real art or generated orb fallback)")
+
+		# The panel must carry real content, not just a name.
+		var desc = notif.get_node_or_null("Panel/Margin/VBox/DescLabel")
+		assert_true(desc != null and desc.text != "", "DescLabel populated with the unlock condition")
+		var stats = notif.get_node_or_null("Panel/Margin/VBox/StatsLabel")
+		assert_true(stats != null and stats.text != "", "StatsLabel populated with base stats")
 
 	_clear_notifications()
 	discovery.reset_progress()

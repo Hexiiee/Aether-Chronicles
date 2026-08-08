@@ -81,22 +81,72 @@ func get_elemental_stats() -> Dictionary:
 			stats[key] = int(stats.get(key, 0) * 0.5 + secondary_stats.get(key, 0) * 0.5)
 	return stats
 
+# -----------------------------------------------------------------------------
+# LEVEL CURVE — Lv 1..1000 (Section 27.1a)
+#
+# Tiers 1-3 (Lv 1-500) are VALIDATED and must not change: they peak at 4.679x
+# at Lv500, safely under the 5.0x design cap, and every existing combat test
+# assumes this exact function.
+#
+# Tiers 4-5 (Lv 501-1000) were RECOMPUTED (2026-08-07) from the unverified
+# placeholders (0.15%/0.05%) because those exceeded the 5.0x cap (5.179x). The
+# chosen values land Lv1000 peak at 4.929x — just under the old Lv500 cap, a
+# real but modest endgame bump. Because DEF scales with ATK, damage stays
+# linear in `growth`, so the <100000 overflow guard holds (verified: worst-case
+# Lv1000 single hit ~2394 << 100000).
+# -----------------------------------------------------------------------------
+const LEVEL_TIER_4_GROWTH := 0.0007   # +0.07%/level, Lv 501-750 (RECOMPUTED)
+const LEVEL_TIER_5_GROWTH := 0.0003   # +0.03%/level, Lv 751-1000 (RECOMPUTED)
+const HERO_LEVEL_CAP_MAX := 1000      # raised from 500 (Section 27.1a)
+const PROTAGONIST_LEVEL_FOR_MAX_HERO_CAP := 200  # new milestone (Freewing Mantle stays at 100)
+
 func get_total_stats(level: int) -> Dictionary:
 	var base = get_elemental_stats()
-	var lvl: int = int(clamp(level, 1, 500))
+	var lvl: int = int(clamp(level, 1, HERO_LEVEL_CAP_MAX))
 	var growth: float = 1.0
 	if lvl <= 100:
 		growth = 1.0 + (lvl - 1) * 0.015
 	elif lvl <= 300:
 		growth = 2.485 + (lvl - 100) * 0.0075
-	else:
+	elif lvl <= 500:
 		growth = 3.985 + (lvl - 300) * 0.0035
+	elif lvl <= 750:
+		growth = 4.679 + (lvl - 500) * LEVEL_TIER_4_GROWTH
+	else:
+		growth = 4.679 + 250.0 * LEVEL_TIER_4_GROWTH + (lvl - 750) * LEVEL_TIER_5_GROWTH
 	for key in base.keys():
 		base[key] = int(base[key] * growth)
 	# HP budget points -> HP pool. Applied last so level growth stays a pure
 	# multiple of the 640-point allocation (see HP_POOL_SCALE above).
 	base["HP"] = int(base.get("HP", 100) * HP_POOL_SCALE)
 	return base
+
+# -----------------------------------------------------------------------------
+# EXP REQUIRED FOR LEVEL (Section 27.1)
+#
+# IMPORTANT: this is the INVERSE shape of the stat curve. The stat curve gives
+# DIMINISHING RETURNS (growth % shrinks per level); the EXP curve gives
+# INCREASING COST (required EXP rises per level) so late levels feel earned.
+# Do NOT reuse the stat-growth formula here. Cost rises geometrically so the
+# Lv1000 grind is meaningful without being infinite.
+# -----------------------------------------------------------------------------
+const EXP_BASE_COST := 100          # EXP to go Lv1 -> Lv2
+const EXP_COST_GROWTH := 1.06       # each level costs 6% more than the previous
+
+## Total EXP required to advance FROM `level` TO `level+1`.
+static func exp_required_for_level(level: int) -> int:
+	var lvl: int = int(clamp(level, 1, HERO_LEVEL_CAP_MAX))
+	if lvl >= HERO_LEVEL_CAP_MAX:
+		return 0
+	return int(round(EXP_BASE_COST * pow(EXP_COST_GROWTH, lvl - 1)))
+
+## Cumulative EXP from Lv1 to reach `level` (used for banking/display).
+static func cumulative_exp_to_level(level: int) -> int:
+	var target: int = int(clamp(level, 1, HERO_LEVEL_CAP_MAX))
+	var total := 0
+	for l in range(1, target):
+		total += exp_required_for_level(l)
+	return total
 
 func is_hidden() -> bool:
 	var hidden = ElementData.is_hidden(primary_element)

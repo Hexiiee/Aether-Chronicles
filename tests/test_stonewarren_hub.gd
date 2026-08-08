@@ -148,17 +148,20 @@ static func test_stonewarren_terra_buff() -> void:
 	var terra = HeroData.new()
 	terra.display_name = "Terra Tester"
 	terra.primary_element = ElementData.Element.TERRA
+	var terra_base_atk: int = int(ElementData.get_base_stats(ElementData.Element.TERRA)["ATK"])
 	var unit = cm._create_unit(terra, CombatManager.Team.PLAYER, 0, 1)
 	assert_equals(unit["region_buff"], 1.1, "Terra unit records 1.1 region buff")
-	assert_equals(unit["atk"], 97, "Terra ATK 88 -> 97 inside Stonewarren (88 * 1.1)")
+	assert_equals(unit["atk"], int(round(float(terra_base_atk) * 1.1)),
+		"Terra ATK %d -> %d inside Stonewarren" % [terra_base_atk, int(round(float(terra_base_atk) * 1.1))])
 
 	# A visiting non-Terra hero gets nothing.
 	var aqua = HeroData.new()
 	aqua.display_name = "Aqua Visitor"
 	aqua.primary_element = ElementData.Element.AQUA
+	var aqua_base_atk: int = int(ElementData.get_base_stats(ElementData.Element.AQUA)["ATK"])
 	var visitor = cm._create_unit(aqua, CombatManager.Team.PLAYER, 1, 1)
 	assert_equals(visitor["region_buff"], 1.0, "Aqua unit gets no buff in Stonewarren")
-	assert_equals(visitor["atk"], 78, "Aqua ATK unchanged (78) in Stonewarren")
+	assert_equals(visitor["atk"], aqua_base_atk, "Aqua ATK unchanged (%d) in Stonewarren" % aqua_base_atk)
 
 	# start_combat threads the region end to end.
 	cm.start_combat([terra], [aqua], 1, "stonewarren")
@@ -223,9 +226,12 @@ func test_ceremony_flow_end_to_end() -> void:
 	# forever waiting on a ready that will never fire.
 	await Engine.get_main_loop().process_frame
 	await Engine.get_main_loop().process_frame
-	var chosen: HeroData = null
+	# GDScript captures local variables by value in lambdas, so assigning to
+	# `chosen` inside the lambda would not update the outer scope. Use an Array
+	# (a reference type) so the lambda can mutate it and we can read back from it.
+	var _chosen_arr: Array[HeroData] = []
 	ceremony.hero_chosen.connect(func(h: HeroData):
-		chosen = h
+		_chosen_arr.append(h)
 		gm.add_to_team(h)
 		ft.discover_waypoint("stonewarren_gate")
 	)
@@ -236,6 +242,7 @@ func test_ceremony_flow_end_to_end() -> void:
 	# Simulate: random roll landed on this hero, player confirms.
 	ceremony._open_detail(hero, "random")
 	ceremony._on_confirm()
+	var chosen: HeroData = _chosen_arr[0] if not _chosen_arr.is_empty() else null
 	assert_true(chosen == hero, "hero_chosen emitted with the chosen hero")
 	assert_true(gm.team.has(hero), "hero added to the player roster (GameManager.team)")
 	assert_true(ft.is_discovered("stonewarren_gate"), "Shard Beacon lit via fast-travel discovery")

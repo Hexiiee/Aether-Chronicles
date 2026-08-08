@@ -25,6 +25,16 @@ var last_travel_waypoint: String = ""
 var last_travel_region: String = ""
 var last_travel_position: Vector2 = Vector2.ZERO
 
+## Resolve the GameManager autoload safely. The autoload has no `class_name`
+## (its name collides with the singleton), so we fetch it by its registered
+## singleton name rather than relying on the bare global identifier, which is
+## not resolvable at compile time from a non-autoload module.
+static func _gm() -> Object:
+	var tree = Engine.get_main_loop()
+	if tree != null and tree.root != null:
+		return tree.root.get_node_or_null("GameManager")
+	return null
+
 
 static func _flag_name(id: String) -> String:
 	return WAYPOINT_FLAG_PREFIX + id
@@ -38,15 +48,15 @@ static func _flag_name(id: String) -> String:
 func discover_waypoint(id: String) -> bool:
 	if not WaypointRegistry.has_waypoint(id):
 		return false
-	if WaypointRegistry.get_glide_required(id) and not GameManager.get_player_flag("unlocked_glide", false):
+	if WaypointRegistry.get_glide_required(id) and not _gm().get_player_flag("unlocked_glide", false):
 		return false
-	GameManager.element_discovery.set_flag(_flag_name(id), true)
+	_gm().element_discovery.set_flag(_flag_name(id), true)
 	return true
 
 
 ## Whether `id` has been discovered (read from the persistent save flags).
 func is_discovered(id: String) -> bool:
-	return GameManager.element_discovery.get_flag(_flag_name(id), false)
+	return _gm().element_discovery.get_flag(_flag_name(id), false)
 
 
 ## Every registered waypoint the player has discovered, in registry order.
@@ -68,9 +78,9 @@ func get_available_waypoints() -> Array[String]:
 func can_travel_to(id: String) -> bool:
 	if not is_discovered(id):
 		return false
-	if GameManager.combat_active:
+	if _gm().combat_active:
 		return false
-	if WaypointRegistry.get_glide_required(id) and not GameManager.get_player_flag("unlocked_glide", false):
+	if WaypointRegistry.get_glide_required(id) and not _gm().get_player_flag("unlocked_glide", false):
 		return false
 	return true
 
@@ -84,7 +94,7 @@ func travel_to(id: String) -> bool:
 	var region_id := WaypointRegistry.get_region_id(id)
 	if region_id.is_empty():
 		return false
-	if not GameManager.travel_to(region_id):
+	if not _gm().travel_to(region_id):
 		return false
 	last_travel_waypoint = id
 	last_travel_region = region_id

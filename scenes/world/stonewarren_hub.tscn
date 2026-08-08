@@ -1,10 +1,12 @@
-[gd_scene load_steps=11 format=3 uid="uid://stonewarren_hub_scene"]
+[gd_scene load_steps=13 format=3 uid="uid://stonewarren_hub_scene"]
 
 [ext_resource type="Script" path="res://scripts/world/stonewarren_hub.gd" id="1_hub"]
 [ext_resource type="PackedScene" uid="uid://world_3d_stage_scene" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
 [ext_resource type="PackedScene" uid="uid://aetherling_protagonist_25d_scene" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
 [ext_resource type="Script" path="res://scripts/world/shard_beacon.gd" id="4_beacon"]
 [ext_resource type="Script" path="res://scripts/world/stonewarren_elder.gd" id="5_elder"]
+[ext_resource type="PackedScene" uid="uid://minimap_hud_scene" path="res://scenes/ui/minimap_hud.tscn" id="6_mini"]
+[ext_resource type="PackedScene" uid="uid://hud_icon_bar_scene" path="res://scenes/ui/hud_icon_bar.tscn" id="7_iconbar"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_hubground"]
 size = Vector3(80, 0.4, 60)
@@ -139,3 +141,7 @@ offset_right = 1186.0
 offset_bottom = 150.0
 autowrap_mode = 2
 text = ""
+
+[node name="MiniMapHUD" type="Control" parent="HUD" instance=ExtResource("6_mini")]
+
+[node name="IconBar" type="Control" parent="HUD" instance=ExtResource("7_iconbar")]

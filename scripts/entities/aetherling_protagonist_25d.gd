@@ -33,9 +33,25 @@ const FEMALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet
 # Head is the first/template slot; further slots reuse the same node class.
 @onready var head_slot: PaperdollSlot3D = get_node_or_null("PaperdollHead") as PaperdollSlot3D
 @onready var feet_slot: PaperdollSlot3D = get_node_or_null("PaperdollFeet") as PaperdollSlot3D
+@onready var face_slot: PaperdollSlot3D = get_node_or_null("PaperdollFace") as PaperdollSlot3D
+
+## Per-part Moplet colour slots (§20.2 free customizer). Each is stored as its
+## own wardrobe slot key so the parts never share a value.
+const MOPLET_COLOR_SLOTS := [
+	"moplet_body_color", "moplet_ear_color", "moplet_sigil_color",
+	"moplet_eye_color", "moplet_blush_color",
+]
 
 var _trail_timer: float = 0.0
 var _parent: Node = null
+
+# Per-part cosmetic colours (§20.2). Each part is its OWN field so changing one
+# can never mutate another; the old single `moplet_color` mapped to body only.
+var body_color: Color = Color(0.118, 0.565, 1.0)    # #1E90FF
+var ear_color: Color = Color(0.118, 0.565, 1.0)
+var sigil_color: Color = Color(0.62, 0.45, 0.95)
+var eye_color: Color = Color(0.25, 0.35, 0.55)
+var blush_color: Color = Color(1.0, 0.62, 0.66)
 
 
 func _ready() -> void:
@@ -83,6 +99,16 @@ func _ready() -> void:
 			feet_slot.position = Vector3(0.0, 0.05, 0.0)
 			add_child(feet_slot)
 
+	# Face slot mirrors the Head slot exactly (§20.2 template reuse). Rides the
+	# head anchor, so no extra offset is needed.
+	if face_slot == null:
+		var slot_scene = load("res://scenes/entities/paperdoll_slot_3d.tscn")
+		if slot_scene:
+			face_slot = slot_scene.instantiate() as PaperdollSlot3D
+			face_slot.name = "PaperdollFace"
+			face_slot.slot_name = "Face"
+			add_child(face_slot)
+
 	# Connect Wardrobe equipment changes
 	var wardrobe = get_node_or_null("/root/WardrobeManager")
 	if wardrobe:
@@ -91,13 +117,22 @@ func _ready() -> void:
 		var equipped_lantern: String = wardrobe.get_equipped_cosmetic("lantern")
 		if equipped_lantern != "" and reliquary_lantern != null:
 			reliquary_lantern.apply_skin_by_id(equipped_lantern)
-		# Paperdoll (§20.2): equip whatever Head/Feet cosmetics are stored.
+		# Paperdoll (§20.2): equip whatever Head/Feet/Face cosmetics are stored.
 		if head_slot != null:
 			var equipped_head: String = wardrobe.get_equipped_cosmetic("Head")
 			head_slot.equip(equipped_head)
 		if feet_slot != null:
 			var equipped_feet: String = wardrobe.get_equipped_cosmetic("Feet")
 			feet_slot.equip(equipped_feet)
+		if face_slot != null:
+			face_slot.blush_enabled = wardrobe.get_equipped_cosmetic("moplet_blush") == "on"
+			var equipped_face: String = wardrobe.get_equipped_cosmetic("Face")
+			face_slot.equip(equipped_face)
+		# Re-apply each stored per-part colour independently.
+		for slot_key in MOPLET_COLOR_SLOTS:
+			var hex: String = wardrobe.get_equipped_cosmetic(slot_key)
+			if hex != "":
+				apply_part_color(slot_key, Color(hex))
 
 	update_visuals()
 
@@ -109,6 +144,36 @@ func _on_equipment_changed(slot: String, cosmetic_id: String) -> void:
 		head_slot.equip(cosmetic_id)
 	elif slot == "Feet" and feet_slot != null:
 		feet_slot.equip(cosmetic_id)
+	elif slot == "Face" and face_slot != null:
+		face_slot.equip(cosmetic_id)
+	elif slot == "moplet_blush" and face_slot != null:
+		face_slot.blush_enabled = cosmetic_id == "on"
+	elif slot in MOPLET_COLOR_SLOTS and cosmetic_id != "":
+		apply_part_color(slot, Color(cosmetic_id))
+
+
+## Apply ONE per-part colour. Each part writes to its own target and never
+## touches another part's colour, so the five pickers are fully independent.
+func apply_part_color(slot_key: String, color: Color) -> void:
+	match slot_key:
+		"moplet_body_color":
+			body_color = color
+			if sprite != null:
+				sprite.modulate = color
+		"moplet_ear_color":
+			ear_color = color
+		"moplet_sigil_color":
+			sigil_color = color
+			if lantern_light != null:
+				lantern_light.light_color = color
+		"moplet_eye_color":
+			eye_color = color
+			if face_slot != null:
+				face_slot.set_part_color("iris", color)
+		"moplet_blush_color":
+			blush_color = color
+			if face_slot != null:
+				face_slot.set_part_color("blush", color)
 
 
 func summon_hero(hero_data = null) -> void:

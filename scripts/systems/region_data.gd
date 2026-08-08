@@ -261,6 +261,23 @@ static func get_danger_tier(region_id: String) -> int:
 	return get_region(region_id).get("danger_tier", 1)
 
 
+## Enemy level band per danger_tier (design discussion 2026-08-07). Enemies track
+## the average level of the player's active party, CLAMPED to this per-zone band,
+## so progression is gated by *which zone you enter* (danger_tier) while the
+## difficulty tier (DifficultyManager) stays a separate risk/reward dial. Band
+## maxima scale with the Lv1000 hero cap: tier 5 reaches the full 1000.
+## Values are named constants for retuning.
+const ENEMY_BAND_MIN_BY_TIER: Dictionary = {1: 1, 2: 1, 3: 1, 4: 1, 5: 1}
+const ENEMY_BAND_MAX_BY_TIER: Dictionary = {1: 100, 2: 250, 3: 500, 4: 750, 5: 1000}
+
+## [min, max] enemy level allowed in a region. Defaults to tier 1's band.
+static func get_enemy_level_band(region_id: String) -> Array:
+	var tier: int = get_danger_tier(region_id)
+	var mn: int = int(ENEMY_BAND_MIN_BY_TIER.get(tier, 1))
+	var mx: int = int(ENEMY_BAND_MAX_BY_TIER.get(tier, 100))
+	return [mn, mx]
+
+
 static func is_hidden_dungeon(region_id: String) -> bool:
 	return get_region(region_id).get("hidden_dungeon", false)
 

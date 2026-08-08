@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://team_builder"]
 
 [ext_resource type="Script" path="res://scripts/ui/team_builder.gd" id="1_builder"]
+[ext_resource type="PackedScene" uid="uid://hero_card_view" path="res://scenes/ui/hero_card_view.tscn" id="2_hcv"]
 
 [node name="TeamBuilder" type="Control"]
 layout_mode = 3
@@ -15,13 +16,19 @@ script = ExtResource("1_builder")
 layout_mode = 0
 offset_right = 1920.0
 offset_bottom = 1080.0
-color = Color(0.05, 0.05, 0.1, 1)
+color = Color(0.04, 0.05, 0.09, 1)
+
+[node name="BackgroundGradient" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.1, 0.12, 0.22, 1)
 
 [node name="TopHBox" type="HBoxContainer" parent="."]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 35.0
-offset_right = 1380.0
+offset_right = 1880.0
 offset_bottom = 85.0
 theme_override_constants/separation = 20
 
@@ -36,34 +43,201 @@ layout_mode = 2
 size_flags_vertical = 4
 text = "Build Your Team (Select up to 3 heroes)"
 
+[node name="Spacer" type="Control" parent="TopHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FocusedNameLabel" type="Label" parent="TopHBox"]
+layout_mode = 2
+size_flags_vertical = 4
+text = "No hero focused"
+
 [node name="ScrollContainer" type="ScrollContainer" parent="."]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 120.0
-offset_right = 1400.0
+offset_right = 470.0
 offset_bottom = 1040.0
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
 
 [node name="GridContainer" type="GridContainer" parent="ScrollContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-columns = 5
+columns = 2
 
 [node name="SelectedPanel" type="VBoxContainer" parent="."]
 layout_mode = 0
-offset_left = 1420.0
-offset_top = 120.0
-offset_right = 1900.0
-offset_bottom = 300.0
+offset_left = 470.0
+offset_top = 980.0
+offset_right = 900.0
+offset_bottom = 1040.0
+visible = false
 
 [node name="SelectedLabel" type="Label" parent="SelectedPanel"]
 layout_mode = 2
 text = "Selected Heroes (0 / 3):"
 
+[node name="CenterPreview" type="Control" parent="."]
+layout_mode = 0
+offset_left = 500.0
+offset_top = 130.0
+offset_right = 1180.0
+offset_bottom = 820.0
+
+[node name="PreviewGlass" type="PanelContainer" parent="CenterPreview"]
+layout_mode = 0
+offset_right = 680.0
+offset_bottom = 690.0
+self_modulate = Color(1, 1, 1, 0.18)
+
+[node name="HeroCardView" parent="CenterPreview" instance=ExtResource("2_hcv")]
+layout_mode = 0
+offset_left = 200.0
+offset_top = 130.0
+offset_right = 480.0
+offset_bottom = 530.0
+
+[node name="LevelStepper" type="HBoxContainer" parent="CenterPreview"]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 630.0
+offset_right = 560.0
+offset_bottom = 670.0
+
+[node name="LevelDown" type="Button" parent="CenterPreview/LevelStepper"]
+layout_mode = 2
+text = "-"
+
+[node name="LevelLabel" type="Label" parent="CenterPreview/LevelStepper"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Lv 1"
+
+[node name="LevelUp" type="Button" parent="CenterPreview/LevelStepper"]
+layout_mode = 2
+text = "+"
+
+[node name="RightPanel" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 1210.0
+offset_top = 130.0
+offset_right = 1880.0
+offset_bottom = 1040.0
+theme_override_constants/separation = 12
+
+[node name="TabRail" type="VBoxContainer" parent="RightPanel"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StatsTab" type="Button" parent="RightPanel/TabRail"]
+layout_mode = 2
+text = "Stats"
+flat = false
+
+[node name="GearTab" type="Button" parent="RightPanel/TabRail"]
+layout_mode = 2
+text = "Gear"
+
+[node name="SkillsTab" type="Button" parent="RightPanel/TabRail"]
+layout_mode = 2
+text = "Skills"
+
+[node name="StarUpTab" type="Button" parent="RightPanel/TabRail"]
+layout_mode = 2
+text = "Star-Up"
+
+[node name="TabBody" type="PanelContainer" parent="RightPanel"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StatsPanel" type="VBoxContainer" parent="RightPanel/TabBody"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="StatHP" type="Label" parent="RightPanel/TabBody/StatsPanel"]
+layout_mode = 2
+text = "HP   —"
+
+[node name="StatATK" type="Label" parent="RightPanel/TabBody/StatsPanel"]
+layout_mode = 2
+text = "ATK  —"
+
+[node name="StatDEF" type="Label" parent="RightPanel/TabBody/StatsPanel"]
+layout_mode = 2
+text = "DEF  —"
+
+[node name="StatSPD" type="Label" parent="RightPanel/TabBody/StatsPanel"]
+layout_mode = 2
+text = "SPD  —"
+
+[node name="StatCRT" type="Label" parent="RightPanel/TabBody/StatsPanel"]
+layout_mode = 2
+text = "CRT  —"
+
+[node name="StatEVA" type="Label" parent="RightPanel/TabBody/StatsPanel"]
+layout_mode = 2
+text = "EVA  —"
+
+[node name="StatLCK" type="Label" parent="RightPanel/TabBody/StatsPanel"]
+layout_mode = 2
+text = "LCK  —"
+
+[node name="GearPanel" type="VBoxContainer" parent="RightPanel/TabBody"]
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 6
+
+[node name="GearHint" type="Label" parent="RightPanel/TabBody/GearPanel"]
+layout_mode = 2
+autowrap_mode = 2
+text = "Equip cosmetics & gear via the Wardrobe's paperdoll slots (Head / Feet / Face). These render on the hero in battle."
+
+[node name="GearHead" type="Label" parent="RightPanel/TabBody/GearPanel"]
+layout_mode = 2
+text = "Head: —"
+
+[node name="GearFeet" type="Label" parent="RightPanel/TabBody/GearPanel"]
+layout_mode = 2
+text = "Feet: —"
+
+[node name="GearFace" type="Label" parent="RightPanel/TabBody/GearPanel"]
+layout_mode = 2
+text = "Face: —"
+
+[node name="SkillsPanel" type="VBoxContainer" parent="RightPanel/TabBody"]
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 10
+
+[node name="SkillsHint" type="Label" parent="RightPanel/TabBody/SkillsPanel"]
+layout_mode = 2
+autowrap_mode = 2
+text = "This hero's authored skills:"
+
+[node name="StarUpPanel" type="VBoxContainer" parent="RightPanel/TabBody"]
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 8
+
+[node name="StarTierLabel" type="Label" parent="RightPanel/TabBody/StarUpPanel"]
+layout_mode = 2
+text = "★ 1"
+
+[node name="ShardProgress" type="Label" parent="RightPanel/TabBody/StarUpPanel"]
+layout_mode = 2
+autowrap_mode = 2
+text = "Shards vs next star: —"
+
+[node name="StarUpButton" type="Button" parent="RightPanel/TabBody/StarUpPanel"]
+layout_mode = 2
+text = "Star Up"
+
 [node name="StartButton" type="Button" parent="."]
 layout_mode = 0
-offset_left = 1420.0
-offset_top = 320.0
-offset_right = 1900.0
-offset_bottom = 380.0
+offset_left = 1210.0
+offset_top = 980.0
+offset_right = 1880.0
+offset_bottom = 1040.0
 text = "Start Combat"

@@ -328,18 +328,22 @@ func _start_combat(team: Array[HeroData]) -> void:
 						enemy_team.append(resource)
 				file = dir.get_next()
 
+	# Section 27.1 / enemy scaling: enemies track the squad's average level,
+	# clamped to the current region's danger_tier band. Resolve via GameManager
+	# (falls back to level 1 before progression exists).
 	var combat_manager = arena as CombatManager
 	if combat_manager:
-		# Section 27.1 / enemy scaling: enemies track the squad's average level,
-		# clamped to the current region's danger_tier band. Resolve via GameManager
-		# (falls back to level 1 before progression exists).
 		var gm := get_node_or_null("/root/GameManager")
 		var region_id := ""
 		var enemy_lvl := 1
+		var difficulty := "Normal"
 		if gm != null:
 			region_id = gm.world_manager.current_region_id if gm.world_manager != null else ""
 			enemy_lvl = gm.resolve_enemy_level(team, region_id)
-		combat_manager.start_combat(team, enemy_team, 1, region_id, "Normal", enemy_lvl)
+			# Section 24 — pass the player's selected difficulty tier through so
+			# CombatManager._create_unit scales enemy stats (Hard = 1.25x, etc.).
+			difficulty = gm.get_selected_difficulty()
+		combat_manager.start_combat(team, enemy_team, 1, region_id, difficulty, enemy_lvl)
 
 	var combat_ui = arena.get_node_or_null("CombatUI")
 	if combat_ui and combat_ui.has_method("initialize"):

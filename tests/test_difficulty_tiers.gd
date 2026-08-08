@@ -76,6 +76,7 @@ static func run_all_tests() -> void:
 	_test_reward_flows_to_rewards()
 	_test_nightmare_unlocked()
 	_test_combat_manager_applies_tier()
+	_test_gamemanager_plumbing()
 
 
 static func _test_default_normal() -> void:
@@ -210,3 +211,43 @@ static func _test_combat_manager_applies_tier() -> void:
 
 	cm_n.free()
 	cm_h.free()
+
+
+## T11 — INTEGRATION: the difficulty plumbing on the live GameManager autoload.
+## Covers (a) set_selected_difficulty clamps to unlocked tiers and records the
+## last-played tier, and (b) _on_dungeon_cleared unlocks Hard on any clear and
+## Nightmare/Philippines after a Hard clear (Section 24.3). Runs against the real
+## autoload so the flag store is the production one.
+static func _test_gamemanager_plumbing() -> void:
+	print("T11 GameManager wires difficulty unlock + selected tier")
+	var gm = Engine.get_main_loop().root.get_node_or_null("GameManager")
+	_assert(gm != null, "GameManager autoload present")
+	if gm == null:
+		return
+
+	var dungeon := "test_wiring_dungeon"
+	# Start clean: force both gates locked so the assertions are order-independent
+	# and don't depend on a prior run's persisted flags.
+	gm.set_player_flag(DifficultyManager._hard_flag(dungeon), false)
+	gm.set_player_flag(DifficultyManager._nightmare_flag(dungeon), false)
+	_assert(not DifficultyManager.is_hard_unlocked(dungeon, gm), "Hard starts locked")
+
+	# An unearned tier is rejected and falls back to Normal.
+	gm.set_selected_difficulty("Hard", dungeon)
+	_assert(gm.get_selected_difficulty() == "Normal", "unearned Hard clamped to Normal")
+
+	# A Normal clear unlocks Hard (Nightmare stays locked).
+	gm.set_selected_difficulty("Normal", dungeon)
+	_assert(gm.get_selected_difficulty() == "Normal", "Normal accepted")
+	_assert(gm.last_played_difficulty == "Normal", "last-played records Normal")
+	gm._on_dungeon_cleared(dungeon)
+	_assert(DifficultyManager.is_hard_unlocked(dungeon, gm), "Hard unlocked after a clear")
+	_assert(not DifficultyManager.is_nightmare_unlocked(dungeon, gm), "Nightmare NOT unlocked after Normal clear")
+
+	# Hard is now selectable.
+	gm.set_selected_difficulty("Hard", dungeon)
+	_assert(gm.get_selected_difficulty() == "Hard", "earned Hard accepted")
+
+	# A Hard clear unlocks Nightmare + Philippines.
+	gm._on_dungeon_cleared(dungeon)
+	_assert(DifficultyManager.is_nightmare_unlocked(dungeon, gm), "Nightmare unlocked after Hard clear")

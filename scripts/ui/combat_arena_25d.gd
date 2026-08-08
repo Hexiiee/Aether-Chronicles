@@ -37,7 +37,13 @@ func start_demo_combat() -> void:
 		append_log("Combat init skipped: missing HeroData resources.")
 		return
 
-	combat_manager.start_combat(player_heroes, enemy_heroes, 1, "", "Normal", 1)
+	# Section 24 — honour the player's selected difficulty tier when available
+	# (falls back to "Normal" for the bare demo with no GameManager).
+	var gm := get_node_or_null("/root/GameManager")
+	var difficulty := "Normal"
+	if gm != null and gm.has_method("get_selected_difficulty"):
+		difficulty = gm.get_selected_difficulty()
+	combat_manager.start_combat(player_heroes, enemy_heroes, 1, "", difficulty, 1)
 
 	# Re-key spawned_units from the demo spec dicts to the CombatManager unit
 	# dicts so damage routing (step 4) can find a Unit25D by the cm unit dict.

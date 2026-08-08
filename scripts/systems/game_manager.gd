@@ -18,6 +18,15 @@ var dungeon_manager: DungeonManager
 var wallet: PlayerWallet
 var progression: ProgressionManager
 const QUEST_PROGRESSION_SCRIPT := preload("res://scripts/systems/quest_progression.gd")
+const DifficultyManager := preload("res://scripts/systems/difficulty_manager.gd")
+
+# Section 24 — DIFFICULTY TIER. The tier the player has selected for the next
+# combat (drives CombatManager._create_unit's enemy-stat scaling). Defaults to
+# "Normal" (a 1.0x no-op) so behaviour is unchanged until a selector sets it.
+# Tracked on GameManager so any combat host (main_menu, arena) reads the same
+# value, and so the last-played tier can drive unlock progression on a clear.
+var selected_difficulty: String = "Normal"
+var last_played_difficulty: String = "Normal"
 
 func _ready() -> void:
 	element_discovery = ElementDiscoveryManager.new()
@@ -75,6 +84,32 @@ func _on_region_entered(region_id: String, _previous_region_id: String) -> void:
 func _on_dungeon_cleared(dungeon_id: String) -> void:
 	if quest_progression and quest_progression.has_method("on_dungeon_cleared"):
 		quest_progression.on_dungeon_cleared(dungeon_id)
+	# Section 24.3 — unlock progression. A Normal (or any) clear unlocks Hard for
+	# that dungeon; a Hard clear unlocks Nightmare + Philippines (same gate). The
+	# tier the run was actually played on is recorded by the launch site via
+	# set_selected_difficulty() before combat started.
+	if not DifficultyManager.TIERS.has(last_played_difficulty):
+		last_played_difficulty = "Normal"
+	DifficultyManager.unlock_hard(dungeon_id, self)
+	if last_played_difficulty == "Hard":
+		DifficultyManager.unlock_nightmare(dungeon_id, self)
+
+
+## Section 24 — set the player's selected difficulty tier for the next combat.
+## Clamped to the tiers currently unlocked for the dungeon so a UI can never
+## request a tier the player hasn't earned. Mirrors selectable_tiers().
+func set_selected_difficulty(tier: String, dungeon_id: String = "") -> void:
+	var allowed := DifficultyManager.selectable_tiers(dungeon_id, self)
+	if allowed.has(tier):
+		selected_difficulty = tier
+		last_played_difficulty = tier
+	else:
+		selected_difficulty = "Normal"
+		last_played_difficulty = "Normal"
+
+
+func get_selected_difficulty() -> String:
+	return selected_difficulty
 
 ## Travel to a region. Returns false for an unknown region id.
 func travel_to(region_id: String) -> bool:
@@ -176,6 +211,14 @@ func set_player_flag(flag_name: String, value: bool) -> void:
 	else:
 		player_flags[flag_name] = value
 	player_flags_updated.emit()
+
+# DifficultyManager (Section 24) duck-types its flag_source as get_flag/set_flag.
+# Alias the existing player-flag API so GameManager plugs in directly.
+func get_flag(flag_name: String, default: bool = false) -> bool:
+	return get_player_flag(flag_name, default)
+
+func set_flag(flag_name: String, value: bool) -> void:
+	set_player_flag(flag_name, value)
 
 ## Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): toggle the in-combat gate used by FastTravel.
 func set_combat_active(value: bool) -> void:

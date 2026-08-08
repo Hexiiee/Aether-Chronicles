@@ -21,6 +21,14 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
+[node name="BackgroundTexture" type="TextureRect" parent="CardRoot/Layers"]
+layout_mode = 0
+offset_right = 280.0
+offset_bottom = 400.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
 [node name="CardBackground" type="ColorRect" parent="CardRoot/Layers"]
 layout_mode = 0
 offset_right = 280.0

@@ -31,6 +31,7 @@ signal card_debug(step: String, ok: bool, detail: String)
 # ---- Scene node references ----
 @onready var card_root: PanelContainer = $CardRoot
 @onready var card_background: ColorRect = $CardRoot/Layers/CardBackground
+@onready var background_texture: TextureRect = $CardRoot/Layers/BackgroundTexture
 @onready var portrait_rect: TextureRect = $CardRoot/Layers/PortraitLayer
 @onready var frame_overlay: TextureRect = $CardRoot/Layers/FrameOverlay
 @onready var rim_glow_overlay: ColorRect = $CardRoot/Layers/RimGlowOverlay
@@ -143,11 +144,18 @@ func _apply_element_theme() -> void:
 	var primary: Color = colors[0]
 	var accent: Color = colors[1]
 
-	# Background gradient tint
+	# Background gradient tint (procedural fallback behind the baked texture)
 	if card_background:
 		var bg_color := primary.darkened(0.7)
 		bg_color.a = 0.9
 		card_background.color = bg_color
+
+	# Baked element backdrop (bg_<element>.png). Drawn behind the ColorRect; the
+	# opaque PNG covers the procedural tint when present, and the ColorRect shows
+	# through as a fallback if the asset is missing.
+	if background_texture and _ELEMENT_KEYS.has(hero.primary_element):
+		var bp := "res://assets/ui/cards/backgrounds/bg_%s.png" % _ELEMENT_KEYS[hero.primary_element]
+		background_texture.texture = _load_baked_texture(bp)
 
 	# Rim glow colour
 	if _rim_material:

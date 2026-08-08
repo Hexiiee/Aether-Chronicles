@@ -194,6 +194,14 @@ static func test_hero_card_view_instantiation() -> void:
 			else:
 				assert_true(card_view.get("element_icon") == null or card_view.get("element_icon").texture == null,
 					"Undiscovered hidden element %d hides its badge icon" % elem)
+			# Baked element backdrop (bg_<element>.png) loads for non-hidden
+			# elements; hidden elements only show it once discovered.
+			if not is_hidden or discovered:
+				assert_true(card_view.get("background_texture") != null and card_view.get("background_texture").texture != null,
+					"Element backdrop texture loaded for element %d" % elem)
+			else:
+				assert_true(card_view.get("background_texture") != null,
+					"Backdrop node present for element %d" % elem)
 		else:
 			assert_true(true, "Card view instantiated cleanly for element %d" % elem)
 

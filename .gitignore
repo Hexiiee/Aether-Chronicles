@@ -9,3 +9,13 @@ Thumbs.db
 
 # Debug logs
 _dbg_out.txt
+
+# Temp verification / scratch scripts (not authored game content)
+_tmp_*
+_tmp*.gd
+_tmp*.tscn
+_tmp*.uid
+
+# Third-party addon and reference art (not this session's authored work)
+addons/ziva_agent/
+reference/

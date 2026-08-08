@@ -124,6 +124,93 @@ func is_guest() -> bool:
 	return login_state != LoginState.LINKED
 
 
+# =============================================================================
+# SECTION 27.10 (extension) — PLAYER PRESENCE SNAPSHOT
+#
+# Powers "Wandering Aetherwalkers": periodic, no-live-connection presence.
+# Each player's public presence (equipped cosmetics + idle/walk anim only —
+# NO combat, NO chat, NO inventory) is recorded whenever their profile is
+# saved. The backend keeps a rotating sample of OTHER players' snapshots that
+# any client can pull periodically to render non-interactive "echoes".
+#
+# This is deliberately async and one-directional: a client never opens a
+# connection to render an echo; it reads a stale snapshot. The data model
+# here is the contract the AetherwalkerManager consumes.
+# =============================================================================
+
+## A single other-player's public presence record. Pure data — no Node, no
+## live reference, cannot be touched. `interactive` is hard-coded false and
+## `collision_layer` 0 by construction so echoes are never collidable.
+class PlayerSnapshot:
+	extends RefCounted
+	var player_id: String = ""
+	var display_name: String = ""
+	var cosmetics: Dictionary = {}      # {Head: str, Feet: str, Body: str}
+	var anim: String = "idle"           # "idle" | "walk" only
+	var recorded_at_ms: int = 0
+
+	func is_interactive() -> bool:
+		return false
+
+	func collision_mask() -> int:
+		return 0
+
+	func to_dict() -> Dictionary:
+		return {
+			"player_id": player_id,
+			"display_name": display_name,
+			"cosmetics": cosmetics.duplicate(),
+			"anim": anim,
+			"recorded_at_ms": recorded_at_ms,
+		}
+
+	func from_dict(d: Dictionary) -> void:
+		player_id = d.get("player_id", "")
+		display_name = d.get("display_name", "")
+		cosmetics = d.get("cosmetics", {}).duplicate()
+		anim = d.get("anim", "idle")
+		recorded_at_ms = int(d.get("recorded_at_ms", 0))
+
+
+## Record the local player's public presence into the backend snapshot pool.
+## Only cosmetics + anim are stored — never identity secrets or inventory.
+## `profile_dict` is the PlayerProfile.to_dict() the host already has.
+func record_presence(profile_dict: Dictionary, anim: String = "idle", now_ms: int = 0) -> void:
+	if backend == null or not backend.has_method("record_presence"):
+		return
+	var pid: String = profile_dict.get("account_id", profile_dict.get("player_id", ""))
+	if pid == "":
+		return
+	var snap := PlayerSnapshot.new()
+	snap.player_id = pid
+	snap.display_name = profile_dict.get("display_name", "Aetherwalker")
+	snap.cosmetics = {
+		"Head": profile_dict.get("cosmetic_head", ""),
+		"Feet": profile_dict.get("cosmetic_feet", ""),
+		"Body": profile_dict.get("cosmetic_body", ""),
+	}
+	snap.anim = anim if (anim == "idle" or anim == "walk") else "idle"
+	snap.recorded_at_ms = now_ms
+	backend.call("record_presence", snap.to_dict())
+
+
+## Pull a rotating sample of OTHER players' snapshots (this player excluded).
+## Returns an Array of PlayerSnapshot. `self_id` is excluded so you never see
+## your own echo. The backend decides the rotation/sample size; this is the
+## periodic, no-live-connection read the AetherwalkerManager calls.
+func pull_snapshots(self_id: String = "", limit: int = 16) -> Array:
+	if backend == null or not backend.has_method("pull_snapshots"):
+		return []
+	var raw: Array = backend.call("pull_snapshots", self_id, limit)
+	var out: Array = []
+	for d in raw:
+		if d is Dictionary:
+			var s := PlayerSnapshot.new()
+			s.from_dict(d)
+			out.append(s)
+	return out
+
+
 # -----------------------------------------------------------------------------
 # MOCK BACKEND (for tests / offline). In-memory; survives the process only.
 # -----------------------------------------------------------------------------
@@ -154,3 +241,30 @@ class MockAccountBackend:
 
 	func download_profile(account_id: String):
 		return profiles.get(account_id, {})
+
+	# --- Presence snapshot pool (for Wandering Aetherwalkers) -------------
+	var snapshots: Array = []            # Array of presence dicts (rotating)
+	var _snap_seq: int = 0
+	var SNAPSHOT_CAP: int = 64           # max retained; older rotated out
+
+	func record_presence(presence_dict: Dictionary) -> void:
+		# Skip empty / self-less records defensively.
+		if not presence_dict is Dictionary or presence_dict.get("player_id", "") == "":
+			return
+		_snap_seq += 1
+		var entry: Dictionary = presence_dict.duplicate()
+		entry["_seq"] = _snap_seq
+		snapshots.append(entry)
+		while snapshots.size() > SNAPSHOT_CAP:
+			snapshots.pop_front()
+
+	func pull_snapshots(self_id: String, limit: int) -> Array:
+		var out: Array = []
+		# Walk newest-first so callers get a fresh-ish rotation.
+		for i in range(snapshots.size() - 1, -1, -1):
+			var d: Dictionary = snapshots[i]
+			if d.get("player_id", "") != self_id:
+				out.append(d)
+			if out.size() >= limit:
+				break
+		return out

@@ -1789,6 +1789,24 @@ All numeric parameters defined as explicit top-of-file `const` values across own
 
 **Status:** ✅ COMPLETE — all §27.1 through §27.10 features, systems, and live test suites built and verified.
 
+### 27.11 Wandering Aetherwalkers (async "echoes")
+
+While a player explores hostile-land zones, periodically surface a translucent, **non-interactive** echo of another real player's Moplet. The echo is pulled from a STALE, periodic **presence snapshot** via the §27.10 `AccountManager` (`record_presence` / `pull_snapshots` on `MockAccountBackend`), so there is **no live connection, no chat, no combat**. The echo carries only equipped cosmetics + `idle`/`walk` anim. Hard guarantees enforced in code: `interactive == false` and `collision_layer == 0` (a hostile source dict cannot override them). Frequency is capped (~1 sighting per 10 min of exploration; max 1 concurrent) so it feels special, not spammy. Self is excluded from its own snapshot pool.
+
+**Status:** ✅ Implemented & verified — `scripts/systems/aetherwalker_manager.gd` (`AetherwalkerManager` + `AetherwalkerEcho`). `tests/test_aetherwalker.gd` — **18/0** (echo non-interactive, non-collidable, no combat data, frequency-capped, self-excluded).
+
+### 27.12 Preset Location Messages (Dark Souls-style)
+
+Players drop a **curated, list-selected phrase** at their current location — deliberately **NOT free-text chat** (no text-input field anywhere, sidestepping moderation/abuse-reporting infra a small team shouldn't build). Nearby players see messages and rate them helpful/unhelpful, which adjusts persistence (±12h/+base 24h, clamped 1h–3d) and prominence (sort order). ~18 preset phrases (`PRESET_MESSAGES`). Invalid/out-of-range preset ids are rejected; any `text_override` is ignored.
+
+**Status:** ✅ Implemented & verified — `scripts/systems/location_message_manager.gd`. `tests/test_location_message.gd` — **19/0** (preset-only enforced, invalid rejected, rating→persistence/prominence, nearby scoping).
+
+### 27.13 Guild Message Board (async mailbox)
+
+A per-guild board where members leave notes and the system posts automated updates (e.g. "X won a Guild Battle match", "Y reached Aetherling Lv 200"). Reuses the **guild-roster MERGE model** (`GuildData.merge_from`): boards keyed by `guild_id`, exchanged as dicts, unioned by id (globally-unique post ids include `author_id`), with the same `guild_id` MUST-mATCH guard so posts never cross guilds. **Scoping:** non-members receive an empty board.
+
+**Status:** ✅ Implemented & verified — `scripts/systems/guild_board_manager.gd`. `tests/test_guild_board.gd` — **12/0** (member-scoped visibility, member+system posts, cross-guild merge with no leakage).
+
 ---
 
 ## Appendix C: Open Questions

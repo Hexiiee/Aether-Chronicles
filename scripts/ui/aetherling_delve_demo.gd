@@ -17,6 +17,11 @@ const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
 @onready var encounter_label: Label = $HUD/EncounterPanel/VBox/EncounterLabel
 @onready var grace_label: Label = $HUD/EncounterPanel/VBox/GraceLabel
 
+const COMBAT_ARENA_SCENE_PATH := "res://scenes/combat/combat_arena.tscn"
+
+var _in_combat := false
+var _active_arena: Node = null
+
 func _ready() -> void:
 	# Buttons live under layout containers in the demo scene. Make them
 	# non-focusable so pressing SPACE (the delve key) while one is focused does
@@ -74,12 +79,124 @@ func _on_meter_changed(ratio: float) -> void:
 		var pct := int(ratio * 100.0)
 		encounter_label.text = "Encounter Meter  %d%%" % pct
 
-func _on_eruption(_encounter_data: Dictionary) -> void:
+func _on_eruption(encounter_data: Dictionary) -> void:
+	# §14.7 hand-off: a full Encounter Meter eruption erupts a real Feral into a
+	# combat encounter (mirrors main_menu.gd::_start_combat).
+	_launch_feral_encounter(encounter_data)
+
+
+## Build a real feral battle from the eruption and switch into the combat scene.
+## Returns true if the arena was launched. Falls back to a grace note if the
+## battle scene or combatants are unavailable, so the loop never silently dies.
+func _launch_feral_encounter(_encounter_data: Dictionary) -> bool:
+	if _in_combat:
+		return false
+	if not ResourceLoader.exists(COMBAT_ARENA_SCENE_PATH):
+		_grace_note("A Feral erupted — but no battle scene is available.")
+		return false
+
+	var arena = load(COMBAT_ARENA_SCENE_PATH).instantiate()
+	var combat_manager = arena as CombatManager
+	if combat_manager == null:
+		arena.queue_free()
+		_grace_note("A Feral erupted — but the battle failed to start.")
+		return false
+
+	var enemy_team := _build_feral_team()
+	var player_team := _build_player_team()
+	if enemy_team.is_empty() or player_team.is_empty():
+		arena.queue_free()
+		_grace_note("A Feral erupted — not enough combatants to fight.")
+		return false
+
+	# Swap the delve view for the battle arena (combat_arena.tscn is a full-rect
+	# Control carrying the CombatManager, same path main_menu uses).
+	if has_node("SubViewportContainer"):
+		$SubViewportContainer.visible = false
+	if has_node("HUD"):
+		$HUD.visible = false
+	add_child(arena)
+	_active_arena = arena
+	_in_combat = true
+	_grace_note("A Feral erupted from the ground — battle!")
+
+	var region_id := ""
+	var difficulty := "Normal"
+	var enemy_lvl := 1
+	var gm = get_node_or_null("/root/GameManager")
+	if gm != null:
+		region_id = gm.world_manager.current_region_id if gm.world_manager != null else ""
+		enemy_lvl = gm.resolve_enemy_level(player_team, region_id)
+		difficulty = gm.get_selected_difficulty() if gm.has_method("get_selected_difficulty") else "Normal"
+	combat_manager.start_combat(player_team, enemy_team, 1, region_id, difficulty, enemy_lvl)
+
+	combat_manager.combat_ended.connect(_on_combat_ended)
+	var combat_ui = arena.get_node_or_null("CombatUI")
+	if combat_ui != null and combat_ui.has_method("initialize"):
+		combat_ui.initialize(combat_manager)
+	return true
+
+
+## Restore the delve view once the battle concludes; the player can keep
+## burrowing and trigger the next eruption.
+func _on_combat_ended(_result: String) -> void:
+	if _active_arena != null:
+		_active_arena.queue_free()
+		_active_arena = null
+	_in_combat = false
+	if has_node("SubViewportContainer"):
+		$SubViewportContainer.visible = true
+	if has_node("HUD"):
+		$HUD.visible = true
+	_grace_note("Safe to burrow on — Delve again to hunt more Ferals.")
+
+
+## 2-3 FeralData drawn from res://data/ferals/ (mirrors main_menu._load_feral_pool).
+func _build_feral_team() -> Array:
+	var pool: Array = []
+	var dir := DirAccess.open("res://data/ferals/")
+	if dir != null:
+		dir.list_dir_begin()
+		var file := dir.get_next()
+		while file != "":
+			if file.ends_with(".tres") or file.ends_with(".res"):
+				var res = load("res://data/ferals/" + file)
+				if res is FeralData:
+					pool.append(res)
+			file = dir.get_next()
+	if pool.is_empty():
+		return []
+	pool.shuffle()
+	var size := randi_range(2, 3)
+	var team: Array = []
+	for i in range(min(size, pool.size())):
+		team.append(pool[i])
+	return team
+
+
+## Player's active team (GameManager.team), or a fallback of 3 heroes from
+## res://data/heroes/ when no team is set (e.g. launched straight from the demo).
+func _build_player_team() -> Array:
+	var gm = get_node_or_null("/root/GameManager")
+	if gm != null and gm.team.size() >= 1:
+		return gm.team.duplicate()
+	var pool: Array = []
+	var dir := DirAccess.open("res://data/heroes/")
+	if dir != null:
+		dir.list_dir_begin()
+		var file := dir.get_next()
+		while file != "" and pool.size() < 3:
+			if file.ends_with(".tres") or file.ends_with(".res"):
+				var res = load("res://data/heroes/" + file)
+				if res is HeroData:
+					pool.append(res)
+			file = dir.get_next()
+	return pool
+
+
+func _grace_note(text: String) -> void:
 	if grace_label:
-		grace_label.text = "A Feral erupted from the ground!"
-		await get_tree().create_timer(2.0).timeout
-		if is_instance_valid(grace_label):
-			grace_label.text = "Grace — safe to burrow on"
+		grace_label.text = text
 
 func _on_gender_changed(_is_female: bool) -> void:
 	update_status()

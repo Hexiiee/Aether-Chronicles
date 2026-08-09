@@ -16,6 +16,8 @@ const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
 @onready var encounter_bar: ProgressBar = $HUD/EncounterPanel/VBox/EncounterBar
 @onready var encounter_label: Label = $HUD/EncounterPanel/VBox/EncounterLabel
 @onready var grace_label: Label = $HUD/EncounterPanel/VBox/GraceLabel
+@onready var context_label: Label = $HUD/EncounterPanel/VBox/ContextLabel
+@onready var depth_btn: Button = $HUD/ControlsPanel/HBoxContainer/DepthBtn
 
 const COMBAT_ARENA_SCENE_PATH := "res://scenes/combat/combat_arena.tscn"
 
@@ -26,7 +28,7 @@ func _ready() -> void:
 	# Buttons live under layout containers in the demo scene. Make them
 	# non-focusable so pressing SPACE (the delve key) while one is focused does
 	# NOT also fire its "ui_accept" -> double-toggle the stance. (deliverable 8)
-	for btn in [back_btn, gender_male_btn, gender_female_btn, delve_btn]:
+	for btn in [back_btn, gender_male_btn, gender_female_btn, delve_btn, depth_btn]:
 		if btn != null:
 			btn.focus_mode = Control.FOCUS_NONE
 
@@ -38,15 +40,19 @@ func _ready() -> void:
 		gender_female_btn.pressed.connect(func(): _select_gender(AetherlingProtagonist25D.Gender.FEMALE))
 	if delve_btn:
 		delve_btn.pressed.connect(_on_delve_toggle)
+	if depth_btn:
+		depth_btn.pressed.connect(_on_depth_cycle)
 
 	if protagonist:
 		protagonist.stance_changed.connect(_on_stance_changed)
 		protagonist.gender_changed.connect(_on_gender_changed)
 		protagonist.eruption.connect(_on_eruption)
 		protagonist.encounter_meter_changed.connect(_on_meter_changed)
+		protagonist.delve_depth_changed.connect(_on_depth_changed)
 
 	update_status()
 	_on_meter_changed(0.0)
+	_update_context_label()
 
 func _on_back_pressed() -> void:
 	if ResourceLoader.exists(MAIN_MENU_SCENE_PATH):
@@ -69,8 +75,37 @@ func _on_delve_toggle() -> void:
 		protagonist.toggle_delve()
 	update_status()
 
+
+func _on_depth_cycle() -> void:
+	if protagonist:
+		protagonist.cycle_delve_depth()
+	_update_context_label()
+
+
+func _on_depth_changed(_depth: int) -> void:
+	_update_context_label()
+
+
+func _update_context_label() -> void:
+	if context_label == null or protagonist == null:
+		return
+	var depth_name := "Mid"
+	match protagonist.delve_depth:
+		EncounterMeter.Depth.SKIM: depth_name = "Surface Skim"
+		EncounterMeter.Depth.MID: depth_name = "Mid Delve"
+		EncounterMeter.Depth.DEEP: depth_name = "Deep Delve"
+	var meter := protagonist.encounter_meter
+	var medium := "loam" if meter == null else meter.medium
+	var region := ""
+	var gm = get_node_or_null("/root/GameManager")
+	if gm != null and gm.world_manager != null:
+		region = gm.world_manager.current_region_id
+	var region_str := region if region != "" else "—"
+	context_label.text = "Depth: %s   Region: %s   Medium: %s" % [depth_name, region_str, medium]
+
 func _on_stance_changed(_is_delving: bool) -> void:
 	update_status()
+	_update_context_label()
 
 func _on_meter_changed(ratio: float) -> void:
 	if encounter_bar:

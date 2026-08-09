@@ -34,6 +34,23 @@ const NEUTRAL_MULTIPLIER: float = 1.0
 ## Stat keys produced by HeroData.get_total_stats().
 const STAT_KEYS: Array[String] = ["HP", "ATK", "DEF", "SPD", "EVA", "CRT", "LCK"]
 
+## §14.4 terrain media mapping per region, used to drive the Delve Encounter
+## Meter's noise multiplier. Keys are the §14.4 medium ids; regions without an
+## explicit entry fall back to "loam" (baseline). This is the world->meter link
+## for the §14.7 fill-rate model.
+const TERRAIN_MEDIUM_BY_REGION: Dictionary = {
+	# Nations (safe zones) — calm loam.
+	"emberhold": "loam", "mirrorfen": "loam", "stonewarren": "loam",
+	"kitehollow": "loam", "voltspire": "loam", "dawnvault": "loam",
+	# Wilds — themed by hazard.
+	"shadow_abyss": "root_weave", "frozen_peaks": "snow", "sona_valley": "loam",
+	"aether_gateway": "stone", "hollow_wilds": "ash",
+	# Dungeons.
+	"gate_verge_warrens": "loam", "whispering_catacombs": "stone",
+	"frozen_summit": "snow", "symphony_of_spires": "stone",
+	"aether_rift": "stone", "philippines_typhoon": "water",
+}
+
 
 static var REGIONS: Dictionary = {
 	# --- The six elemental nations (Section 13.5) -------------------------
@@ -259,6 +276,13 @@ static func is_safe_zone(region_id: String) -> bool:
 
 static func get_danger_tier(region_id: String) -> int:
 	return get_region(region_id).get("danger_tier", 1)
+
+
+## §14.4 — terrain medium for a region, used to drive the Encounter Meter's
+## noise multiplier (see EncounterMeter.apply_region_context). Falls back to
+## "loam" for unknown regions.
+static func get_medium(region_id: String) -> String:
+	return TERRAIN_MEDIUM_BY_REGION.get(region_id, "loam")
 
 
 ## Enemy level band per danger_tier (design discussion 2026-08-07). Enemies track

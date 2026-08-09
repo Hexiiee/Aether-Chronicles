@@ -15,8 +15,17 @@ signal stance_changed(is_delving: bool)
 signal gender_changed(is_female: bool)
 signal eruption(encounter_data: Dictionary)   ## ferals erupt from the Delve (§14.7)
 signal encounter_meter_changed(ratio: float)  ## 0..1, for HUD binding
+signal delve_depth_changed(depth: int)        ## §14.3 depth stance changed
 
 const ENCOUNTER_MEDIUM := "loam"  ## §14.4: demo plays over baseline loam
+
+## §14.3 depth-stance speed scaler (Skim fastest/loudest -> Deep slowest/quietest).
+## Mirrors the §14.7 DEPTH_MODIFIER ordering so depth trades speed for silence.
+const DEPTH_SPEED_MULT := {
+	EncounterMeter.Depth.SKIM: 1.25,
+	EncounterMeter.Depth.MID: 1.0,
+	EncounterMeter.Depth.DEEP: 0.6,
+}
 
 enum Gender { MALE, FEMALE }
 
@@ -39,6 +48,10 @@ const FEMALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet
 @export var surface_speed: float = 5.0
 @export var delve_speed: float = 8.5
 @export var is_delving: bool = false
+
+## §14.3 depth stance (player-controlled risk/reward dial). Drives the
+## Encounter Meter's depth modifier and the delve movement speed.
+@export var delve_depth: EncounterMeter.Depth = EncounterMeter.Depth.MID
 
 ## §14.7 Encounter Meter: feeds on delving distance and erupts ferals when full.
 ## Null in unit tests where the protagonist is instanced without a world.
@@ -241,6 +254,32 @@ func toggle_delve() -> void:
 	emit_signal("stance_changed", is_delving)
 
 
+## §14.3 — cycle the depth stance (Skim -> Mid -> Deep -> Skim). Depth trades
+## speed for silence, so it is the player's core risk/reward dial while delving.
+func cycle_delve_depth() -> void:
+	delve_depth = (delve_depth + 1) % 3
+	emit_signal("delve_depth_changed", delve_depth)
+	_update_encounter_context()
+
+
+## Push the current §14.3 depth stance and the active world region (§14.4
+## medium + §14.7 zone danger tier) into the Encounter Meter. Called on depth
+## change and every physics frame so the meter always reflects where/when the
+## Aetherling is burrowing. `region_id_override` forces a region (used by tests
+## and future explicit region transitions); when empty the active GameManager
+## region is read.
+func _update_encounter_context(region_id_override: String = "") -> void:
+	if encounter_meter == null:
+		return
+	encounter_meter.depth = delve_depth
+	var region_id := region_id_override
+	if region_id == "":
+		var gm := get_node_or_null("/root/GameManager")
+		if gm != null and gm.world_manager != null:
+			region_id = gm.world_manager.current_region_id
+	encounter_meter.apply_region_context(region_id)
+
+
 func update_visuals() -> void:
 	if reliquary_lantern != null:
 		reliquary_lantern.set_delve_stance(is_delving)
@@ -285,6 +324,8 @@ func _physics_process(delta: float) -> void:
 	# re-fire every frame. (deliverable 8)
 	if Input.is_action_just_pressed("char_delve"):
 		toggle_delve()
+	if Input.is_action_just_pressed("char_depth"):
+		cycle_delve_depth()
 	if Input.is_action_just_pressed("char_interact"):
 		# Small flavour: interacting while on the surface plays the scared pose.
 		if not is_delving:
@@ -296,7 +337,10 @@ func _physics_process(delta: float) -> void:
 				play_animation(&"idle"))
 
 	move_dir = move_dir.normalized()
-	var current_speed := delve_speed if is_delving else surface_speed
+	var current_speed := surface_speed
+	if is_delving:
+		# §14.3 — depth stance scales delve speed (Skim fastest, Deep slowest).
+		current_speed = delve_speed * float(DEPTH_SPEED_MULT.get(delve_depth, 1.0))
 	velocity = move_dir * current_speed
 
 	if not is_on_floor():
@@ -326,6 +370,7 @@ func _physics_process(delta: float) -> void:
 	# travel counts (burrowing forward, not bobbing in place); surface walking
 	# never fills it.
 	if encounter_meter != null:
+		_update_encounter_context()
 		if is_delving:
 			var moved := Vector2(global_position.x - _last_position.x,
 				global_position.z - _last_position.z).length()

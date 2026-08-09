@@ -96,6 +96,10 @@ show_percentage = false
 layout_mode = 2
 text = ""
 
+[node name="ContextLabel" type="Label" parent="HUD/EncounterPanel/VBox"]
+layout_mode = 2
+text = ""
+
 [node name="ControlsPanel" type="PanelContainer" parent="HUD"]
 layout_mode = 0
 offset_left = 20.0
@@ -121,3 +125,8 @@ text = "Female Moplet"
 custom_minimum_size = Vector2(350, 60)
 layout_mode = 2
 text = "Toggle Delve Stance (SPACEBAR)"
+
+[node name="DepthBtn" type="Button" parent="HUD/ControlsPanel/HBoxContainer"]
+custom_minimum_size = Vector2(350, 60)
+layout_mode = 2
+text = "Cycle Depth (Q)"

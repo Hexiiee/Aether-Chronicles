@@ -52,6 +52,7 @@ const STANCE_MODIFIER_BRAVE_WALK := 2.2
 const MAX_FILL := 100.0
 const DEFAULT_GRACE := 2.5          ## seconds of chain-ambush protection
 const MIN_FILL_PER_METER := 0.02   ## Deep Delve floor: hiding must cost something
+const DEFAULT_MEDIUM := "loam"     ## baseline terrain medium when no region applies
 
 var fill: float = 0.0
 var depth: Depth = Depth.MID
@@ -76,6 +77,20 @@ func reset() -> void:
 	fill = 0.0
 	_grace_remaining = 0.0
 	meter_changed.emit(get_ratio())
+
+
+## §14.7 — drive the meter's medium (§14.4 noise) and zone danger tier from the
+## active world region. Empty/unknown region_id resets to the baseline defaults
+## (DEFAULT_MEDIUM + tier 1) so the meter never keeps a stale region's values.
+## This is the world->meter link so the fill-rate model reflects where the
+## Aetherling is actually burrowing.
+func apply_region_context(region_id: String) -> void:
+	if region_id != "" and RegionData.has_region(region_id):
+		medium = RegionData.get_medium(region_id)
+		zone_danger_tier = float(RegionData.get_danger_tier(region_id))
+	else:
+		medium = DEFAULT_MEDIUM
+		zone_danger_tier = 1.0
 
 
 ## Compute the per-meter fill contribution under the current state. Used both by

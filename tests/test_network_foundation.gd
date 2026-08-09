@@ -60,6 +60,14 @@ func _run() -> void:
 
 func _run_host(port: int) -> void:
 	nm.host(port)
+	# Fail fast and say WHY. NetworkManager.host() only push_error()s and returns
+	# when create_server fails, leaving multiplayer_peer null; without this check
+	# the gate used to burn its full 12s wait and then report the useless
+	# "converged=false verified=false" line with no hint that the bind failed.
+	if nm.multiplayer.multiplayer_peer == null:
+		push_error("GATE_DIAG role=host cause=bind_failed port=%d — create_server could not bind; another process is holding this UDP port." % port)
+		return
+	print("HOST LISTENING port=%d" % port)
 	# Two-sided proof (mirrors the original Phase 6 gate: BOTH processes must
 	# independently observe the identical converged Party). Success latches ONLY
 	# when BOTH hold:
@@ -107,11 +115,17 @@ func _run_host(port: int) -> void:
 		else:
 			push_error("HOST: insufficient proof host=%s client=%s" % [host_ids, client_ids])
 	else:
-		push_error("HOST: converged=%s verified=%s (party=%d)" % [s["local_ok"], s["peer_ok"], nm.party.members.size() if nm.party else -1])
+		push_error("GATE_DIAG role=host cause=no_convergence port=%d local_ok=%s peer_ok=%s party=%d peers=%d — the client never joined (or its datagrams never arrived)." % [
+			port, s["local_ok"], s["peer_ok"],
+			nm.party.members.size() if nm.party else -1,
+			nm.multiplayer.get_peers().size()])
 
 
 func _run_client(port: int) -> void:
 	nm.join("127.0.0.1", port)
+	if nm.multiplayer.multiplayer_peer == null:
+		push_error("GATE_DIAG role=client cause=create_client_failed port=%d" % port)
+		return
 	# Converge on the synced Party, then send the host THIS client's independently
 	# observed member id list so the host can confirm an exact match (two-sided
 	# proof). We hold briefly after sending so ENet flushes the packet before we
@@ -132,7 +146,13 @@ func _run_client(port: int) -> void:
 		nm.report_peer_verified.rpc_id(1, ids, observed)
 		await create_timer(0.6).timeout
 	else:
-		push_error("CLIENT: party never converged (got %d)" % (nm.party.members.size() if nm.party else -1))
+		# Report the transport status too: "never converged" alone cannot
+		# distinguish "no server on that port" from "connected but no sync".
+		var status := -1
+		if nm.multiplayer.multiplayer_peer != null:
+			status = nm.multiplayer.multiplayer_peer.get_connection_status()
+		push_error("GATE_DIAG role=client cause=no_convergence port=%d party=%d conn_status=%d (0=disconnected,1=connecting,2=connected) — no host reachable on this UDP port." % [
+			port, (nm.party.members.size() if nm.party else -1), status])
 
 
 func _get_network_manager() -> Node:

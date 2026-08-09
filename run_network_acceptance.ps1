@@ -1,57 +1,22 @@
-# Phase 6 acceptance gate runner (Windows PowerShell 5.1 compatible).
-# Launches the host and client as two SEPARATE Godot processes on loopback,
-# then checks BOTH printed "NETWORK VERIFIED". Exits 0 only if both pass.
+# Phase 6 network acceptance gate (Windows PowerShell 5.1 compatible).
+#
+# Launches the host and client as two SEPARATE Godot processes on loopback and
+# passes only when BOTH printed "NETWORK VERIFIED" *and* both exited 0.
+#
+# The mechanics (free-port allocation, host-bound readiness probe, process-tree
+# cleanup, per-run log isolation, exit-code checking) live in tools/gate_lib.ps1
+# and are shared by all five peer-to-peer gates. See that file for why each
+# piece exists.
 #
 # Usage:  powershell -ExecutionPolicy Bypass -File run_network_acceptance.ps1
+#         $env:NET_PORT = 19140   # optional; auto-falls back if that port is busy
 
-# Auto-detect the Godot binary; fall back to the known install location.
-$godot = if (Test-Path "C:\godot\godot.exe.exe") { "C:\godot\godot.exe.exe" } else { "C:\Users\joshu\OneDrive\Desktop\Godot game\godot.exe.exe" }
-$project = $PSScriptRoot
-$port = if ($env:NET_PORT) { $env:NET_PORT } else { "19140" }
-$test = "res://tests/test_network_foundation.gd"
-$tmp = $env:TEMP
-$hostOut = Join-Path $tmp "net_host.txt"
-$clientOut = Join-Path $tmp "net_client.txt"
+. (Join-Path $PSScriptRoot "tools\gate_lib.ps1")
 
-function Run-Role($role, $out) {
-	$redirect = " > `"$out`" 2>&1"
-	$args2 = "--headless --path `"$project`" --script `"$test`""
-	# Windows PowerShell 5.1 has no Start-Process -Environment, so inject vars via cmd.
-	$cmd = "set `"ROLE=$role`" && set `"NET_PORT=$port`" && `"$godot`" $args2$redirect"
-	Start-Process -FilePath cmd -ArgumentList "/c", $cmd -NoNewWindow -PassThru
-}
-
-# Start host, give it a moment to bind, then start client.
-$h = Run-Role "host" $hostOut
-Start-Sleep -Seconds 1
-$c = Run-Role "client" $clientOut
-
-# Wait for both processes to exit (each quits after verifying).
-$timeout = 40
-$elapsed = 0
-while ($elapsed -lt $timeout) {
-	Start-Sleep -Seconds 1
-	$elapsed++
-	$hDone = (Get-Process -Id $h.Id -ErrorAction SilentlyContinue) -eq $null
-	$cDone = (Get-Process -Id $c.Id -ErrorAction SilentlyContinue) -eq $null
-	if ($hDone -and $cDone) { break }
-}
-
-$hostLog = if (Test-Path $hostOut) { Get-Content $hostOut -Raw } else { "(no output)" }
-$clientLog = if (Test-Path $clientOut) { Get-Content $clientOut -Raw } else { "(no output)" }
-
-Write-Host "================ HOST OUTPUT ================"
-Write-Host $hostLog
-Write-Host "================ CLIENT OUTPUT =============="
-Write-Host $clientLog
-
-$hostOk = $hostLog -match "NETWORK VERIFIED"
-$clientOk = $clientLog -match "NETWORK VERIFIED"
-
-if ($hostOk -and $clientOk) {
-	Write-Host "ACCEPTANCE: PASS - both processes printed NETWORK VERIFIED with matching member lists and counters on loopback."
-	exit 0
-} else {
-	Write-Host "ACCEPTANCE: FAIL - host_ok=$hostOk client_ok=$clientOk"
-	exit 1
-}
+exit (Invoke-P2PGate `
+	-Name "network" `
+	-ProjectPath $PSScriptRoot `
+	-TestScript "res://tests/test_network_foundation.gd" `
+	-Token "NETWORK VERIFIED" `
+	-PreferredPort 19140 `
+	-TimeoutSeconds 40)

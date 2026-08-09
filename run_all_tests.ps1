@@ -143,7 +143,11 @@ foreach ($t in Get-ChildItem "$project\tests\test_*.gd" | Sort-Object Name) {
 
 Write-Host ("-" * 82)
 $suiteCount = $results.Count
-$okCount = ($results | Where-Object { $_.Status -eq "PASS" }).Count
+# @(...) is required: a Where-Object matching exactly ONE object returns a bare
+# PSCustomObject whose .Count is $null, not 1. Here that direction only
+# over-reports failures (badCount would jump to $suiteCount), but the same
+# pattern silently produced a FALSE GREEN in run_all_acceptance_gates.ps1.
+$okCount = @($results | Where-Object { $_.Status -eq "PASS" }).Count
 $badCount = $suiteCount - $okCount
 Write-Host ("{0,-38} {1,-8} {2,7} {3,7}  {4}" -f "TOTAL ($suiteCount suites)", "", $totalPassed, $totalFailed, "$okCount pass / $badCount not-pass")
 Write-Host ""

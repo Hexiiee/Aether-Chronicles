@@ -1,6 +1,10 @@
 # Runs every two-process peer-to-peer acceptance gate in sequence and reports
-# each gate's exit code + VERIFIED lines. Gates are run SEQUENTIALLY because
-# several of them bind the same loopback ports (19141 / 19142).
+# each gate's exit code + VERIFIED lines.
+#
+# Gates each allocate their own verified-free loopback UDP port at run time (see
+# tools/gate_lib.ps1), so the old port collisions between resonance/guild and
+# raid/bond no longer exist. They are still run SEQUENTIALLY to keep CPU
+# contention from skewing the two-process handshakes.
 #
 # Usage: powershell -ExecutionPolicy Bypass -File run_all_acceptance_gates.ps1
 
@@ -40,6 +44,11 @@ Write-Host ("{0,-18} {1,-6} {2,-10} {3}" -f "GATE", "EXIT", "VERIFIED", "RESULT"
 foreach ($r in $results) {
 	Write-Host ("{0,-18} {1,-6} {2,-10} {3}" -f $r.Gate, $r.Exit, $r.Verified, $(if ($r.Ok) { "PASS" } else { "FAIL" }))
 }
-$failed = ($results | Where-Object { -not $_.Ok }).Count
+# The @(...) wrapper is load-bearing. Without it, a Where-Object that matches
+# exactly ONE object returns a bare PSCustomObject whose .Count evaluates to
+# empty (not 1), so a single failing gate produced $failed = '' , printed
+# "5/5 gates exited 0", and exited 0 -- reporting a false green. Only two or
+# more simultaneous failures were ever detected.
+$failed = @($results | Where-Object { -not $_.Ok }).Count
 Write-Host ("{0}/{1} gates exited 0" -f ($results.Count - $failed), $results.Count)
 if ($failed -gt 0) { exit 1 } else { exit 0 }

@@ -57,6 +57,29 @@ func _run_host(port: int) -> void:
 		bm.record_coop_clear(bid, ALICE)   # 4 clears -> 100 xp -> level 2
 
 	# Wait for the client to connect, form the same bond, and converge to L2.
+	#
+	# The two waits below are load-bearing and must come FIRST. The host's own 4
+	# clears already put ITS copy of the bond at level 2, so the level check
+	# alone is satisfied by purely local state and fired on the very first poll:
+	# the host then tore the session down and re-hosted before the client had
+	# even finished booting, and the client could never reach L2. That made the
+	# gate a timing coin-flip -- it passed when run alone and failed when run
+	# back-to-back with the other gates, where CPU contention slows the client.
+	# So require real evidence of the peer before proceeding:
+	#   1. a peer is actually connected, and
+	#   2. that peer's bond state has been merged into ours (merge_count),
+	#      which can only happen after the client created its bond and pushed.
+	var peer_joined := await _wait_until(func(): return nm.multiplayer.get_peers().size() >= 1, 20.0)
+	if not peer_joined:
+		push_error("HOST: no client ever connected (peers=%d)" % nm.multiplayer.get_peers().size())
+		return
+	var merged := await _wait_until(func(): return bm.merge_count >= 1, 20.0)
+	if not merged:
+		push_error("HOST: client bond state never merged (merge_count=%d)" % bm.merge_count)
+		return
+	# Let the merged result propagate back to the client before we disconnect.
+	await create_timer(0.5).timeout
+
 	var ok := await _wait_until(func(): return bm.bond_count() >= 1 and bm.get_bond_level(bid) >= 2, 15.0)
 	if not ok:
 		push_error("HOST: bond never converged (count=%d lvl=%d)" % [bm.bond_count(), bm.get_bond_level(bid)])

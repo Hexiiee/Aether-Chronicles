@@ -24,7 +24,8 @@ extends Control
 @onready var wardrobe_button: Button = $MarginContainer/HBox/Left/VButtons/WardrobeButton
 @onready var delve_button:    Button = $MarginContainer/HBox/Left/VButtons/DelveButton
 @onready var settings_button: Button = $MarginContainer/HBox/Left/VButtons/SettingsButton
-@onready var quit_button:     Button = $MarginContainer/HBox/Left/VButtons/QuitButton
+@onready var codex_button: Button = $MarginContainer/HBox/Left/VButtons/CodexButton
+@onready var quit_button: Button = $MarginContainer/HBox/Left/VButtons/QuitButton
 
 @onready var discovery_label:    Label = $MarginContainer/HBox/Right/StatsPanel/VBox/DiscoveryLabel
 @onready var hero_count_label:   Label = $MarginContainer/HBox/Right/StatsPanel/VBox/HeroCountLabel
@@ -48,6 +49,9 @@ var _debug_heartbeat: float = 0.0
 ## population cascade fires in one frame, so without history the label only
 ## ever shows the final step.
 const DEBUG_TRACE_MAX: int = 14
+# Gated to debug builds: in a release export OS.is_debug_build() is false, so the
+# heartbeat label, the population tracer, and its error logging are all inert.
+static var DEBUG_ENABLED := OS.is_debug_build()
 var _debug_steps: Array[String] = []
 var _debug_fail_count: int = 0
 
@@ -77,16 +81,26 @@ func _ready() -> void:
 	# empty listener list and the label only ever showed the direct
 	# _on_card_debug("menu:ready", ...) call below — looking like the chain had
 	# never run at all.
-	if showcase != null and showcase.has_signal("card_debug"):
-		showcase.card_debug.connect(_on_card_debug)
-	else:
-		_on_card_debug("menu:connect", false,
-			"MenuShowcase missing or has no card_debug signal — showcase=%s" % showcase)
+	if DEBUG_ENABLED:
+		if showcase != null and showcase.has_signal("card_debug"):
+			showcase.card_debug.connect(_on_card_debug)
+		else:
+			_on_card_debug("menu:connect", false,
+				"MenuShowcase missing or has no card_debug signal — showcase=%s" % showcase)
+
+	if not DEBUG_ENABLED and debug_label != null:
+		debug_label.visible = false
 
 	_setup_featured_showcase()
 	_setup_roster_strip()
 	_setup_new_unlock_spotlight()
 	_apply_burrow_theme()
+
+	# AETHERWALKER'S CODEX — surface the Codex tip the first time the main menu
+	# opens (player-state trigger, not a timer). Safe no-op if autoload absent.
+	var tm = get_node_or_null("/root/TutorialManager")
+	if tm != null:
+		tm.notify("first_main_menu_opened")
 
 	_on_card_debug("menu:ready", true, "main menu _ready complete")
 
@@ -103,7 +117,7 @@ func _ready() -> void:
 # leaving the menu broken with no clue. Not a gameplay feature.
 
 func _process(delta: float) -> void:
-	if debug_label == null:
+	if not DEBUG_ENABLED or debug_label == null:
 		return
 	_debug_heartbeat += delta
 	if _debug_heartbeat >= 1.0:
@@ -115,6 +129,8 @@ func _process(delta: float) -> void:
 		debug_label.modulate = Color(0.6, 1.0, 0.6) if _debug_last_ok else Color(1.0, 0.4, 0.4)
 
 func _on_card_debug(step: String, ok: bool, detail: String) -> void:
+	if not DEBUG_ENABLED:
+		return
 	_debug_last_ok = ok
 	_debug_last_step = "%s :: %s" % [step, detail]
 	# Keep a running trace. The population cascade fires synchronously in a
@@ -220,6 +236,7 @@ func _wire_buttons() -> void:
 	wardrobe_button.pressed.connect(_on_open_wardrobe)
 	delve_button.pressed.connect(_on_open_delve)
 	settings_button.pressed.connect(_on_settings)
+	codex_button.pressed.connect(_on_open_codex)
 	quit_button.pressed.connect(_on_quit)
 	login_claim_button.pressed.connect(_on_claim_login)
 
@@ -372,6 +389,12 @@ func _on_open_delve() -> void:
 func _on_settings() -> void:
 	var settings_ui = preload("res://scenes/ui/settings_menu_ui.tscn").instantiate()
 	get_tree().current_scene.add_child(settings_ui)
+
+func _on_open_codex() -> void:
+	# AETHERWALKER'S CODEX — permanent, always-available compendium. Reachable
+	# from the main menu at all times, regardless of the contextual-tips toggle.
+	var codex_ui = preload("res://scenes/ui/codex_menu_ui.tscn").instantiate()
+	get_tree().current_scene.add_child(codex_ui)
 
 func _on_quit() -> void:
 	get_tree().quit()

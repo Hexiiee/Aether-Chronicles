@@ -3,7 +3,9 @@ extends SceneTree
 # FEATURE 2 — PRESET LOCATION MESSAGES: integration test.
 # Verifies (a) ONLY list-selected phrases can be dropped — no free-text field
 # is accepted anywhere (invalid/out-of-range preset_id rejected, text_override
-# ignored), (b) ratings adjust persistence + prominence, (c) nearby scoping works.
+# ignored), (b) ratings adjust persistence + prominence, (c) nearby scoping works,
+# (d) the Mirrorfen WHISPER type reuses the same preset mechanic but is scoped
+# to guild/bond-partner only (2a).
 
 const LocationMessageManager = preload("res://scripts/systems/location_message_manager.gd")
 
@@ -33,6 +35,9 @@ static func run_all_tests() -> void:
 	_test_invalid_rejected()
 	_test_rating_persistence()
 	_test_nearby_scoping()
+	_test_whisper_scoped_to_guild_or_bond()
+	_test_whisper_reuses_preset_mechanic()
+	_test_whisper_rejects_empty_audience()
 
 ## Valid preset drops produce exactly the curated phrase text.
 static func _test_preset_only() -> void:
@@ -96,3 +101,67 @@ static func _test_nearby_scoping() -> void:
 	# Prominence sort: rate emberhold msg helpful -> still first (only one) but prominence up.
 	mm.rate_message(ember[0]["id"], true)
 	_assert(mm.get_nearby("emberhold")[0]["prominence"] > 0.5, "helpful sort raises prominence")
+
+
+# =============================================================================
+# 2a — MIRRORFEN WHISPER: same preset mechanic, guild/bond-partner scoped only.
+# =============================================================================
+
+## A whisper is invisible to the general public and to outsiders, visible only
+## to the explicitly allowed guild members / bond-partner.
+static func _test_whisper_scoped_to_guild_or_bond() -> void:
+	print("T5 whisper scoped to guild/bond-partner only")
+	var mm := LocationMessageManager.new()
+	# A whisper from player_1, allowed for guildmate_2 and bond-partner_3.
+	var w = mm.drop_whisper(0, "mirrorfen", "player_1", ["guildmate_2", "bond_partner_3"])
+	_assert(w != null, "whisper created")
+	_assert(w["scope"] == LocationMessageManager.SCOPE_WHISPER, "whisper marked whisper scope")
+	_assert(w["allowed_ids"].size() == 2, "whisper carries its allowed audience")
+
+	# The PUBLIC feed (anonymous viewer) must NOT contain the whisper.
+	var public_feed = mm.get_nearby("mirrorfen", 0, "")
+	_assert(public_feed.is_empty(), "whisper hidden from the public feed")
+	# An unrelated third party in the same region sees nothing.
+	var outsider = mm.get_nearby("mirrorfen", 0, "stranger_9")
+	_assert(outsider.is_empty(), "whisper hidden from non-allowed viewer")
+	# The guildmate can see it.
+	var guildmate = mm.get_nearby("mirrorfen", 0, "guildmate_2")
+	_assert(guildmate.size() == 1, "guild member sees the whisper")
+	# The bond-partner can see it.
+	var partner = mm.get_nearby("mirrorfen", 0, "bond_partner_3")
+	_assert(partner.size() == 1, "bond-partner sees the whisper")
+	_assert(partner[0]["id"] == w["id"], "the visible whisper is the right one")
+
+	# A public message in the same region is visible to everyone, including the
+	# whisper's audience and outsiders — scoping is per-message, not per-viewer.
+	mm.drop_message(1, "mirrorfen", "player_4")
+	_assert(mm.get_nearby("mirrorfen", 0, "stranger_9").size() == 1, "public msg visible to outsider")
+	_assert(mm.get_nearby("mirrorfen", 0, "guildmate_2").size() == 2, "guildmate sees public + whisper")
+	_assert(mm.get_nearby("mirrorfen", 0, "bond_partner_3").size() == 2, "partner sees public + whisper")
+
+
+## A whisper is the SAME preset mechanic — no free text, list-only, override
+## ignored — it just adds scope. Confirms 2a reuses the underlying structure.
+static func _test_whisper_reuses_preset_mechanic() -> void:
+	print("T6 whisper uses curated phrase only (no free text)")
+	var mm := LocationMessageManager.new()
+	var w = mm.drop_whisper(2, "mirrorfen", "player_1", ["partner"], "FREE TEXT WHISPER INJECTION")
+	_assert(w != null, "whisper accepted")
+	_assert(w["text"] == LocationMessageManager.PRESET_MESSAGES[2], "whisper text is curated, not the override")
+	_assert(w["text"] != "FREE TEXT WHISPER INJECTION", "whisper override ignored")
+	_assert(mm.is_valid_preset(2), "whisper still validates the preset id")
+	# Invalid preset id -> whisper rejected (same gate as public).
+	var bad = mm.drop_whisper(99999, "mirrorfen", "p", ["x"])
+	_assert(bad == null, "whisper with invalid preset rejected")
+
+
+## A whisper with no audience is meaningless and must be rejected (no secret
+## nobody can read, and it must never silently become a public message).
+static func _test_whisper_rejects_empty_audience() -> void:
+	print("T7 whisper with empty audience is rejected")
+	var mm := LocationMessageManager.new()
+	var none = mm.drop_whisper(0, "mirrorfen", "p", [])
+	_assert(none == null, "empty-audience whisper rejected")
+	var emptied = mm.drop_whisper(0, "mirrorfen", "p", [])
+	_assert(emptied == null, "empty array rejected")
+	_assert(mm.get_nearby("mirrorfen", 0, "anyone").is_empty(), "nothing stored from rejected whispers")

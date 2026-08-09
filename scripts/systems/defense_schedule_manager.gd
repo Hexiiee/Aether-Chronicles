@@ -44,8 +44,10 @@ var _prompted_this_week: bool = false
 func _now_weekday() -> int:
 	if override_weekday >= 1 and override_weekday <= 7:
 		return override_weekday
+	# Live Godot weekday is 0=Sun..6=Sat; normalize into 1=Mon..7=Sun so the
+	# real clock agrees with an injected override (Friday == 5 in both spaces).
 	var d := Time.get_datetime_dict_from_system()
-	return int(d.get("weekday", 1))
+	return 7 if int(d.get("weekday", 1)) <= 0 else int(d.get("weekday", 1))
 
 
 func _now_hour() -> int:

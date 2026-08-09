@@ -105,6 +105,11 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "⚙  SETTINGS"
 
+[node name="CodexButton" type="Button" parent="MarginContainer/HBox/Left/VButtons" unique_id=1800000001]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "📖  CODEX"
+
 [node name="QuitButton" type="Button" parent="MarginContainer/HBox/Left/VButtons" unique_id=1462741106]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2

@@ -90,6 +90,10 @@ text = "Enable Simplified Controls (Disable Hold-to-Confirm)"
 layout_mode = 2
 text = "Enable High Contrast Mode"
 
+[node name="ContextualTipsCheck" type="CheckBox" parent="Panel/VBox"]
+layout_mode = 2
+text = "Show Contextual Tips (disable for experienced players)"
+
 [node name="HSeparator2" type="HSeparator" parent="Panel/VBox"]
 layout_mode = 2
 

@@ -190,14 +190,60 @@ static func get_dual_aspect_stat_multipliers(team_elements: Array) -> Dictionary
 
 # -----------------------------------------------------------------------------
 # TOTAL SYNERGY BONUS FOR DAMAGE FORMULA
-# Combines same-element resonance (Elemental Damage %) only.
-# RoleBonus is undefined in design doc; placeholder = 0.0.
-# TODO: Role system undefined, see design doc comment.
+# Combines same-element resonance (Elemental Damage %) with the role-diversity
+# bonus below. The role model is implemented but INERT by default: callers that
+# pass only elements (the historical contract) get role_bonus = 0.0, so the
+# exact current balance and every existing test/sweep number are preserved.
+# Supply a real role array to activate the bonus.
 # -----------------------------------------------------------------------------
 
-static func get_total_synergy_bonus(team_elements: Array) -> float:
+# Combat role archetypes. The design doc leaves "Role Bonus" undefined; this is
+# a concrete, documented model derived from each hero's element until a
+# dedicated HeroData.combat_role field exists.
+enum CombatRole { ROLE_ATTACK, ROLE_DEFENSE, ROLE_SUPPORT, ROLE_UTILITY }
+
+# Element -> combat role archetype (single source of truth for derivation).
+const ROLE_BY_ELEMENT := {
+	ElementData.Element.PYRE:    CombatRole.ROLE_ATTACK,
+	ElementData.Element.FULMEN:  CombatRole.ROLE_ATTACK,
+	ElementData.Element.LUX:     CombatRole.ROLE_ATTACK,
+	ElementData.Element.TERRA:   CombatRole.ROLE_DEFENSE,
+	ElementData.Element.GLACIES: CombatRole.ROLE_DEFENSE,
+	ElementData.Element.AQUA:    CombatRole.ROLE_SUPPORT,
+	ElementData.Element.SONA:    CombatRole.ROLE_SUPPORT,
+	ElementData.Element.UMBRA:   CombatRole.ROLE_SUPPORT,
+	ElementData.Element.VENTUS:  CombatRole.ROLE_UTILITY,
+	ElementData.Element.AETHER:  CombatRole.ROLE_UTILITY,
+}
+
+# +5% Elemental Damage per distinct role beyond the first; capped at +15% (4 roles).
+const ROLE_BONUS_STEP := 0.05
+const ROLE_BONUS_MAX := 0.15
+
+## Role-diversity synergy. `team_roles` is an Array of CombatRole values (one per
+## hero). Empty -> 0.0 (no role data yet — keeps balance unchanged).
+static func get_role_bonus(team_roles: Array) -> float:
+	if team_roles.is_empty():
+		return 0.0
+	var seen := {}
+	for r in team_roles:
+		seen[r] = true
+	var distinct: int = seen.size()
+	if distinct <= 1:
+		return 0.0
+	return min((distinct - 1) * ROLE_BONUS_STEP, ROLE_BONUS_MAX)
+
+## Convenience: derive roles from elements (see ROLE_BY_ELEMENT) and compute the
+## role bonus. Usable today without a HeroData role field.
+static func get_role_bonus_from_elements(team_elements: Array) -> float:
+	var roles: Array = []
+	for e in team_elements:
+		roles.append(ROLE_BY_ELEMENT.get(int(e), -1))
+	return get_role_bonus(roles)
+
+static func get_total_synergy_bonus(team_elements: Array, team_roles: Array = []) -> float:
 	var resonance = get_same_element_resonance_bonus(team_elements)
-	var role_bonus = 0.0  # TODO: Role system undefined, see design doc comment
+	var role_bonus = get_role_bonus(team_roles)  # 0.0 when no roles supplied
 	return resonance + role_bonus
 
 # Alias for CombatManager compatibility

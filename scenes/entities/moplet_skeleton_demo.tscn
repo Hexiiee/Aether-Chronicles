@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/character25d_skeleton.gd" id="1_skel"]
+[ext_resource type="Script" path="res://scripts/entities/moplet_rig.gd" id="2_rig"]
+
+[sub_resource type="CylinderMesh" id="3_cyl"]
+top_radius = 0.45
+bottom_radius = 0.45
+height = 0.02
+
+[node name="MopletSkeletonDemo" type="CharacterBody3D"]
+script = ExtResource("1_skel")
+world_height = 1.1
+reference_animation = &"idle"
+
+[node name="Sprite" type="Sprite3D" parent="."]
+
+[node name="RigViewport" type="SubViewport" parent="."]
+size = Vector2(256, 256)
+transparent_bg = true
+disable_3d = true
+
+[node name="Skeleton2D" type="Skeleton2D" parent="RigViewport"]
+script = ExtResource("2_rig")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="RigViewport/Skeleton2D"]
+
+[node name="ShadowMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0)
+mesh = SubResource("3_cyl")

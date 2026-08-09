@@ -2,6 +2,9 @@ extends Node
 
 const RaidBoss := preload("res://scripts/systems/raid_boss.gd")
 const RaidRewards := preload("res://scripts/systems/raid_rewards.gd")
+const AccountManager := preload("res://scripts/systems/account_manager.gd")
+const AccountBackendConfig := preload("res://scripts/systems/account_backend_config.gd")
+const AccountBackendHttp := preload("res://scripts/systems/account_backend_http.gd")
 
 ## Phase 6 networking foundation — transport-agnostic peer lifecycle.
 ##
@@ -45,6 +48,51 @@ var is_hosting: bool = false
 ## Section 21.1 — host-authoritative raid boss instance (null on clients until
 ## the host starts a raid and they receive synced state). Lives only on the host.
 var raid_boss: RaidBoss = null
+
+## Section 27.10 — ACCOUNT / LOGIN (live instance). The project is guest-first
+## and currently offline (no real backend), so this falls back to the in-process
+## MockAccountBackend. It is the single source of other-players' ONLINE SNAPSHOT
+## data that the social features pull from asynchronously:
+##   - AetherwalkerManager.pull_snapshots  (Wandering Aetherwalker echoes)
+##   - LeaderboardBoard (Voltspire billboard rankings)
+## Exposing it here (an autoload) means world objects can resolve it via
+## get_node_or_null("/root/NetworkManager").get_account_manager() instead of
+## each feature re-instantiating its own backend.
+##
+## BACKEND SWAP (the one-line change when you commit to a provider): when
+## AccountBackendConfig.is_live() is true, get_account_manager() uses
+## AccountBackendHttp instead of MockAccountBackend. The consumer contract
+## (duck-typed backend.call surface) is identical, so no feature code changes.
+var account_manager: RefCounted = null
+
+
+## Returns the live §27.10 account manager (creating + wiring the backend on
+## first use). Uses the provider-agnostic HTTP adapter when the backend config
+## is live; otherwise the in-process MockAccountBackend (guest-first, offline,
+## behaviourally identical to before). Never returns null once _ready has run.
+func get_account_manager() -> RefCounted:
+	if account_manager == null:
+		var am = AccountManager.new()
+		if _backend_config() != null and _backend_config().is_live():
+			var http = AccountBackendHttp.new()
+			http.config = _backend_config()
+			http.tree = self
+			am.backend = http
+		else:
+			am.backend = AccountManager.MockAccountBackend.new()
+		if local_profile != null:
+			am.start_guest(local_profile)
+		account_manager = am
+	return account_manager
+
+
+## Lazily-built backend config (empty/disabled by default — fill via
+## set_from_dict() at deploy time once a provider is committed).
+var _backend_cfg: RefCounted = null
+func _backend_config():
+	if _backend_cfg == null:
+		_backend_cfg = AccountBackendConfig.new()
+	return _backend_cfg
 
 
 func _ready() -> void:

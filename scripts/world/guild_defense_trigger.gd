@@ -14,8 +14,9 @@ const MapSystem := preload("res://scripts/systems/map_system.gd")
 # event, available ANY TIME on Saturday/Sunday, gated OFF the rest of the week.
 # Per scope, we do NOT enforce a strict 1-hour sub-day window (the 8-wave budget
 # already models the "window"); only the Sat/Sun day gate is enforced. Weekend
-# detection reuses MapSystem._is_weekend() (Godot weekday: 1=Mon..7=Sun) — the
-# same canonical check the Siege POI already uses.
+# detection reuses MapSystem._is_weekend(). The override uses the human 1..7
+# space (1=Mon..7=Sun); the live clock (Godot 0=Sun..6=Sat) is normalized into
+# that same 1..7 space below, so both paths agree and Sundays count as weekend.
 #
 # The weekday source is INJECTABLE (override_weekday) so tests are deterministic
 # instead of reading the real clock (mirrors MapSystem.build_pois(now_unix, weekday)).
@@ -26,14 +27,20 @@ const MapSystem := preload("res://scripts/systems/map_system.gd")
 # silently doing nothing. The launch/camera/HUD wiring lives in guild_house.gd.
 # =============================================================================
 
-# Set to 1..7 to force a weekday in tests; -1 = use the live system clock.
+# Set to 1..7 to force a weekday in tests (1=Mon..7=Sun); -1 = live clock.
 var override_weekday: int = -1
+
+# Live Godot weekday is 0=Sun..6=Sat; normalize into the human 1=Mon..7=Sun
+# space so an injected override and the real clock evaluate identically and
+# Sunday (live 0 -> 7) is correctly recognized as weekend.
+static func _to_human_weekday(godot_weekday: int) -> int:
+	return 7 if godot_weekday <= 0 else godot_weekday
 
 func _current_weekday() -> int:
 	if override_weekday >= 1 and override_weekday <= 7:
 		return override_weekday
 	var d := Time.get_datetime_dict_from_system()
-	return int(d.get("weekday", 1))
+	return _to_human_weekday(int(d.get("weekday", 1)))
 
 
 func _is_weekend_now() -> bool:

@@ -142,6 +142,14 @@ func create_bond(bond_type: int, my_id: String, other_ids: Array, now_ms: int = 
 	_save_if_enabled()
 	_emit_updated()
 	_maybe_push()
+	# AETHERWALKER'S CODEX — fire the bond-formation contextual tip the first
+	# time a bond is created. Guarded by is_inside_tree() because, like the
+	# NetworkManager helper, this must be a safe no-op when the manager isn't
+	# attached to the live scene tree (e.g. headless tests).
+	if is_inside_tree():
+		var tm = get_node_or_null("/root/TutorialManager")
+		if tm != null:
+			tm.notify("first_bond_formed")
 	return id
 
 

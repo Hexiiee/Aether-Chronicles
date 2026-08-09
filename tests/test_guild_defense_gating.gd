@@ -3,8 +3,9 @@ extends Node
 # SECTION 21.x — GUILD DEFENSE WEEKEND GATING
 #
 # Verifies the deferred weekend time-gate on GuildDefenseTrigger:
-#   1. MapSystem._is_weekend() itself (1..7 -> only 6/7 true) — the canonical
-#      check the trigger reuses.
+#   1. MapSystem._is_weekend() itself — the canonical check the trigger reuses.
+#      Godot's real weekday space is 0=Sun..6=Sat; the predicate also accepts the
+#      human 1..7 form (Sunday == 7) so injected overrides keep working.
 #   2. The trigger is in-guild-gated AND weekend-gated: Sat/Sun launch the event,
 #      off-window shows the "opens on the weekend" message and does NOT launch.
 #   3. Date is INJECTABLE (override_weekday) so the test is deterministic and does
@@ -43,12 +44,14 @@ static func run_all_tests() -> void:
 
 
 static func _test_is_weekend_truth_table() -> void:
-	print("T1 MapSystem._is_weekend truth table (1=Mon..7=Sun)")
-	for w in range(1, 8):
+	print("T1 MapSystem._is_weekend truth table (engine 0=Sun..6=Sat, also accepts 7=Sun)")
+	# Exhaustive sweep over the engine space 0..6.
+	for w in range(0, 7):
 		var is_wk := MapSystem._is_weekend(w)
-		var expect := (w == 6 or w == 7)
+		var expect := (w == 0 or w == 6)   # Sun or Sat
 		_assert(is_wk == expect, "weekday %d weekend=%s expected=%s" % [w, is_wk, expect])
-	_assert(MapSystem._is_weekend(6) and MapSystem._is_weekend(7), "Sat and Sun are weekend")
+	# Sunday is also accepted in the human 7 form for injected overrides.
+	_assert(MapSystem._is_weekend(0) and MapSystem._is_weekend(6) and MapSystem._is_weekend(7), "Sat and Sun are weekend")
 	_assert(not (MapSystem._is_weekend(1) or MapSystem._is_weekend(5)), "Mon..Fri are not weekend")
 
 

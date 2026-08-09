@@ -10,7 +10,9 @@ const MapSystem = preload("res://scripts/systems/map_system.gd")
 const RegionData = preload("res://scripts/systems/region_data.gd")
 const HollowPeddler = preload("res://scripts/systems/hollow_peddler.gd")
 
-# Weekday constants (Godot Time: 1=Mon .. 7=Sun).
+# Weekday constants. Human form 1=Mon..7=Sun (7 == Sunday). Engine form is
+# 0=Sun..6=Sat — the real value Time returns — and is covered explicitly below
+# so the Sunday regression (it was silently never-open) can never return.
 const MON := 1
 const FRI := 5
 const SAT := 6
@@ -103,12 +105,21 @@ static func _test_feral_siege_weekend_only() -> void:
 		_assert(siege["state"] == MapSystem.IconState.LOCKED, "siege LOCKED on weekday %d" % wd)
 		_assert(siege["interactive"] == false, "siege non-interactive weekday %d" % wd)
 		_assert(m.click_poi(siege)["action"] == "locked", "siege click locked weekday %d" % wd)
-	for wd in [SAT, SUN]:   # Sat/Sun active
+	for wd in [SAT, SUN]:   # Sat/Sun active (human 1..7 form, SUN == 7)
 		var m := _wired(MapSystem.new(), {}, {}, false)
 		var siege := _find(m.build_pois(1_000_000, wd), "feral_siege")
 		_assert(siege["state"] == MapSystem.IconState.ACTIVE, "siege ACTIVE on weekend %d" % wd)
 		_assert(siege["interactive"] == true, "siege interactive weekend %d" % wd)
 		_assert(m.click_poi(siege)["action"] == "enter_siege", "siege clickable weekend %d" % wd)
+	# Engine-space Sunday (0=Sun) — the value Time actually returns. This loop is
+	# the regression guard: before the weekday fix, _is_weekend(0) was false and
+	# the Siege never opened on real Sundays.
+	for wd in [0, SAT]:   # real-engine Sunday (0) and Saturday (6)
+		var m := _wired(MapSystem.new(), {}, {}, false)
+		var siege := _find(m.build_pois(1_000_000, wd), "feral_siege")
+		_assert(siege["state"] == MapSystem.IconState.ACTIVE, "siege ACTIVE on engine weekday %d (Sunday=0)" % wd)
+		_assert(siege["interactive"] == true, "siege interactive on engine weekday %d" % wd)
+		_assert(m.click_poi(siege)["action"] == "enter_siege", "siege clickable engine weekday %d" % wd)
 
 # --- 4. Filter categories ------------------------------------------------
 static func _test_filter_categories() -> void:

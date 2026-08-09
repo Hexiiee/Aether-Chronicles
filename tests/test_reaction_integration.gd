@@ -51,6 +51,12 @@ static func run_all_tests() -> void:
 	print()
 	test_end_to_end_burn_in_real_battle()
 	print()
+	test_reaction_triggers_shadow_veil()
+	print()
+	test_reaction_triggers_echo()
+	print()
+	test_reaction_triggers_void_crush()
+	print()
 
 # -----------------------------------------------------------------------------
 # Helpers
@@ -335,6 +341,138 @@ static func test_end_to_end_burn_in_real_battle() -> void:
 	print("✓ Real battle: Aqua(%d) + Pyre-Burn(%d) = %d total; Burn fired live in combat" % [aqua_dmg, pyre_dmg, total])
 	cm.queue_free()
 	cm2.queue_free()
+
+# -----------------------------------------------------------------------------
+# TEST 8: Shadow Veil — a defender carrying BOTH stealth and dodge (applied by
+# its own team's Umbra + Ventus) is untouchable for the exchange; the attacker
+# instead takes a reflect hit (would-be damage * reaction damage_multiplier).
+# -----------------------------------------------------------------------------
+
+static func test_reaction_triggers_shadow_veil() -> void:
+	print("--- Test 8: Stealth+Dodge target + hit -> Shadow Veil (immunity + reflect) ---")
+	var pyre := make_hero(ElementData.Element.PYRE)
+	var pyre_skill := make_skill(ElementData.Element.PYRE, 1.0)
+	pyre.skills = [pyre_skill]
+	var terra := make_hero(ElementData.Element.TERRA, 0)
+	var cm := build_cm([pyre], [terra])
+	var atk = cm.player_team[0]
+	var tgt = cm.enemy_team[0]
+	tgt.max_hp = 2000
+	tgt.hp = 2000
+	# Simulate the defender's own Umbra + Ventus having applied their signatures.
+	tgt.status_effects[ReactionSystem.STATUS_STEALTH] = true
+	tgt.status_effects[ReactionSystem.STATUS_DODGE] = true
+
+	var tgt_hp_before: int = tgt.hp
+	var atk_hp_before: int = atk.hp
+	cm._resolve_skill(atk, tgt, pyre_skill)
+
+	assert_equals(tgt.hp, tgt_hp_before, "Shadow Veil: defender takes no damage (untouchable)")
+	assert_true(atk.hp < atk_hp_before, "Shadow Veil: attacker takes a reflect hit")
+	print("✓ Shadow Veil fired live: defender untouchable, attacker reflected %d dmg" % (atk_hp_before - atk.hp))
+	cm.queue_free()
+
+# -----------------------------------------------------------------------------
+# TEST 9: Echo — a Sona "buff" skill hitting a target carrying lux_support
+# (applied by the target's allies' Lux) doubles damage (2x).
+# -----------------------------------------------------------------------------
+
+static func test_reaction_triggers_echo() -> void:
+	print("--- Test 9: Sona buff hit on Lux-supported target -> Echo (2x dmg) ---")
+	var sona := make_hero(ElementData.Element.SONA)
+	var sona_skill := make_skill(ElementData.Element.SONA, 1.0, ["buff"])
+	sona.skills = [sona_skill]
+	var terra := make_hero(ElementData.Element.TERRA, 0)
+	var cm := build_cm([sona], [terra])
+	var atk = cm.player_team[0]
+	var tgt = cm.enemy_team[0]
+	tgt.max_hp = 2000
+	tgt.hp = 2000
+	tgt.status_effects[ReactionSystem.STATUS_LUX_SUPPORT] = true
+
+	var hp_before: int = tgt.hp
+	cm._resolve_skill(atk, tgt, sona_skill)
+	var echo_dmg: int = hp_before - tgt.hp
+
+	# Baseline: same Sona buff hit, but the target has no lux_support.
+	var terra_b := make_hero(ElementData.Element.TERRA, 0)
+	var cm_b := build_cm([sona], [terra_b])
+	var atk_b = cm_b.player_team[0]
+	var tgt_b = cm_b.enemy_team[0]
+	tgt_b.max_hp = 2000
+	tgt_b.hp = 2000
+	var hp_b: int = tgt_b.hp
+	cm_b._resolve_skill(atk_b, tgt_b, sona_skill)
+	var baseline: int = hp_b - tgt_b.hp
+	var mult := float(echo_dmg) / float(baseline)
+	assert_near(mult, 2.0, 0.001, "Lux-supported target multiplies Sona buff dmg by Echo's 2x (got %.3f)" % mult)
+	print("✓ Sona buff on Lux-supported target: Echo applied, damage x2.0 (hit=%d, dry=%d)" % [echo_dmg, baseline])
+	cm.queue_free()
+	cm_b.queue_free()
+
+# -----------------------------------------------------------------------------
+# TEST 10: Void Crush — two trigger shapes, both 3x:
+#   (a) Pyre AOE hitting a pulled target
+#   (b) Aether pull hitting a target in a Pyre AoE zone
+# -----------------------------------------------------------------------------
+
+static func test_reaction_triggers_void_crush() -> void:
+	print("--- Test 10: Void Crush (Pyre-AOE+pulled, Aether-pull+pyre_aoe) -> 3x dmg ---")
+
+	# (a) Pyre AOE + pulled
+	var pyre := make_hero(ElementData.Element.PYRE)
+	var pyre_skill := make_skill(ElementData.Element.PYRE, 1.0, ["aoe"])
+	pyre.skills = [pyre_skill]
+	var terra := make_hero(ElementData.Element.TERRA, 0)
+	var cm := build_cm([pyre], [terra])
+	var atk = cm.player_team[0]
+	var tgt = cm.enemy_team[0]
+	tgt.max_hp = 2000
+	tgt.hp = 2000
+	tgt.status_effects[ReactionSystem.STATUS_PULL] = true
+	var hp_a: int = tgt.hp
+	cm._resolve_skill(atk, tgt, pyre_skill)
+	var va_dmg: int = hp_a - tgt.hp
+
+	var terra_b := make_hero(ElementData.Element.TERRA, 0)
+	var cm_b := build_cm([pyre], [terra_b])
+	var tgt_b = cm_b.enemy_team[0]
+	tgt_b.max_hp = 2000
+	tgt_b.hp = 2000
+	var hp_b: int = tgt_b.hp
+	cm_b._resolve_skill(cm_b.player_team[0], tgt_b, pyre_skill)
+	var base_a: int = hp_b - tgt_b.hp
+	assert_near(float(va_dmg) / float(base_a), 3.0, 0.001, "Pyre AOE on pulled target = Void Crush 3x (got %.3f)" % (float(va_dmg) / float(base_a)))
+
+	# (b) Aether pull + pyre_aoe_zone
+	var aether := make_hero(ElementData.Element.AETHER)
+	var aether_skill := make_skill(ElementData.Element.AETHER, 1.0, ["pull"])
+	aether.skills = [aether_skill]
+	var terra_c := make_hero(ElementData.Element.TERRA, 0)
+	var cm_c := build_cm([aether], [terra_c])
+	var atk_c = cm_c.player_team[0]
+	var tgt_c = cm_c.enemy_team[0]
+	tgt_c.max_hp = 2000
+	tgt_c.hp = 2000
+	tgt_c.status_effects[ReactionSystem.STATUS_PYRE_AOE] = true
+	var hp_c: int = tgt_c.hp
+	cm_c._resolve_skill(atk_c, tgt_c, aether_skill)
+	var vc_dmg: int = hp_c - tgt_c.hp
+
+	var terra_d := make_hero(ElementData.Element.TERRA, 0)
+	var cm_d := build_cm([aether], [terra_d])
+	var tgt_d = cm_d.enemy_team[0]
+	tgt_d.max_hp = 2000
+	tgt_d.hp = 2000
+	var hp_d: int = tgt_d.hp
+	cm_d._resolve_skill(cm_d.player_team[0], tgt_d, aether_skill)
+	var base_c: int = hp_d - tgt_d.hp
+	assert_near(float(vc_dmg) / float(base_c), 3.0, 0.001, "Aether pull on Pyre-AoE target = Void Crush 3x (got %.3f)" % (float(vc_dmg) / float(base_c)))
+	print("✓ Void Crush fired live both ways: Pyre-AOE+pulled x3.0, Aether-pull+PyreAoE x3.0")
+	cm.queue_free()
+	cm_b.queue_free()
+	cm_c.queue_free()
+	cm_d.queue_free()
 
 # -----------------------------------------------------------------------------
 # Assertion helpers

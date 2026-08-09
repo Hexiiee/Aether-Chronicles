@@ -1,0 +1,85 @@
+[gd_scene load_steps=2 format=3 uid="uid://location_message_poster_scene"]
+
+[ext_resource type="Script" path="res://scripts/ui/location_message_poster.gd" id="1_poster"]
+
+[node name="LocationMessagePoster" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+script = ExtResource("1_poster")
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -420.0
+offset_top = -340.0
+offset_right = 420.0
+offset_bottom = 340.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Panel/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Leave a Message"
+
+[node name="CloseButton" type="Button" parent="Panel/VBox/Header"]
+custom_minimum_size = Vector2(110, 36)
+layout_mode = 2
+text = "Close"
+
+[node name="ScopeRow" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="WhisperToggle" type="CheckButton" parent="Panel/VBox/ScopeRow"]
+custom_minimum_size = Vector2(40, 34)
+layout_mode = 2
+text = "Whisper"
+
+[node name="ScopeHint" type="Label" parent="Panel/VBox/ScopeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Whisper (guild + bond only)"
+
+[node name="PhraseScroll" type="ScrollContainer" parent="Panel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PhraseList" type="ItemList" parent="Panel/VBox/PhraseScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="AudienceLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = "Audience: Public (everyone in region)"
+
+[node name="PostButton" type="Button" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Post Message"

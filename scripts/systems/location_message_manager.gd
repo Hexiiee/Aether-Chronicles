@@ -39,6 +39,14 @@ const PRESET_MESSAGES: Array[String] = [
 	"Claim your login streak here.",
 ]
 
+# Visibility scope for a message. PUBLIC is the general feed anyone in the
+# region can see. WHISPER (Mirrorfen lore: "secret-keeping, gossip chains") is
+# the SAME preset-phrase mechanic but visible ONLY to the player's guild or a
+# named bond-partner. The whisper adds `scope` + `allowed_ids` to the shared
+# message record; nothing else changes (no free text, no new content path).
+const SCOPE_PUBLIC := "public"
+const SCOPE_WHISPER := "whisper"
+
 # How long (seconds) a message persists at neutral rating, and the swing.
 const BASE_PERSIST_SEC := 86400.0      # 24h baseline
 const HELPFUL_BONUS_SEC := 43200.0     # +12h per net helpful rating
@@ -64,22 +72,47 @@ func is_valid_preset(preset_id: int) -> bool:
 ## null if the preset is invalid. `text_override` is intentionally IGNORED —
 ## the only accepted content is PRESET_MESSAGES[preset_id].
 func drop_message(preset_id: int, region_id: String, player_id: String, text_override: String = "") -> Variant:
+	var msg = _make_message(preset_id, region_id, player_id, SCOPE_PUBLIC, [], text_override)
+	if msg == null:
+		return null
+	_messages.append(msg)
+	return msg
+
+
+## Drop a WHISPER — the same curated-phrase mechanic as a public message, but
+## scoped to a guild and/or a single bond-partner (Mirrorfen "gossip chain").
+## `allowed_ids` is the set of viewer ids (guild member ids + the bond-partner
+## id) permitted to see it. A whisper with no allowed ids is rejected: a secret
+## nobody can read is not a secret worth storing.
+func drop_whisper(preset_id: int, region_id: String, player_id: String, allowed_ids: Array, text_override: String = "") -> Variant:
+	if allowed_ids == null or allowed_ids.is_empty():
+		return null
+	var msg = _make_message(preset_id, region_id, player_id, SCOPE_WHISPER, allowed_ids, text_override)
+	if msg == null:
+		return null
+	_messages.append(msg)
+	return msg
+
+
+## Build a message record. Shared by public + whisper so the preset-only
+## contract is enforced in exactly ONE place.
+func _make_message(preset_id: int, region_id: String, player_id: String, scope: String, allowed_ids: Array, text_override: String) -> Variant:
 	if not is_valid_preset(preset_id):
 		return null
 	_seq += 1
-	var msg := {
+	return {
 		"id": "lm_%d" % _seq,
 		"preset_id": preset_id,
 		"text": PRESET_MESSAGES[preset_id],   # authoritative, list-derived only
 		"region_id": region_id,
 		"author_id": player_id,
+		"scope": scope,
+		"allowed_ids": allowed_ids.duplicate(),
 		"net_helpful": 0,
 		"prominence": 0.5,
 		"created_at_ms": 0,
 		"expires_at_ms": 0,
 	}
-	_messages.append(msg)
-	return msg
 
 
 ## Rate a message helpful (true) or unhelpful (false). Adjusts persistence and
@@ -102,18 +135,32 @@ func _recompute_expiry(m: Dictionary) -> void:
 	m["expires_at_ms"] = m["created_at_ms"] + int(life * 1000.0)
 
 
-## Messages visible near a region. `now_ms` prunes expired ones. Sorted by
-## prominence (helpful first).
-func get_nearby(region_id: String, now_ms: int = 0) -> Array:
+## Messages visible near a region to `viewer_id`. Public messages are visible
+## to ANY viewer in the region; whispers are visible ONLY to viewers whose id
+## is in the whisper's `allowed_ids` (the author's guild members + bond-partner).
+## `now_ms` prunes expired ones. Sorted by prominence (helpful first).
+## A whisper leaked to the wrong viewer NEVER appears, even in the same region.
+func get_nearby(region_id: String, now_ms: int = 0, viewer_id: String = "") -> Array:
 	var out: Array = []
 	for m in _messages:
 		if m["region_id"] != region_id:
 			continue
 		if now_ms > 0 and m["expires_at_ms"] > 0 and now_ms > m["expires_at_ms"]:
 			continue
+		if m["scope"] == SCOPE_WHISPER and not _can_see_whisper(m, viewer_id):
+			continue
 		out.append(m)
 	out.sort_custom(func(a, b): return float(a["prominence"]) > float(b["prominence"]))
 	return out
+
+
+## Whisper visibility: the viewer must be explicitly allowed (guild member or
+## bond-partner), and the empty-viewer case (anonymously browsing the public
+## feed) must never reveal a whisper.
+func _can_see_whisper(m: Dictionary, viewer_id: String) -> bool:
+	if viewer_id == "":
+		return false
+	return str(viewer_id) in m.get("allowed_ids", [])
 
 
 func clear_all() -> void:

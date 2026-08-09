@@ -212,8 +212,17 @@ func _is_boss_active() -> bool:
 
 
 static func _is_weekend(weekday: int) -> bool:
-	# Godot Time weekday: 1=Monday .. 7=Sunday.
-	return weekday == 6 or weekday == 7
+	# FIX (2026-08-09): Godot's Time.get_datetime_dict_from_system()["weekday"]
+	# returns the Time.Weekday enum, which is 0=Sunday .. 6=Saturday — NOT
+	# 1=Monday..7=Sunday as the old comment claimed. The previous
+	# `weekday == 6 or weekday == 7` matched Saturday (6) but tested a 7 that
+	# never occurs and silently MISSED Sunday (0), so the Weekend Feral Siege
+	# (and every gate reusing this predicate) never opened on Sundays.
+	#
+	# Accept BOTH conventions at the boundary so existing callers that inject a
+	# 1..7 value still behave, but the canonical engine value is the real 0..6
+	# space. Weekend = Sat (6) or Sun (0 / 7).
+	return weekday == 6 or weekday == 0 or weekday == 7
 
 
 static func _chest_ids() -> Array[String]:

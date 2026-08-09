@@ -25,6 +25,7 @@ const DEFAULT_REGION: String = "hollow_wilds"
 ## (Section 13-20 / Stonewarren is the first and template entry.)
 const REGION_SCENES: Dictionary = {
 	"stonewarren": "res://scenes/world/stonewarren_hub.tscn",
+	"voltspire": "res://scenes/world/voltspire_hub.tscn",
 }
 
 var current_region_id: String = DEFAULT_REGION

@@ -1,0 +1,85 @@
+[gd_scene load_steps=2 format=3 uid="uid://leaderboard_panel_scene"]
+
+[ext_resource type="Script" path="res://scripts/ui/leaderboard_panel.gd" id="1_lb"]
+
+[node name="LeaderboardPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lb")
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -520.0
+offset_top = -380.0
+offset_right = 520.0
+offset_bottom = 380.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 18.0
+offset_right = -24.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Panel/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "VOLTSPIRE RECORDS"
+
+[node name="CloseButton" type="Button" parent="Panel/VBox/Header"]
+custom_minimum_size = Vector2(110, 36)
+layout_mode = 2
+text = "Close"
+
+[node name="TabBar" type="TabBar" parent="Panel/VBox"]
+layout_mode = 2
+
+[node name="ScopeBar" type="OptionButton" parent="Panel/VBox"]
+custom_minimum_size = Vector2(300, 34)
+layout_mode = 2
+size_flags_horizontal = 0
+visible = false
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="RowsBox" type="VBoxContainer" parent="Panel/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="OwnRowPanel" type="PanelContainer" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+
+[node name="OwnRowLabel" type="RichTextLabel" parent="Panel/VBox/OwnRowPanel"]
+layout_mode = 2
+bbcode_enabled = true
+fit_content = true
+text = ""
+
+[node name="FooterLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+text = ""

@@ -211,6 +211,106 @@ func pull_snapshots(self_id: String = "", limit: int = 16) -> Array:
 	return out
 
 
+# =============================================================================
+# SECTION 27.10 (extension) — LEADERBOARD SNAPSHOT
+#
+# Powers the Voltspire leaderboard billboard. Same async, one-directional shape
+# as the presence snapshot above: a client NEVER opens a live connection to
+# render a board, it reads a periodically-refreshed snapshot. Arena and Guild
+# Battle already established this (async ghost battles against saved teams
+# rather than live queries) and the same reasoning applies here — a live sort
+# across every player on every tab switch is write/read load the board does not
+# need. LeaderboardBoard caches the result for 15 minutes.
+#
+# Scores are stored as FLOATS: Voltspire ranks dungeon clears to three decimal
+# places, so rounding to int at the storage layer would destroy the record.
+# =============================================================================
+
+## Submit one score for the local player into a leaderboard category.
+## `category_id` is a LeaderboardBoard.CATEGORY_IDS entry. `scope` partitions a
+## category (e.g. per-dungeon boards); "" is the single global board.
+func submit_score(category_id: String, entry_id: String, display_name: String, score: float, scope: String = "", extra: Dictionary = {}) -> void:
+	if backend == null or not backend.has_method("submit_score"):
+		return
+	if category_id == "" or entry_id == "":
+		return
+	var row: Dictionary = {
+		"id": entry_id,
+		"name": display_name,
+		"score": float(score),
+	}
+	for k in extra.keys():
+		row[k] = extra[k]
+	backend.call("submit_score", category_id, scope, row)
+
+
+## Pull the raw (unsorted) rows for a leaderboard category. The consumer
+## (LeaderboardBoard) does the sorting, top-10 cut and own-rank pinning, so the
+## backend contract stays a dumb row store.
+func pull_leaderboard(category_id: String, scope: String = "") -> Array:
+	if backend == null or not backend.has_method("pull_leaderboard"):
+		return []
+	var raw = backend.call("pull_leaderboard", category_id, scope)
+	return raw if raw is Array else []
+
+
+## Clear a weekly category at the weekly rollover. Arena Rank and Guild Battle
+## Standings reset on the same UTC-week boundary as the Rival bond's weekly
+## comparison; all-time categories are never passed here.
+func reset_leaderboard(category_id: String, scope: String = "") -> void:
+	if backend == null or not backend.has_method("reset_leaderboard"):
+		return
+	backend.call("reset_leaderboard", category_id, scope)
+
+
+# =============================================================================
+# SECTION 27.10 (extension) — SHARED SOCIAL RECORD STORE
+#
+# Backs the Part 2 nation-lore social systems (Dare Duels §27.14, Favor Ledger
+# §27.15, Courier Caches §27.16, Ritual Calendar §27.17). Same async,
+# snapshot-shaped, one-directional contract as presence and leaderboards above:
+# a client never opens a live connection, it reads a periodically-refreshed
+# collection and writes plain dicts back.
+#
+# A single generic collection store rather than four bespoke tables, because all
+# four need exactly the same thing — "a bag of records keyed by id, partitioned
+# by a scope string". Duplicating the leaderboard row-store four times would add
+# no type safety (GDScript dicts either way) and four times the surface to keep
+# in sync. `collection_id` namespaces them ("dare_streaks", "favors",
+# "caches", ...); `scope` partitions within one (per-region caches, per-player
+# favor books).
+#
+# Records are keyed by their own "id" field so a resubmit REPLACES rather than
+# duplicating — same rule as submit_score.
+# =============================================================================
+
+## Write one record into a shared social collection.
+func put_record(collection_id: String, record: Dictionary, scope: String = "") -> void:
+	if backend == null or not backend.has_method("put_record"):
+		return
+	if collection_id == "" or not record is Dictionary:
+		return
+	if str(record.get("id", "")) == "":
+		return
+	backend.call("put_record", collection_id, scope, record)
+
+
+## Pull every record in a collection/scope. Consumers do their own filtering,
+## sorting and expiry pruning, so the backend stays a dumb store.
+func pull_records(collection_id: String, scope: String = "") -> Array:
+	if backend == null or not backend.has_method("pull_records"):
+		return []
+	var raw = backend.call("pull_records", collection_id, scope)
+	return raw if raw is Array else []
+
+
+## Remove one record (e.g. a depleted or expired courier cache).
+func erase_record(collection_id: String, record_id: String, scope: String = "") -> void:
+	if backend == null or not backend.has_method("erase_record"):
+		return
+	backend.call("erase_record", collection_id, scope, record_id)
+
+
 # -----------------------------------------------------------------------------
 # MOCK BACKEND (for tests / offline). In-memory; survives the process only.
 # -----------------------------------------------------------------------------
@@ -268,3 +368,68 @@ class MockAccountBackend:
 			if out.size() >= limit:
 				break
 		return out
+
+	# --- Leaderboard row store (for the Voltspire billboard) --------------
+	# "<category_id>|<scope>" -> { entry_id -> row dict }. A dict keyed by
+	# entry id so a resubmitted score REPLACES the old one rather than
+	# creating a duplicate leaderboard line for the same player.
+	var leaderboards: Dictionary = {}
+
+	static func _lb_key(category_id: String, scope: String) -> String:
+		return "%s|%s" % [category_id, scope]
+
+	func submit_score(category_id: String, scope: String, row: Dictionary) -> void:
+		if not row is Dictionary:
+			return
+		var entry_id: String = str(row.get("id", ""))
+		if entry_id == "":
+			return
+		var key := _lb_key(category_id, scope)
+		if not leaderboards.has(key):
+			leaderboards[key] = {}
+		leaderboards[key][entry_id] = row.duplicate(true)
+
+	func pull_leaderboard(category_id: String, scope: String) -> Array:
+		var key := _lb_key(category_id, scope)
+		if not leaderboards.has(key):
+			return []
+		var out: Array = []
+		for entry_id in leaderboards[key].keys():
+			out.append((leaderboards[key][entry_id] as Dictionary).duplicate(true))
+		return out
+
+	func reset_leaderboard(category_id: String, scope: String) -> void:
+		leaderboards.erase(_lb_key(category_id, scope))
+
+	# --- Shared social record store (duels / favors / caches / rites) ------
+	# "<collection_id>|<scope>" -> { record_id -> record dict }.
+	var collections: Dictionary = {}
+
+	static func _coll_key(collection_id: String, scope: String) -> String:
+		return "%s|%s" % [collection_id, scope]
+
+	func put_record(collection_id: String, scope: String, record: Dictionary) -> void:
+		if not record is Dictionary:
+			return
+		var rid: String = str(record.get("id", ""))
+		if rid == "":
+			return
+		var key := _coll_key(collection_id, scope)
+		if not collections.has(key):
+			collections[key] = {}
+		collections[key][rid] = record.duplicate(true)
+
+	func pull_records(collection_id: String, scope: String) -> Array:
+		var key := _coll_key(collection_id, scope)
+		if not collections.has(key):
+			return []
+		var out: Array = []
+		for rid in collections[key].keys():
+			out.append((collections[key][rid] as Dictionary).duplicate(true))
+		return out
+
+	func erase_record(collection_id: String, scope: String, record_id: String) -> void:
+		var key := _coll_key(collection_id, scope)
+		if collections.has(key):
+			collections[key].erase(record_id)
+

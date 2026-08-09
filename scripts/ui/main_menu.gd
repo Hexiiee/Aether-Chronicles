@@ -23,6 +23,7 @@ extends Control
 @onready var team_button:     Button = $MarginContainer/HBox/Left/VButtons/TeamButton
 @onready var wardrobe_button: Button = $MarginContainer/HBox/Left/VButtons/WardrobeButton
 @onready var delve_button:    Button = $MarginContainer/HBox/Left/VButtons/DelveButton
+@onready var siege_button:    Button = $MarginContainer/HBox/Left/VButtons/SiegeButton
 @onready var settings_button: Button = $MarginContainer/HBox/Left/VButtons/SettingsButton
 @onready var codex_button: Button = $MarginContainer/HBox/Left/VButtons/CodexButton
 @onready var quit_button: Button = $MarginContainer/HBox/Left/VButtons/QuitButton
@@ -235,6 +236,7 @@ func _wire_buttons() -> void:
 	team_button.pressed.connect(_on_build_team)
 	wardrobe_button.pressed.connect(_on_open_wardrobe)
 	delve_button.pressed.connect(_on_open_delve)
+	siege_button.pressed.connect(_on_open_siege)
 	settings_button.pressed.connect(_on_settings)
 	codex_button.pressed.connect(_on_open_codex)
 	quit_button.pressed.connect(_on_quit)
@@ -385,6 +387,16 @@ func _on_open_delve() -> void:
 			get_tree().change_scene_to_file(hub_path)
 		else:
 			push_warning("[MainMenu] Stonewarren hub scene not found: " + hub_path)
+
+func _on_open_siege() -> void:
+	# WEEKEND FERAL SIEGE — open the siege scene. The manager enforces the
+	# real-calendar Saturday/Sunday gate; the scene shows a dormant message
+	# outside the window. (Section 15 — minimal vertical slice.)
+	var siege_path := "res://scenes/world/weekend_feral_siege.tscn"
+	if ResourceLoader.exists(siege_path):
+		get_tree().change_scene_to_file(siege_path)
+	else:
+		push_warning("[MainMenu] Weekend Feral Siege scene not found: " + siege_path)
 
 func _on_settings() -> void:
 	var settings_ui = preload("res://scenes/ui/settings_menu_ui.tscn").instantiate()

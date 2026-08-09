@@ -1,0 +1,128 @@
+[gd_scene load_steps=4 format=3 uid="uid://weekend_feral_siege_scene"]
+
+[ext_resource type="Script" path="res://scripts/world/weekend_feral_siege.gd" id="1_siege"]
+
+[ext_resource type="PackedScene" uid="uid://world_3d_stage_scene" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
+
+[node name="WeekendFeralSiege" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+offset_right = 1920.0
+offset_bottom = 1080.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_siege")
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer"]
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="World3DStage" parent="SubViewportContainer/SubViewport" instance=ExtResource("2_stage")]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 1900.0
+offset_bottom = 80.0
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/TopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="BackButton" type="Button" parent="HUD/TopPanel/HBoxContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+size_flags_vertical = 4
+text = "← Back"
+
+[node name="TitleLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 4
+text = "Weekend Feral Siege — the Hollow Gate's Tide"
+
+[node name="StatusPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 96.0
+offset_right = 1900.0
+offset_bottom = 160.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/StatusPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="WaveLabel" type="Label" parent="HUD/StatusPanel/VBox"]
+layout_mode = 2
+text = "Wave: 0 / 0"
+
+[node name="TowerLabel" type="Label" parent="HUD/StatusPanel/VBox"]
+layout_mode = 2
+text = "Towers: 0 / 0"
+
+[node name="ControlsPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 176.0
+offset_right = 1900.0
+offset_bottom = 320.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/ControlsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DeployLabel" type="Label" parent="HUD/ControlsPanel/VBox"]
+layout_mode = 2
+text = "Deploy Towers (pick heroes):"
+
+[node name="DeployRow" type="HBoxContainer" parent="HUD/ControlsPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DeployPyre" type="Button" parent="HUD/ControlsPanel/VBox/DeployRow"]
+layout_mode = 2
+text = "Pyre"
+disabled = false
+
+[node name="DeployAqua" type="Button" parent="HUD/ControlsPanel/VBox/DeployRow"]
+layout_mode = 2
+text = "Aqua"
+disabled = false
+
+[node name="DeployTerra" type="Button" parent="HUD/ControlsPanel/VBox/DeployRow"]
+layout_mode = 2
+text = "Terra"
+disabled = false
+
+[node name="DeployVentus" type="Button" parent="HUD/ControlsPanel/VBox/DeployRow"]
+layout_mode = 2
+text = "Ventus"
+disabled = false
+
+[node name="ActionRow" type="HBoxContainer" parent="HUD/ControlsPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ResolveWaveButton" type="Button" parent="HUD/ControlsPanel/VBox/ActionRow"]
+layout_mode = 2
+text = "Resolve Next Wave"
+
+[node name="ClearTowersButton" type="Button" parent="HUD/ControlsPanel/VBox/ActionRow"]
+layout_mode = 2
+text = "Clear Towers"
+
+[node name="ResultLabel" type="Label" parent="HUD/ControlsPanel/VBox"]
+layout_mode = 2
+text = ""

@@ -72,6 +72,30 @@ offset_right = 1800.0
 offset_bottom = 50.0
 text = "Protagonist: Male Moplet  |  Stance: SURFACE (Normal Walk)  |  Controls: WASD / Arrow Keys to Move, SPACEBAR to Delve"
 
+[node name="EncounterPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 560.0
+offset_top = 88.0
+offset_right = 1360.0
+offset_bottom = 148.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/EncounterPanel"]
+layout_mode = 2
+
+[node name="EncounterLabel" type="Label" parent="HUD/EncounterPanel/VBox"]
+layout_mode = 2
+text = "Encounter Meter"
+
+[node name="EncounterBar" type="ProgressBar" parent="HUD/EncounterPanel/VBox"]
+layout_mode = 2
+max_value = 1.0
+value = 0.0
+show_percentage = false
+
+[node name="GraceLabel" type="Label" parent="HUD/EncounterPanel/VBox"]
+layout_mode = 2
+text = ""
+
 [node name="ControlsPanel" type="PanelContainer" parent="HUD"]
 layout_mode = 0
 offset_left = 20.0

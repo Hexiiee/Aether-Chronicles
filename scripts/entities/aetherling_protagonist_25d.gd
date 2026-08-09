@@ -13,6 +13,10 @@ extends Character25D
 
 signal stance_changed(is_delving: bool)
 signal gender_changed(is_female: bool)
+signal eruption(encounter_data: Dictionary)   ## ferals erupt from the Delve (§14.7)
+signal encounter_meter_changed(ratio: float)  ## 0..1, for HUD binding
+
+const ENCOUNTER_MEDIUM := "loam"  ## §14.4: demo plays over baseline loam
 
 enum Gender { MALE, FEMALE }
 
@@ -35,6 +39,11 @@ const FEMALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet
 @export var surface_speed: float = 5.0
 @export var delve_speed: float = 8.5
 @export var is_delving: bool = false
+
+## §14.7 Encounter Meter: feeds on delving distance and erupts ferals when full.
+## Null in unit tests where the protagonist is instanced without a world.
+var encounter_meter: EncounterMeter = null
+var _last_position: Vector3 = Vector3.ZERO
 
 @onready var dirt_particles: GPUParticles3D = $DirtParticles3D
 @onready var lantern_light: OmniLight3D = $LanternLight
@@ -153,6 +162,17 @@ func _ready() -> void:
 				apply_part_color(slot_key, Color(hex))
 
 	update_visuals()
+
+	# §14.7 — spin up the Encounter Meter and forward its HUD/eruption signals
+	# so the demo (and any caller) can react without knowing the meter internals.
+	encounter_meter = EncounterMeter.new()
+	encounter_meter.medium = ENCOUNTER_MEDIUM
+	encounter_meter.eruption.connect(func(data: Dictionary):
+		if is_instance_valid(self):
+			eruption.emit(data))
+	encounter_meter.meter_changed.connect(func(ratio: float):
+		if is_instance_valid(self):
+			encounter_meter_changed.emit(ratio))
 
 
 func _on_equipment_changed(slot: String, cosmetic_id: String) -> void:
@@ -301,6 +321,17 @@ func _physics_process(delta: float) -> void:
 		if _trail_timer >= 0.15:
 			_trail_timer = 0.0
 			spawn_dirt_trail_mound()
+
+	# §14.7 — every meter delved fills the Encounter Meter. Only horizontal
+	# travel counts (burrowing forward, not bobbing in place); surface walking
+	# never fills it.
+	if encounter_meter != null:
+		if is_delving:
+			var moved := Vector2(global_position.x - _last_position.x,
+				global_position.z - _last_position.z).length()
+			if moved > 0.0:
+				encounter_meter.add_distance(moved, delta)
+		_last_position = global_position
 
 
 func spawn_dirt_trail_mound() -> void:

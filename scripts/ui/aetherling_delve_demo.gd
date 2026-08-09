@@ -13,6 +13,9 @@ const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
 @onready var gender_female_btn: Button = $HUD/ControlsPanel/HBoxContainer/FemaleBtn
 @onready var delve_btn: Button = $HUD/ControlsPanel/HBoxContainer/DelveBtn
 @onready var status_label: Label = $HUD/StatusPanel/StatusLabel
+@onready var encounter_bar: ProgressBar = $HUD/EncounterPanel/VBox/EncounterBar
+@onready var encounter_label: Label = $HUD/EncounterPanel/VBox/EncounterLabel
+@onready var grace_label: Label = $HUD/EncounterPanel/VBox/GraceLabel
 
 func _ready() -> void:
 	# Buttons live under layout containers in the demo scene. Make them
@@ -34,8 +37,11 @@ func _ready() -> void:
 	if protagonist:
 		protagonist.stance_changed.connect(_on_stance_changed)
 		protagonist.gender_changed.connect(_on_gender_changed)
-		
+		protagonist.eruption.connect(_on_eruption)
+		protagonist.encounter_meter_changed.connect(_on_meter_changed)
+
 	update_status()
+	_on_meter_changed(0.0)
 
 func _on_back_pressed() -> void:
 	if ResourceLoader.exists(MAIN_MENU_SCENE_PATH):
@@ -60,6 +66,20 @@ func _on_delve_toggle() -> void:
 
 func _on_stance_changed(_is_delving: bool) -> void:
 	update_status()
+
+func _on_meter_changed(ratio: float) -> void:
+	if encounter_bar:
+		encounter_bar.value = ratio
+	if encounter_label:
+		var pct := int(ratio * 100.0)
+		encounter_label.text = "Encounter Meter  %d%%" % pct
+
+func _on_eruption(_encounter_data: Dictionary) -> void:
+	if grace_label:
+		grace_label.text = "A Feral erupted from the ground!"
+		await get_tree().create_timer(2.0).timeout
+		if is_instance_valid(grace_label):
+			grace_label.text = "Grace — safe to burrow on"
 
 func _on_gender_changed(_is_female: bool) -> void:
 	update_status()

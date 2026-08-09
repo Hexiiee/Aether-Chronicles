@@ -19,6 +19,16 @@ extends SceneTree
 static var _passed: int = 0
 static var _failed: int = 0
 
+## Live SceneTree published from _run_async() (which runs as `self`). Under
+## --script, Engine.get_main_loop() can be null during _init, so the static
+## _get_gm() helper resolves the tree through here to avoid a null silent-skip.
+static var _tree: SceneTree = null
+
+static func _get_tree() -> SceneTree:
+	if _tree != null:
+		return _tree
+	return Engine.get_main_loop() as SceneTree
+
 
 func _init() -> void:
 	# Do NOT make _init() async: in --script mode the SceneTree main loop does
@@ -29,6 +39,9 @@ func _init() -> void:
 
 
 func _run_async() -> void:
+	# Publish this SceneTree (which `self` is) so static helpers can resolve the
+	# tree even when Engine.get_main_loop() is still null during _init.
+	_tree = self
 	await run_all_tests()
 	print()
 	print("=== TEST SUMMARY ===")
@@ -42,6 +55,9 @@ func _run_async() -> void:
 func run_all_tests() -> void:
 	_passed = 0
 	_failed = 0
+	# Fail loud (never silently skip) if the live tree is missing.
+	assert_true(_tree != null and _tree.root != null,
+		"Live SceneTree present for hub node tests")
 	print("=== CHECKPOINT: STONEWARREN HUB (opening region) ===")
 	print()
 
@@ -224,8 +240,8 @@ func test_ceremony_flow_end_to_end() -> void:
 	# `await ready` inside set_hero() resolves. Without this frame the card is
 	# never in the tree when _open_detail -> set_hero runs and the test hangs
 	# forever waiting on a ready that will never fire.
-	await Engine.get_main_loop().process_frame
-	await Engine.get_main_loop().process_frame
+	await process_frame
+	await process_frame
 	# GDScript captures local variables by value in lambdas, so assigning to
 	# `chosen` inside the lambda would not update the outer scope. Use an Array
 	# (a reference type) so the lambda can mutate it and we can read back from it.
@@ -260,7 +276,7 @@ func test_ceremony_flow_end_to_end() -> void:
 # -----------------------------------------------------------------------------
 
 static func _get_gm():
-	var main_loop = Engine.get_main_loop()
+	var main_loop = _get_tree() if _tree != null else Engine.get_main_loop()
 	if main_loop is SceneTree and main_loop.root != null:
 		var node = main_loop.root.get_node_or_null("GameManager")
 		if node != null:

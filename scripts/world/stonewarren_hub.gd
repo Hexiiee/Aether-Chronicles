@@ -355,14 +355,16 @@ func _launch_defense() -> void:
 # --- Crate interaction: weekend gate + in-guild choice (Section 21 follow-up) ---
 # Mirrors the GuildDefenseTrigger weekend gate (MapSystem._is_weekend). Off-window
 # shows the same "opens Saturday and Sunday" message instead of launching.
-# Injectable override for deterministic tests (-1 = live clock).
+# Injectable override for deterministic tests (1..7, -1 = live clock).
 var _override_weekday: int = -1
 
 func _is_weekend_now() -> bool:
 	if _override_weekday >= 1 and _override_weekday <= 7:
 		return MapSystem._is_weekend(_override_weekday)
+	# Live Godot weekday is 0=Sun..6=Sat; normalize into 1=Mon..7=Sun so the
+	# real clock agrees with an injected override and Sunday counts as weekend.
 	var d := Time.get_datetime_dict_from_system()
-	return MapSystem._is_weekend(int(d.get("weekday", 1)))
+	return MapSystem._is_weekend(7 if int(d.get("weekday", 1)) <= 0 else int(d.get("weekday", 1)))
 
 # Pure gate decision (testable without launching defense):
 #   "off_window" -> weekend gate blocks; "solo" -> launch straight; "choice" -> ask.

@@ -159,9 +159,119 @@ text = "Source: -"
 layout_mode = 2
 text = "Equip Skin"
 
-[node name="MopletCustomizer" type="Control" parent="VBox/TabContainer"]
+[node name="LanternSkins" type="Control" parent="VBox/TabContainer"]
 layout_mode = 2
 
+[node name="GlassBackdrop" type="ColorRect" parent="VBox/TabContainer/LanternSkins"]
+layout_mode = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.15, 0.26, 0.55)
+mouse_filter = 2
+
+[node name="Body" type="VBoxContainer" parent="VBox/TabContainer/LanternSkins"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="FilterRow" type="HBoxContainer" parent="VBox/TabContainer/LanternSkins/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="TierFilterLabel" type="Label" parent="VBox/TabContainer/LanternSkins/Body/FilterRow"]
+layout_mode = 2
+text = "Filter:"
+
+[node name="TierFilter" type="OptionButton" parent="VBox/TabContainer/LanternSkins/Body/FilterRow"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="FilterSpacer" type="Control" parent="VBox/TabContainer/LanternSkins/Body/FilterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HBox" type="HBoxContainer" parent="VBox/TabContainer/LanternSkins/Body"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Scroll" type="ScrollContainer" parent="VBox/TabContainer/LanternSkins/Body/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VBoxFilter" type="VBoxContainer" parent="VBox/TabContainer/LanternSkins/Body/HBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LanternGrid" type="GridContainer" parent="VBox/TabContainer/LanternSkins/Body/HBox/Scroll/VBoxFilter"]
+layout_mode = 2
+columns = 3
+
+[node name="DetailPanel" type="PanelContainer" parent="VBox/TabContainer/LanternSkins/Body/HBox"]
+custom_minimum_size = Vector2(350, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Select a Lantern"
+
+[node name="TierLabel" type="Label" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Tier: -"
+
+[node name="SwatchRow" type="HBoxContainer" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FrameSwatch" type="ColorRect" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/SwatchRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+tooltip_text = "Frame"
+
+[node name="GlassSwatch" type="ColorRect" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/SwatchRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+tooltip_text = "Glass"
+
+[node name="FlameSwatch" type="ColorRect" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/SwatchRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+tooltip_text = "Flame"
+
+[node name="ParticleSwatch" type="ColorRect" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/SwatchRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+tooltip_text = "Embers"
+
+[node name="StatsLabel" type="Label" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Ember Drift: -"
+
+[node name="LoreLabel" type="Label" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Lore blurb will appear here."
+autowrap_mode = 2
+
+[node name="SourceLabel" type="Label" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Source: -"
+
+[node name="EquipButton" type="Button" parent="VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox"]
+layout_mode = 2
+text = "Equip Lantern"
+
+[node name="MopletCustomizer" type="Control" parent="VBox/TabContainer"]
+layout_mode = 2
 [node name="GlassBackdrop" type="ColorRect" parent="VBox/TabContainer/MopletCustomizer"]
 layout_mode = 2
 anchors_preset = 15

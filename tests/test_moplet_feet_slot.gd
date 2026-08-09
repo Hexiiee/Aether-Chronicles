@@ -1,16 +1,27 @@
-extends SceneTree
+﻿extends SceneTree
 
 ## =============================================================================
 ## LIVE INTEGRATION TEST: MOPLET FEET COSMETIC SLOT (boots)
 ## Mirrors the rigor of test_reliquary_lantern_3d.gd. Confirms equipping /
 ## unequipping boots actually changes what PaperdollSlot3D renders on the
 ## Aetherling protagonist, that the Feet slot follows the Head-slot pattern,
-## and that per §13.3 a fresh Moplet starts BARE (no auto-equip) while the
+## and that per Â§13.3 a fresh Moplet starts BARE (no auto-equip) while the
 ## starter boots are owned-but-unequipped in the Wardrobe inventory.
 ## =============================================================================
 
 static var _passed: int = 0
 static var _failed: int = 0
+
+## Live SceneTree published from _initialize() (which runs as `self`, the
+## SceneTree main loop). Mirrors test_reliquary_lantern_3d.gd: under --script,
+## Engine.get_main_loop() is null during _init, so static test functions must
+## resolve the tree through here (or risk silently skipping with a null guard).
+static var _tree: SceneTree = null
+
+static func _get_tree() -> SceneTree:
+	if _tree != null:
+		return _tree
+	return Engine.get_main_loop() as SceneTree
 
 const Protagonist25DClass := preload("res://scripts/entities/aetherling_protagonist_25d.gd")
 const PaperdollSlotClass := preload("res://scripts/entities/paperdoll_slot_3d.gd")
@@ -32,6 +43,9 @@ func _initialize() -> void:
 	if _ran:
 		return
 	_ran = true
+	# Publish this SceneTree (which `self` is) so static test functions can
+	# parent real nodes even when Engine.get_main_loop() is still null.
+	_tree = self
 	# Let one frame process so node _ready() callbacks (which create the
 	# protagonist's Head/Feet slots) actually fire in headless --script mode.
 	await process_frame
@@ -69,6 +83,10 @@ static func _mesh_count(slot: PaperdollSlot3D) -> int:
 static func run_all_tests() -> void:
 	_passed = 0
 	_failed = 0
+	# Fail loud (never silently skip) if the live tree is missing.
+	assert_true(_get_tree() != null and _get_tree().root != null,
+		"Live SceneTree present for Feet-slot node tests")
+
 	# Clear any persisted wardrobe save so bare-by-default assertions don't
 	# inherit a prior run's equipped Head/Feet state.
 	if FileAccess.file_exists(WardrobeManagerClass.SAVE_PATH):
@@ -104,7 +122,7 @@ static func test_boots_build_geometry() -> void:
 	var slot: PaperdollSlot3D = PaperdollSlotClass.new() as PaperdollSlot3D
 	slot.name = "PaperdollFeet"
 	slot.slot_name = "Feet"
-	var tree := Engine.get_main_loop() as SceneTree
+	var tree := _get_tree()
 	if tree and tree.root:
 		tree.root.add_child(slot)
 		slot.equip("mud_treader_boots")
@@ -119,7 +137,7 @@ static func test_slot_equip_changes_render() -> void:
 	var slot: PaperdollSlot3D = PaperdollSlotClass.new() as PaperdollSlot3D
 	slot.name = "PaperdollFeet"
 	slot.slot_name = "Feet"
-	var tree := Engine.get_main_loop() as SceneTree
+	var tree := _get_tree()
 	if tree and tree.root:
 		tree.root.add_child(slot)
 		slot.equip("")
@@ -137,7 +155,7 @@ static func test_protagonist_feet_attachment() -> void:
 	assert_true(p_scene != null, "Aetherling protagonist scene loads")
 	if p_scene:
 		var hero = p_scene.instantiate() as AetherlingProtagonist25D
-		var tree := Engine.get_main_loop() as SceneTree
+		var tree := _get_tree()
 		if tree and tree.root:
 			tree.root.add_child(hero)
 			assert_true(hero.head_slot != null, "Head slot attached (pattern baseline)")
@@ -146,12 +164,26 @@ static func test_protagonist_feet_attachment() -> void:
 			hero.queue_free()
 
 
+## Force WardrobeManager's in-memory Head/Feet slots to bare so the
+## "fresh Moplet starts BARE" assertions don't inherit a cosmetic equipped by an
+## earlier suite (the autoload loads its state at boot, so deleting the save
+## file alone is not enough — the in-memory state must be cleared too).
+static func _reset_cosmetics(tree: SceneTree) -> void:
+	if tree == null or tree.root == null:
+		return
+	var wm = tree.root.get_node_or_null("WardrobeManager")
+	if wm != null:
+		wm.equip_cosmetic("Head", "")
+		wm.equip_cosmetic("Feet", "")
+
+
 static func test_bare_by_default_option_b() -> void:
 	print("\n--- Test 5: Fresh Moplet starts BARE (§13.3, Option B) ---")
 	var p_scene := load("res://scenes/entities/aetherling_protagonist_25d.tscn") as PackedScene
 	var hero = p_scene.instantiate() as AetherlingProtagonist25D
-	var tree := Engine.get_main_loop() as SceneTree
+	var tree := _get_tree()
 	if tree and tree.root:
+		_reset_cosmetics(tree)
 		tree.root.add_child(hero)
 		# Two frames: the protagonist's nested _ready chain (protagonist -> Head/Feet
 		# slot -> MeshRoot -> WardrobeManager equip connection) needs more than one
@@ -167,8 +199,9 @@ static func test_equip_unequip_toggle() -> void:
 	print("\n--- Test 6: Wardrobe equip/unequip reflects on protagonist Feet render ---")
 	var p_scene := load("res://scenes/entities/aetherling_protagonist_25d.tscn") as PackedScene
 	var hero = p_scene.instantiate() as AetherlingProtagonist25D
-	var tree := Engine.get_main_loop() as SceneTree
+	var tree := _get_tree()
 	if tree and tree.root:
+		_reset_cosmetics(tree)
 		tree.root.add_child(hero)
 		await tree.process_frame
 		var before := _mesh_count(hero.feet_slot)
@@ -188,7 +221,7 @@ static func test_gender_independent() -> void:
 	print("\n--- Test 7: Feet cosmetic renders identically for both genders ---")
 	var p_scene := load("res://scenes/entities/aetherling_protagonist_25d.tscn") as PackedScene
 	var hero = p_scene.instantiate() as AetherlingProtagonist25D
-	var tree := Engine.get_main_loop() as SceneTree
+	var tree := _get_tree()
 	if tree and tree.root:
 		tree.root.add_child(hero)
 		hero.set_gender(AetherlingProtagonist25D.Gender.MALE)
@@ -208,7 +241,7 @@ static func test_starter_inventory_owned_unequipped() -> void:
 	if FileAccess.file_exists(save_path):
 		DirAccess.remove_absolute(save_path)
 	var wardrobe = WardrobeManagerClass.new() as Node
-	var tree := Engine.get_main_loop() as SceneTree
+	var tree := _get_tree()
 	if tree and tree.root:
 		tree.root.add_child(wardrobe)
 		# load_wardrobe() grants starter cosmetics.

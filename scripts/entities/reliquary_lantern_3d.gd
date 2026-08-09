@@ -22,6 +22,42 @@ signal bloom_finished
 @export var surface_offset: Vector3 = Vector3(0.45, 0.85, 0.2)
 @export var delve_offset: Vector3 = Vector3(0.30, 0.22, 0.1)
 
+## -----------------------------------------------------------------------------
+## PRIMITIVE -> REAL MODEL SWAP POINT
+## -----------------------------------------------------------------------------
+## The lantern body is currently built from Godot primitives (CylinderMesh /
+## BoxMesh / TorusMesh / PrismMesh) in _build_primitive_body(). That is a
+## PLACEHOLDER, not the intended final art.
+##
+## To swap in a real authored 3D model later, you do NOT need to edit any
+## skinning, particle, orbit, tether, or wardrobe code:
+##
+##   1. Set `body_model_scene` to the .glb/.tscn of the authored lantern
+##      (either in the Inspector on reliquary_lantern_3d.tscn, or per-skin).
+##   2. Name the nodes inside that model to match BODY_PART_* below. Any part
+##      that is present gets picked up automatically; any part that is missing
+##      is simply skipped (no errors, no hardcoded assumptions).
+##   3. Delete nothing. _setup_3d_geometry() already prefers the model when
+##      `body_model_scene` is set and only falls back to primitives when it is
+##      null, so both paths stay live and testable.
+##
+## The skin contract is the ONLY coupling: apply_skin() drives materials through
+## the _frame_mat / _glass_mat / _core_mat / _particle_mat members. A real model
+## just needs those same slots resolved in _bind_model_materials().
+## -----------------------------------------------------------------------------
+
+## Optional authored lantern model. When null (default), the primitive
+## placeholder body is built instead. Assigning this is the entire swap.
+@export var body_model_scene: PackedScene = null
+
+## Node names the swap looks for inside `body_model_scene`. Declared as
+## constants (not string literals scattered through the build code) so the
+## art-side naming contract lives in exactly one place.
+const BODY_PART_FRAME: StringName = &"Frame"       ## metal cage -> _frame_mat
+const BODY_PART_GLASS: StringName = &"Glass"       ## translucent housing -> _glass_mat
+const BODY_PART_CORE: StringName = &"CoreShard"    ## emissive shard -> _core_mat
+const BODY_PART_EMBER_ANCHOR: StringName = &"EmberAnchor"  ## optional mote origin
+
 var current_skin_id: String = ""
 var current_skin_data: ReliquaryLanternSkinData = null
 var is_delving: bool = false
@@ -46,6 +82,16 @@ var _frame_mat: StandardMaterial3D
 var _glass_mat: StandardMaterial3D
 var _core_mat: StandardMaterial3D
 var _tether_mat: StandardMaterial3D
+## Ember mote materials. Held as members (not looked up ad-hoc) so apply_skin()
+## can retint the motes without rebuilding the particle system every equip.
+var _particle_mat: StandardMaterial3D      ## draw-pass mesh material (mote albedo/emission)
+var _particle_proc_mat: ParticleProcessMaterial  ## process material (color ramp + orbit)
+
+## Baseline ember tuning captured at build time. apply_skin() multiplies these
+## by the skin's orbit_speed rather than compounding onto the live values, so
+## repeated equips stay idempotent instead of drifting faster each swap.
+const EMBER_BASE_ORBIT_VELOCITY: float = 0.35
+const EMBER_BASE_ANGULAR_VELOCITY: float = 45.0
 
 
 func _ready() -> void:
@@ -60,6 +106,83 @@ func _setup_3d_geometry() -> void:
 	frame_root.name = "FrameRoot"
 	add_child(frame_root)
 
+	# SWAP POINT (see header above): prefer an authored model when one is
+	# assigned, otherwise build the primitive placeholder. Everything after this
+	# call — particles, panes, tether, skinning — is body-agnostic.
+	if body_model_scene != null:
+		_build_authored_body()
+	else:
+		_build_primitive_body()
+
+	_build_ember_motes()
+
+	# 5. Stained Glass Card Panes Container
+	panes_root = Node3D.new()
+	panes_root.name = "PanesRoot"
+	frame_root.add_child(panes_root)
+
+	_create_card_panes(3)
+
+	# 6. Shoulder Shard-Light Tether Line
+	_tether_mat = StandardMaterial3D.new()
+	_tether_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_tether_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_tether_mat.albedo_color = Color(0.4, 0.8, 1.0, 0.6)
+
+	tether_line = MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.008
+	cyl.bottom_radius = 0.008
+	cyl.height = 1.0
+	tether_line.mesh = cyl
+	tether_line.material_override = _tether_mat
+	add_child(tether_line)
+
+
+## Instantiate the authored lantern model and resolve its material slots.
+## Missing parts are tolerated — a model that only defines Frame + Glass still
+## works, it just won't receive a core tint.
+func _build_authored_body() -> void:
+	var model := body_model_scene.instantiate()
+	model.name = "LanternBody"
+	frame_root.add_child(model)
+
+	_frame_mat = StandardMaterial3D.new()
+	_glass_mat = StandardMaterial3D.new()
+	_glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_core_mat = StandardMaterial3D.new()
+	_core_mat.emission_enabled = true
+
+	_bind_model_material(model, BODY_PART_FRAME, _frame_mat)
+	_bind_model_material(model, BODY_PART_GLASS, _glass_mat)
+	_bind_model_material(model, BODY_PART_CORE, _core_mat)
+
+	var core_node := model.find_child(String(BODY_PART_CORE), true, false)
+	if core_node is MeshInstance3D:
+		core_shard = core_node
+
+	light_node = OmniLight3D.new()
+	light_node.light_color = Color(0.35, 0.75, 1.0)
+	light_node.light_energy = 1.8
+	light_node.omni_range = 4.5
+	var anchor := model.find_child(String(BODY_PART_EMBER_ANCHOR), true, false)
+	if anchor is Node3D:
+		(anchor as Node3D).add_child(light_node)
+	else:
+		frame_root.add_child(light_node)
+
+
+## Attach a skin-driven material override to one named part of an authored model.
+func _bind_model_material(model: Node, part_name: StringName, mat: StandardMaterial3D) -> void:
+	var node := model.find_child(String(part_name), true, false)
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_override = mat
+
+
+## PLACEHOLDER BODY — Godot primitives standing in for authored lantern art.
+## Replaced wholesale by _build_authored_body() once `body_model_scene` is set;
+## see the PRIMITIVE -> REAL MODEL SWAP POINT block at the top of this file.
+func _build_primitive_body() -> void:
 	# 1. Base Cage Frame (Top cap, bottom cap, ribbed bars)
 	_frame_mat = StandardMaterial3D.new()
 	_frame_mat.metallic = 0.8
@@ -143,8 +266,13 @@ func _setup_3d_geometry() -> void:
 	light_node.omni_range = 4.5
 	frame_root.add_child(light_node)
 
-	# 4. Particles (Light Motes)
+
+## Ember mote system. Body-agnostic: identical for the primitive placeholder and
+## for an authored model, which is why it lives outside both body builders.
+## _particle_mat / _particle_proc_mat are cached here and retinted by apply_skin().
+func _build_ember_motes() -> void:
 	particles_node = GPUParticles3D.new()
+	particles_node.name = "EmberMotes"
 	particles_node.amount = 12
 	particles_node.lifetime = 1.2
 	var proc_mat := ParticleProcessMaterial.new()
@@ -157,39 +285,33 @@ func _setup_3d_geometry() -> void:
 	proc_mat.gravity = Vector3(0, 0.1, 0)
 	proc_mat.scale_min = 0.04
 	proc_mat.scale_max = 0.09
+	# Motes orbit the core shard and spin. Both are scaled by the skin's
+	# orbit_speed in apply_skin(); these are the 1.0x baselines.
+	proc_mat.orbit_velocity_min = EMBER_BASE_ORBIT_VELOCITY
+	proc_mat.orbit_velocity_max = EMBER_BASE_ORBIT_VELOCITY
+	proc_mat.angular_velocity_min = -EMBER_BASE_ANGULAR_VELOCITY
+	proc_mat.angular_velocity_max = EMBER_BASE_ANGULAR_VELOCITY
 	particles_node.process_material = proc_mat
+	_particle_proc_mat = proc_mat
 
 	var p_mesh := SphereMesh.new()
 	var p_mat := StandardMaterial3D.new()
 	p_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	p_mat.albedo_color = Color(0.4, 0.8, 1.0, 0.8)
+	# Additive + emissive so a skin's particle_color reads as glowing embers
+	# rather than flat dots, and so the tint is visible against the glass.
+	p_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	p_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	p_mat.emission_enabled = true
+	p_mat.emission = Color(0.4, 0.8, 1.0)
+	p_mat.emission_energy_multiplier = 2.0
+	p_mat.vertex_color_use_as_albedo = true
 	p_mesh.material = p_mat
 	p_mesh.radius = 0.03
 	p_mesh.height = 0.06
 	particles_node.draw_pass_1 = p_mesh
+	_particle_mat = p_mat
 	frame_root.add_child(particles_node)
-
-	# 5. Stained Glass Card Panes Container
-	panes_root = Node3D.new()
-	panes_root.name = "PanesRoot"
-	frame_root.add_child(panes_root)
-
-	_create_card_panes(3)
-
-	# 6. Shoulder Shard-Light Tether Line
-	_tether_mat = StandardMaterial3D.new()
-	_tether_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_tether_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_tether_mat.albedo_color = Color(0.4, 0.8, 1.0, 0.6)
-
-	tether_line = MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.008
-	cyl.bottom_radius = 0.008
-	cyl.height = 1.0
-	tether_line.mesh = cyl
-	tether_line.material_override = _tether_mat
-	add_child(tether_line)
 
 
 func _create_card_panes(count: int) -> void:
@@ -277,6 +399,43 @@ func apply_skin(skin_data: ReliquaryLanternSkinData) -> void:
 
 	if _tether_mat:
 		_tether_mat.albedo_color = Color(skin_data.particle_color.r, skin_data.particle_color.g, skin_data.particle_color.b, 0.6)
+
+	# Ember motes: tint + speed. This is the visible payoff of the skin's
+	# particle_color / orbit_speed fields — without it, 67 of the 70 skins
+	# would share identical white-blue embers regardless of rarity.
+	_apply_particle_appearance(skin_data)
+
+
+## Push the skin's particle_color and orbit_speed into the live ember system.
+## Split out of apply_skin() so tests can assert the particle nodes specifically,
+## and so a future real-model swap only has to re-point the two material members.
+func _apply_particle_appearance(skin_data: ReliquaryLanternSkinData) -> void:
+	var pc: Color = skin_data.particle_color
+
+	# 1. Draw-pass mesh material — the mote's visible colour + glow.
+	if _particle_mat:
+		_particle_mat.albedo_color = pc
+		_particle_mat.emission = Color(pc.r, pc.g, pc.b)
+
+	if _particle_proc_mat:
+		# 2. Process material colour — GPUParticles3D modulates the draw-pass
+		# material by this, so it must match or the mesh tint gets washed out.
+		_particle_proc_mat.color = pc
+
+		# 3. Orbit / spin scaled by the skin's orbit_speed. Always derived from
+		# the const baselines (never from the current live value) so equipping
+		# the same skin repeatedly is idempotent.
+		var spd: float = maxf(skin_data.orbit_speed, 0.0)
+		var orbit: float = EMBER_BASE_ORBIT_VELOCITY * spd
+		_particle_proc_mat.orbit_velocity_min = orbit
+		_particle_proc_mat.orbit_velocity_max = orbit
+		_particle_proc_mat.angular_velocity_min = -EMBER_BASE_ANGULAR_VELOCITY * spd
+		_particle_proc_mat.angular_velocity_max = EMBER_BASE_ANGULAR_VELOCITY * spd
+
+	# 4. Emission rate follows orbit_speed too, so a "faster" lantern also feels
+	# livelier rather than just spinning the same sparse motes quicker.
+	if particles_node:
+		particles_node.speed_scale = maxf(skin_data.orbit_speed, 0.0)
 
 
 func set_delve_stance(delving: bool) -> void:

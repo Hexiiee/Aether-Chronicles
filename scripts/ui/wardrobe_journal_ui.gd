@@ -4,9 +4,10 @@ extends Control
 ## WARDROBE JOURNAL & COSMETIC BOUTIQUE UI
 ## Full interactive UI for:
 ##   1. Hero Card Skins Collection (150 skins - browse, filter, equip)
-##   2. Free Moplet (Aetherling) Color Customizer
-##   3. Weekly 50-Item Cosmetic Boutique Shop (Tokens & Real-Money IAP stub)
-##   4. Monthly Login Streak Rewards
+##   2. Reliquary Lantern Skins (70 skins, F -> SSS+ - browse, filter, equip)
+##   3. Free Moplet (Aetherling) Color Customizer
+##   4. Weekly 50-Item Cosmetic Boutique Shop (Tokens & Real-Money IAP stub)
+##   5. Monthly Login Streak Rewards
 ## =============================================================================
 
 @onready var tab_container: TabContainer = $VBox/TabContainer
@@ -34,6 +35,22 @@ extends Control
 ## for horizontal space.
 @onready var tier_filter_option: OptionButton = $VBox/TabContainer/HeroSkins/Body/FilterRow/TierFilter
 
+# Lantern Skins tab — mirrors the Hero Skins tab structure exactly (same card
+# layout, same filter row, same detail panel), but equips through the cosmetic
+# slot path: WardrobeManager.equip_cosmetic("lantern", id).
+@onready var lantern_grid: GridContainer = $VBox/TabContainer/LanternSkins/Body/HBox/Scroll/VBoxFilter/LanternGrid
+@onready var lantern_tier_filter: OptionButton = $VBox/TabContainer/LanternSkins/Body/FilterRow/TierFilter
+@onready var lantern_detail_title: Label = $VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/TitleLabel
+@onready var lantern_detail_tier: Label = $VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/TierLabel
+@onready var lantern_detail_stats: Label = $VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/StatsLabel
+@onready var lantern_detail_lore: Label = $VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/LoreLabel
+@onready var lantern_detail_source: Label = $VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/SourceLabel
+@onready var lantern_equip_button: Button = $VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/EquipButton
+@onready var lantern_frame_swatch: ColorRect = $VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/SwatchRow/FrameSwatch
+@onready var lantern_glass_swatch: ColorRect = $VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/SwatchRow/GlassSwatch
+@onready var lantern_flame_swatch: ColorRect = $VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/SwatchRow/FlameSwatch
+@onready var lantern_particle_swatch: ColorRect = $VBox/TabContainer/LanternSkins/Body/HBox/DetailPanel/VBox/SwatchRow/ParticleSwatch
+
 # Shop tab
 @onready var shop_grid: GridContainer = $VBox/TabContainer/BoutiqueShop/VBox/Scroll/ShopGrid
 @onready var wishlist_button: Button = $VBox/TabContainer/BoutiqueShop/VBox/WishlistBar/SetWishlistButton
@@ -45,9 +62,12 @@ extends Control
 @onready var login_status_label: Label = $VBox/TabContainer/MonthlyLogin/VBox/StatusLabel
 
 const SkinDataClass := preload("res://scripts/systems/hero_skin_data.gd")
+const LanternSkinDataClass := preload("res://scripts/systems/reliquary_lantern_skin_data.gd")
 
 var _selected_skin_data = null
 var _skin_catalog: Array = []
+var _selected_lantern_data = null
+var _lantern_catalog: Array = []
 
 func _ready() -> void:
 	if back_button:
@@ -71,9 +91,11 @@ func _ready() -> void:
 			bar.size.y = maxf(bar.size.y, 40.0)
 
 	_load_skin_catalog()
+	_load_lantern_catalog()
 	_update_currency_display()
 	_setup_moplet_customizer()
 	_setup_skins_tab()
+	_setup_lantern_tab()
 	_setup_shop_tab()
 	_setup_login_tab()
 
@@ -81,6 +103,12 @@ func _ready() -> void:
 	if wm:
 		wm.inventory_updated.connect(_on_inventory_updated)
 		wm.hero_skin_changed.connect(func(_h, _s): _refresh_skins_grid())
+		# Keep the lantern grid's EQUIPPED badge in sync when the slot changes
+		# from anywhere (shop grant, save load, another UI), not just this tab.
+		wm.equipment_changed.connect(func(slot, _id):
+			if slot == "lantern":
+				_refresh_lantern_grid()
+		)
 
 	# Smooth tab-switch transition (visual only): fade + slide the incoming tab
 	# panel in instead of an instant cut. Pure presentation; no logic changed.
@@ -120,6 +148,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_inventory_updated() -> void:
 	_update_currency_display()
 	_refresh_skins_grid()
+	_refresh_lantern_grid()
 	_refresh_shop_grid()
 	_refresh_login_grid()
 
@@ -271,7 +300,245 @@ func _on_equip_selected_skin() -> void:
 		_select_skin(_selected_skin_data)
 
 # ---------------------------------------------------------------------------
-# TAB 2: FREE MOPLET (AETHERLING) MULTI-PART COLOR + FACE CUSTOMIZER
+# TAB 2: RELIQUARY LANTERN SKINS (70 SKINS, F -> SSS+)
+# ---------------------------------------------------------------------------
+# Reuses the Hero Skins card pattern verbatim (PanelContainer -> Margin -> VBox
+# with name / tier / status / Select). The only structural differences are:
+#   * the catalog is ReliquaryLanternSkinData, which has a 10-tier ladder
+#     (F..SSS+) instead of the hero skins' 5 tiers, and
+#   * equipping goes through the cosmetic-slot API, equip_cosmetic("lantern", id),
+#     which the Aetherling protagonist already listens to via equipment_changed
+#     -> ReliquaryLantern3D.apply_skin_by_id(). No new plumbing required.
+
+## Tier ladder for the filter dropdown. Built from the resource's own TIER_INFO
+## so adding a tier there automatically appears here (no duplicated list).
+const LANTERN_ALL_TIERS_ID: int = 99
+
+func _setup_lantern_tab() -> void:
+	lantern_tier_filter.clear()
+	lantern_tier_filter.add_item("All Tiers", LANTERN_ALL_TIERS_ID)
+	for tier_idx in LanternSkinDataClass.Tier.values():
+		var info: Dictionary = LanternSkinDataClass.TIER_INFO.get(tier_idx, {})
+		lantern_tier_filter.add_item(str(info.get("label", "Tier %d" % tier_idx)), tier_idx)
+	lantern_tier_filter.item_selected.connect(func(_idx): _refresh_lantern_grid())
+
+	lantern_equip_button.pressed.connect(_on_equip_selected_lantern)
+	_refresh_lantern_grid()
+
+func _refresh_lantern_grid() -> void:
+	if lantern_grid == null:
+		return
+	for child in lantern_grid.get_children():
+		child.queue_free()
+
+	var selected_tier_filter: int = lantern_tier_filter.get_selected_id()
+	var wm = _get_wardrobe()
+	var equipped_id: String = wm.get_equipped_cosmetic("lantern") if wm else ""
+
+	for skin in _lantern_catalog:
+		if selected_tier_filter != LANTERN_ALL_TIERS_ID and int(skin.tier) != selected_tier_filter:
+			continue
+
+		var is_owned: bool = wm != null and wm.has_cosmetic(skin.skin_id)
+		var is_equipped: bool = skin.skin_id == equipped_id
+
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(160, 210)
+		card.add_theme_stylebox_override("panel", _lantern_tier_stylebox(skin, is_equipped, not is_owned))
+
+		var margin := MarginContainer.new()
+		margin.add_theme_constant_override("margin_left", 6)
+		margin.add_theme_constant_override("margin_top", 6)
+		margin.add_theme_constant_override("margin_right", 6)
+		margin.add_theme_constant_override("margin_bottom", 6)
+		card.add_child(margin)
+
+		var vbox := VBoxContainer.new()
+		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		margin.add_child(vbox)
+
+		# Lantern "portrait": there is no authored 2D art for lanterns yet, so
+		# the thumbnail is a live colour read of the skin itself (glass body +
+		# flame core + ember tint). This makes each of the 70 entries visually
+		# distinct and, crucially, previews the SAME fields the 3D lantern uses.
+		vbox.add_child(_make_lantern_thumbnail(skin))
+
+		var name_lbl := Label.new()
+		name_lbl.text = skin.skin_name
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD
+		vbox.add_child(name_lbl)
+
+		var tier_lbl := Label.new()
+		tier_lbl.text = skin.get_tier_label()
+		tier_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tier_lbl.modulate = Color(skin.get_tier_color())
+		vbox.add_child(tier_lbl)
+
+		var status_lbl := Label.new()
+		status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if is_equipped:
+			status_lbl.text = "✨ EQUIPPED"
+			status_lbl.modulate = Color(0.2, 1.0, 0.4)
+		elif is_owned:
+			status_lbl.text = "✓ OWNED"
+			status_lbl.modulate = Color(0.7, 0.9, 1.0)
+		else:
+			status_lbl.text = "🔒 LOCKED"
+			status_lbl.modulate = Color(0.6, 0.6, 0.6)
+		vbox.add_child(status_lbl)
+
+		var btn := Button.new()
+		btn.text = "Select"
+		btn.custom_minimum_size = Vector2(0, 28)
+		btn.pressed.connect(func(): _select_lantern(skin))
+		vbox.add_child(btn)
+
+		card.modulate = Color(1, 1, 1, 1) if is_owned else Color(0.5, 0.5, 0.55, 0.75)
+		lantern_grid.add_child(card)
+
+## Tier-coloured border matching the Hero Skins cards. ReliquaryLanternSkinData
+## has no create_tier_border_stylebox() of its own, so it's built here from the
+## resource's own tier colour rather than duplicating a colour table.
+func _lantern_tier_stylebox(skin, is_equipped: bool, is_locked: bool) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	var tier_color := Color(skin.get_tier_color())
+	sb.bg_color = Color(0.10, 0.12, 0.20, 0.85)
+	var w: int = 3 if is_equipped else 2
+	sb.border_width_left = w
+	sb.border_width_top = w
+	sb.border_width_right = w
+	sb.border_width_bottom = w
+	sb.border_color = Color(0.2, 1.0, 0.4) if is_equipped else tier_color
+	if is_locked:
+		sb.border_color = Color(tier_color.r, tier_color.g, tier_color.b, 0.35)
+	sb.corner_radius_top_left = 6
+	sb.corner_radius_top_right = 6
+	sb.corner_radius_bottom_left = 6
+	sb.corner_radius_bottom_right = 6
+	return sb
+
+## A small procedural preview of the lantern built from the skin's own colour
+## fields — glass housing, flame core, and an ember dot row tinted by
+## particle_color. Deliberately reads the same fields the 3D node consumes.
+func _make_lantern_thumbnail(skin) -> Control:
+	var holder := PanelContainer.new()
+	holder.custom_minimum_size = Vector2(0, 90)
+
+	var glass_sb := StyleBoxFlat.new()
+	glass_sb.bg_color = skin.glass_tint
+	glass_sb.border_width_left = 3
+	glass_sb.border_width_top = 3
+	glass_sb.border_width_right = 3
+	glass_sb.border_width_bottom = 3
+	glass_sb.border_color = skin.frame_color
+	glass_sb.corner_radius_top_left = 10
+	glass_sb.corner_radius_top_right = 10
+	glass_sb.corner_radius_bottom_left = 4
+	glass_sb.corner_radius_bottom_right = 4
+	holder.add_theme_stylebox_override("panel", glass_sb)
+
+	var inner := VBoxContainer.new()
+	inner.alignment = BoxContainer.ALIGNMENT_CENTER
+	holder.add_child(inner)
+
+	# Flame core
+	var core := ColorRect.new()
+	core.color = skin.flame_color
+	core.custom_minimum_size = Vector2(0, 34)
+	core.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	core.custom_minimum_size.x = 34
+	inner.add_child(core)
+
+	# Ember motes, tinted by particle_color (the field wired into the 3D system)
+	var embers := HBoxContainer.new()
+	embers.alignment = BoxContainer.ALIGNMENT_CENTER
+	embers.add_theme_constant_override("separation", 4)
+	for i in range(3):
+		var dot := ColorRect.new()
+		dot.color = skin.particle_color
+		dot.custom_minimum_size = Vector2(6, 6)
+		embers.add_child(dot)
+	inner.add_child(embers)
+
+	return holder
+
+func _select_lantern(skin) -> void:
+	_selected_lantern_data = skin
+	lantern_detail_title.text = skin.skin_name
+	lantern_detail_tier.text = "Tier: %s (0 COMBAT STATS)" % skin.get_tier_label()
+	lantern_detail_tier.modulate = Color(skin.get_tier_color())
+	if header_accent != null:
+		header_accent.color = Color(skin.get_tier_color())
+
+	# Surface the two fields that were previously invisible in the UI.
+	lantern_detail_stats.text = "Ember Drift: %.2fx   •   Flame Energy: %.1f" % [
+		skin.orbit_speed, skin.flame_energy
+	]
+	if lantern_frame_swatch: lantern_frame_swatch.color = skin.frame_color
+	if lantern_glass_swatch: lantern_glass_swatch.color = skin.glass_tint
+	if lantern_flame_swatch: lantern_flame_swatch.color = skin.flame_color
+	if lantern_particle_swatch: lantern_particle_swatch.color = skin.particle_color
+
+	lantern_detail_lore.text = skin.lore_snippet
+	lantern_detail_source.text = "Source: %s" % skin.acquisition_source
+
+	var wm = _get_wardrobe()
+	var is_owned: bool = wm != null and wm.has_cosmetic(skin.skin_id)
+	var is_equipped: bool = wm != null and wm.get_equipped_cosmetic("lantern") == skin.skin_id
+
+	lantern_equip_button.visible = is_owned
+	if is_equipped:
+		lantern_equip_button.text = "Equipped"
+		lantern_equip_button.disabled = true
+	else:
+		lantern_equip_button.text = "Equip Lantern"
+		lantern_equip_button.disabled = false
+
+## Equip through the SAME cosmetic-slot path the protagonist already listens to.
+## WardrobeManager.equip_cosmetic() emits equipment_changed("lantern", id), which
+## AetherlingProtagonist25D._on_equipment_changed() forwards to the live
+## ReliquaryLantern3D.apply_skin_by_id() — so the 3D lantern retints immediately.
+func equip_lantern_skin(skin_id: String) -> void:
+	var wm = _get_wardrobe()
+	if wm:
+		wm.equip_cosmetic("lantern", skin_id)
+	_refresh_lantern_grid()
+
+func _on_equip_selected_lantern() -> void:
+	if _selected_lantern_data == null:
+		return
+	equip_lantern_skin(_selected_lantern_data.skin_id)
+	_select_lantern(_selected_lantern_data)
+
+func _load_lantern_catalog() -> void:
+	_lantern_catalog.clear()
+	var wm = _get_wardrobe()
+	if wm and wm.has_method("get_all_lantern_skins"):
+		# Single source of truth — the same catalog loader the tests exercise.
+		_lantern_catalog = wm.get_all_lantern_skins()
+	else:
+		var dir := DirAccess.open("res://data/lantern_skins/")
+		if dir:
+			dir.list_dir_begin()
+			var fname := dir.get_next()
+			while fname != "":
+				if fname.ends_with(".tres"):
+					var res = load("res://data/lantern_skins/" + fname)
+					if res:
+						_lantern_catalog.append(res)
+				fname = dir.get_next()
+			dir.list_dir_end()
+
+	# Present highest rarity first so SSS+ pieces lead the grid.
+	_lantern_catalog.sort_custom(func(a, b):
+		if int(a.tier) != int(b.tier):
+			return int(a.tier) > int(b.tier)
+		return String(a.skin_name) < String(b.skin_name)
+	)
+
+# ---------------------------------------------------------------------------
+# TAB 3: FREE MOPLET (AETHERLING) MULTI-PART COLOR + FACE CUSTOMIZER
 # ---------------------------------------------------------------------------
 
 ## The five independently-coloured Moplet parts. Each has its OWN wardrobe slot
@@ -508,7 +775,7 @@ func _moplet_front_texture() -> Texture2D:
 	return null
 
 # ---------------------------------------------------------------------------
-# TAB 3: AETHERIAL COSMETIC BOUTIQUE (SHOP)
+# TAB 4: AETHERIAL COSMETIC BOUTIQUE (SHOP)
 # ---------------------------------------------------------------------------
 
 func _setup_shop_tab() -> void:
@@ -593,7 +860,7 @@ func _refresh_shop_grid() -> void:
 		shop_grid.add_child(card)
 
 # ---------------------------------------------------------------------------
-# TAB 4: MONTHLY LOGIN STREAK REWARDS
+# TAB 5: MONTHLY LOGIN STREAK REWARDS
 # ---------------------------------------------------------------------------
 
 func _setup_login_tab() -> void:

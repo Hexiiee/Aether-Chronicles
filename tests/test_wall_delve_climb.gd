@@ -29,6 +29,12 @@ const ENV_SCENE := "res://scenes/world/stonewarren_env.tscn"
 const CLIFF_GRIPS: Array[float] = [1.9, 3.7, 5.5, 7.3]
 const WALL_GRIPS: Array[float] = [1.6, 3.0, 4.4, 5.8]
 
+## Outer wall-clock backstop for any climb wait, in milliseconds. The waits below
+## are budgeted in PHYSICS TICKS (fixed simulated delta), which is the part that
+## makes them deterministic; this deadline exists only so a genuinely wedged
+## climb fails in seconds instead of hanging the CI runner forever.
+const CLIMB_DEADLINE_MS := 45000
+
 var _ran := false
 
 
@@ -55,6 +61,59 @@ static func assert_true(cond: bool, msg: String = "") -> void:
 	else:
 		_failed += 1
 		printerr("  FAIL: ", msg)
+
+
+# -----------------------------------------------------------------------------
+# Deterministic climb waiting
+#
+# The climb advances inside _physics_climb(), i.e. once per PHYSICS tick with a
+# fixed delta of 1/physics_ticks_per_second. Waiting on `process_frame` is
+# therefore meaningless as a budget: headless spins idle process frames far
+# faster than physics ticks, so a "1200 frame" budget buys an unknown and
+# machine-dependent amount of climbing (on CI it bought 6.2 s of the 8.4 s the
+# climb needs, and the suite failed at 92/3 while the climb itself was correct).
+#
+# Instead: wait on `physics_frame`, and derive the tick budget from the hero's
+# own tuning and the zone's real geometry, so the budget is exact simulated
+# time rather than a magic number. A wall-clock deadline sits outside it purely
+# as a hang guard.
+# -----------------------------------------------------------------------------
+
+## Physics ticks needed to climb from `from_y` to `to_y` at the hero's own
+## climb_speed, including one grip_pause per handhold in between, x2 margin.
+static func _climb_tick_budget(hero: Node, zone: Node, from_y: float, to_y: float) -> int:
+	var speed: float = maxf(float(hero.get("climb_speed")), 0.001)
+	var pause: float = float(hero.get("grip_pause"))
+	var holds := 0
+	for gy in (zone.grips as Array):
+		if float(gy) > from_y and float(gy) <= to_y:
+			holds += 1
+	var secs: float = maxf(to_y - from_y, 0.0) / speed + float(holds) * pause
+	var ticks := int(ceil(secs * float(Engine.physics_ticks_per_second)))
+	# x2 headroom absorbs the latch-on frames and per-grip snap rounding; the
+	# loop always breaks early on success, so headroom costs nothing when green.
+	return ticks * 2 + 120
+
+
+## Pump physics ticks until `cond` holds or the budget/deadline runs out.
+## Returns true if `cond` was satisfied. Prints why it gave up when it wasn't.
+static func _await_physics_until(tree: SceneTree, cond: Callable, budget_ticks: int, what: String) -> bool:
+	var deadline: int = Time.get_ticks_msec() + CLIMB_DEADLINE_MS
+	var ticks := 0
+	while ticks < budget_ticks:
+		if bool(cond.call()):
+			return true
+		await tree.physics_frame
+		ticks += 1
+		if Time.get_ticks_msec() > deadline:
+			printerr("  TIMEOUT (wall clock, %d ms) waiting for %s after %d physics ticks"
+				% [CLIMB_DEADLINE_MS, what, ticks])
+			return false
+	if bool(cond.call()):
+		return true
+	printerr("  TIMEOUT (budget %d physics ticks = %.1f s simulated) waiting for %s"
+		% [budget_ticks, float(budget_ticks) / float(Engine.physics_ticks_per_second), what])
+	return false
 
 
 static func run_all_tests() -> void:
@@ -153,13 +212,15 @@ static func test_climb_end_to_end() -> void:
 	var rig := _build_climb_rig(Vector3(0, 0.2, 0), Vector3(0, 0, -1.0))
 	var hero: CharacterBody3D = rig["hero"]
 	var zone: Node = rig["zone"]
-	await tree.process_frame
-	await tree.process_frame
+	await tree.physics_frame
+	await tree.physics_frame
 
 	# Surface: walking into the wall does NOT latch (no attach without delve).
+	# Waited in PHYSICS frames: the latch check lives in _physics_process, so a
+	# process-frame wait could "pass" simply because no physics tick ever ran.
 	Input.action_press("char_forward")
-	await tree.process_frame
-	await tree.process_frame
+	await tree.physics_frame
+	await tree.physics_frame
 	assert_true(hero.get("is_climbing") == false, "surface walking does not latch onto a climb face")
 	Input.action_release("char_forward")
 
@@ -173,11 +234,13 @@ static func test_climb_end_to_end() -> void:
 	hero.connect("climb_finished", func(_z): finished[0] = true)
 
 	Input.action_press("char_forward")
-	for i in 1200:
-		await tree.process_frame
-		if finished[0]:
-			break
+	var budget := _climb_tick_budget(hero, zone, hero.global_position.y, float(zone.top_y))
+	var reached_top: bool = await _await_physics_until(
+		tree, func(): return finished[0], budget, "the climb to top out")
 	Input.action_release("char_forward")
+	if not reached_top:
+		printerr("  climb stalled at y=%.2f of %.2f with %d/%d grips used"
+			% [hero.global_position.y, float(zone.top_y), grips_hit.size(), CLIFF_GRIPS.size()])
 
 	assert_true(started[0], "climb_started fired (latched onto the face)")
 	assert_true(hero.get("is_climbing") == false, "climb ended")
@@ -208,21 +271,25 @@ static func test_climb_abort_drop() -> void:
 	var rig := _build_climb_rig(Vector3(0, 0.2, 0), Vector3(0, 0, -1.0))
 	var hero: CharacterBody3D = rig["hero"]
 	var zone: Node = rig["zone"]
-	await tree.process_frame
-	await tree.process_frame
+	await tree.physics_frame
+	await tree.physics_frame
 	hero.call("toggle_delve")
 	var started := [false]
 	var aborted := [false]
 	hero.connect("climb_started", func(_z): started[0] = true)
 	hero.connect("climb_aborted", func(): aborted[0] = true)
 	Input.action_press("char_forward")
-	var climbing := false
-	for i in 300:
-		await tree.process_frame
-		if started[0] and not climbing and float(hero.global_position.y) > 0.6:
-			climbing = true
-		if climbing and float(hero.global_position.y) >= 1.7:
-			break
+	# Climb just past the first ledge (1.9 m) before dropping off. Same
+	# physics-tick budgeting as Test 2 — no magic frame count.
+	const DROP_AT_Y := 1.7
+	var budget := _climb_tick_budget(hero, zone, hero.global_position.y, DROP_AT_Y)
+	var got_high_enough: bool = await _await_physics_until(
+		tree,
+		func(): return started[0] and float(hero.global_position.y) >= DROP_AT_Y,
+		budget,
+		"the climber to reach %.1f m" % DROP_AT_Y)
+	assert_true(got_high_enough, "climbed to %.1f m before the drop (at %.2f m)"
+		% [DROP_AT_Y, hero.global_position.y])
 	Input.action_press("char_delve")   # SPACE
 	# The abort runs inside _physics_climb, so wait PHYSICS frames (process
 	# frames can pass without a physics tick on high-refresh displays).

@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3 uid="uid://hero_gift_ceremony_scene"]
+[gd_scene load_steps=2 format=3 uid="uid://df2frrt6b0e7"]
 
 [ext_resource type="Script" path="res://scripts/world/hero_gift_ceremony.gd" id="1_ceremony"]
 

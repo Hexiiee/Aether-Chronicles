@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://map_view_component"]
+[gd_scene format=3 uid="uid://jdt66f5u1d5r"]
 
 [ext_resource type="Script" path="res://scripts/ui/map_view.gd" id="1_mapview"]
 

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://skin_hero_aether_11"]
+[gd_resource type="Resource" script_class="HeroSkinData" load_steps=2 format=3 uid="uid://r30c92e90417"]
 
 [ext_resource type="Script" path="res://scripts/systems/hero_skin_data.gd" id="1_heroskin"]
 

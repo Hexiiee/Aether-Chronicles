@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3 uid="uid://location_message_poster_scene"]
+[gd_scene load_steps=2 format=3 uid="uid://28s95lj7a4ik"]
 
 [ext_resource type="Script" path="res://scripts/ui/location_message_poster.gd" id="1_poster"]
 

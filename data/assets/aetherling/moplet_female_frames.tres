@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" script_class="SpriteFrames" load_steps=9 format=3 uid="uid://bounty25d_female_frames"]
+[gd_resource type="SpriteFrames" script_class="SpriteFrames" load_steps=9 format=3 uid="uid://n81ruconnen7"]
 
 [ext_resource type="Texture2D" path="res://data/assets/aetherling/moplet_female_idle.png" id="1_idle"]
 [ext_resource type="Texture2D" path="res://data/assets/aetherling/moplet_female_front.png" id="2_walk"]

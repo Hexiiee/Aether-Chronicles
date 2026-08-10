@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" script_class="SpriteFrames" load_steps=9 format=3 uid="uid://bounty25d_male_frames"]
+[gd_resource type="SpriteFrames" script_class="SpriteFrames" load_steps=9 format=3 uid="uid://1nq441o7s7jt"]
 
 [ext_resource type="Texture2D" path="res://data/assets/aetherling/moplet_male_idle.png" id="1_idle"]
 [ext_resource type="Texture2D" path="res://data/assets/aetherling/moplet_male_front.png" id="2_walk"]

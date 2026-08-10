@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://combat_arena"]
+[gd_scene format=3 uid="uid://eiiup1ninl3o"]
 
 [ext_resource type="Script" path="res://scripts/systems/combat_manager.gd" id="1_combat"]
 [ext_resource type="Script" path="res://scripts/ui/combat_ui.gd" id="2_ui"]

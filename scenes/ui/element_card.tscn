@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://element_card"]
+[gd_scene format=3 uid="uid://3o2gctau0g6j"]
 
 [ext_resource type="Script" path="res://scripts/ui/element_card.gd" id="1_card"]
 

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_aether_01_2"]
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://tcei846q7u7t"]
 
 [ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
 

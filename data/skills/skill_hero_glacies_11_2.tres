@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://skill_hero_glacies_11_2"]
+[gd_resource type="Resource" script_class="SkillData" load_steps=2 format=3 uid="uid://bcmcs1gnanpu"]
 
 [ext_resource type="Script" path="res://scripts/systems/skill_data.gd" id="1_skill"]
 

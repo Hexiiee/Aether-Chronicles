@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3 uid="uid://guild_board_panel_scene"]
+[gd_scene load_steps=2 format=3 uid="uid://ofnc96r6b1jl"]
 
 [ext_resource type="Script" path="res://scripts/ui/guild_board_panel.gd" id="1_board"]
 

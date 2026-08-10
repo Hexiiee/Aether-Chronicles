@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3 uid="uid://unit_25d_scene"]
+[gd_scene load_steps=6 format=3 uid="uid://98b2dope11of"]
 
 [ext_resource type="Script" path="res://scripts/entities/unit_25d.gd" id="1_unit"]
 [ext_resource type="Script" path="res://scripts/entities/character_25d.gd" id="2_char"]

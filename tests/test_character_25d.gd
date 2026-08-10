@@ -194,8 +194,8 @@ func _test_protagonist_scene() -> void:
 	var a := scene.instantiate() as AetherlingProtagonist25D
 	_subroot.add_child(a)
 	await create_timer(0.15).timeout
-	assert_true(a.sprite is AnimatedSprite3D, "protagonist sprite is AnimatedSprite3D")
-	assert_true(a.sprite.material_override is ShaderMaterial, "protagonist uses shared shader")
+	assert_true(a.rig != null, "protagonist rig (Skeleton2D/MopletRig) wired")
+	assert_true(a.billboard_sprite != null and a.billboard_sprite.material_override is ShaderMaterial, "protagonist uses shared shader")
 	assert_almost_eq(a.get_current_world_height(), 1.1, 0.05, "Moplet surface world height ~= 1.1 m (was 3.28 m before)")
 
 	# Delve toggle (deliverable 8): edge-triggered, swaps to delve animation.
@@ -203,7 +203,7 @@ func _test_protagonist_scene() -> void:
 	a.toggle_delve()
 	await create_timer(0.05).timeout
 	assert_true(a.is_delving != before, "toggle_delve flips stance")
-	assert_equals(a.sprite.animation, &"delve", "delve stance plays 'delve' animation")
+	assert_equals(a.rig_player.current_animation, &"delve", "delve stance plays 'delve' animation")
 	assert_almost_eq(a.ground_offset, -0.1, 0.001, "delve stance lowers ground_offset (burrowed)")
 	a.queue_free()
 	await create_timer(0.05).timeout

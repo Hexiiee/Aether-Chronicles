@@ -41,7 +41,38 @@ func _assert(cond: bool, msg: String) -> void:
 func _tests() -> void:
 	print("=== CHECKPOINT: MOPLET SKELETON RIG ===")
 	_test_rig_scene()
+	_test_female_rig()
 	_test_adapter_demo()
+
+
+## Verifies the real rig PNGs replaced the placeholders and import lossless /
+## without VRAM compression, and that every piece (incl. the new tail) renders
+## with its full-resolution art attached to the bone.
+func _test_real_art(skel, gender: String, tag: String) -> void:
+	var pieces := ["body", "head", "tail", "ear_l", "ear_r", "arm_l", "arm_r", "eyes", "blush", "sigil"]
+	for p in pieces:
+		var sp: Sprite2D = skel.get_piece(p)
+		_assert(sp != null, "%s: %s piece present" % [tag, p])
+		if sp == null:
+			continue
+		_assert(sp.texture != null, "%s: %s texture loaded" % [tag, p])
+		# Real art canvases are 3000-4000px wide; the old placeholders were <=120px.
+		# A wide texture proves the full-res PNG imported (not a placeholder).
+		_assert(sp.texture.get_width() >= 3000, "%s: %s uses full-res real PNG (w=%d)" % [tag, p, sp.texture.get_width()])
+		_assert_lossless_import(gender, p)
+	_assert(skel.gender == gender, "%s: rig gender is '%s'" % [tag, gender])
+
+
+func _assert_lossless_import(gender: String, piece: String) -> void:
+	var p := "res://assets/moplet_rig_source/moplet_%s_%s.png.import" % [gender, piece]
+	var f := FileAccess.open(p, FileAccess.READ)
+	if f == null:
+		_assert(false, "%s import file present" % piece)
+		return
+	var txt := f.get_as_text()
+	f.close()
+	_assert(txt.contains("compress/mode=0"), "%s import is lossless (compress/mode=0)" % piece)
+	_assert(txt.contains('"vram_texture": false'), "%s import has no VRAM compression" % piece)
 
 
 func _test_rig_scene() -> void:
@@ -69,6 +100,23 @@ func _test_rig_scene() -> void:
 	_assert(skel.get_piece("ear_l").modulate == Color(1, 1, 0) and skel.get_piece("ear_r").modulate == Color(1, 1, 0),
 		"ear slot -> both ear pieces modulate")
 
+	# Real art replaced placeholders: every piece carries its full-res PNG and the
+	# 5 wardrobe slots still tint the right real pieces.
+	_test_real_art(skel, "male", "male rig")
+
+	inst.queue_free()
+
+
+func _test_female_rig() -> void:
+	print("T3 female rig loads the female PNG set and renders real art")
+	var rig_scene := load("res://scenes/entities/rigs/moplet_female_rig.tscn") as PackedScene
+	var inst := rig_scene.instantiate()
+	self.root.add_child(inst)
+	var skel = inst.get_node_or_null("Skeleton2D")
+	_assert(skel != null, "female rig Skeleton2D/MopletRig present")
+	_assert(skel.gender == "female", "female rig gender flag set")
+	if skel != null:
+		_test_real_art(skel, "female", "female rig")
 	inst.queue_free()
 
 

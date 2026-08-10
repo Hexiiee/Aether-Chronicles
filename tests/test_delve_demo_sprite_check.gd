@@ -48,8 +48,8 @@ func _inspect_demo(demo_node: Control, draw_shapes_setting: bool) -> void:
 	assert_true(protagonist != null, "Protagonist node found")
 	
 	if protagonist:
-		var sprite = protagonist.sprite as AnimatedSprite3D
-		assert_true(sprite != null, "Protagonist AnimatedSprite3D found")
+		var rig = protagonist.rig
+		assert_true(rig != null, "Protagonist rig (Skeleton2D/MopletRig) found")
 
 	demo_node.queue_free()
 	print("Passed: %d | Failed: %d" % [_passed, _failed])

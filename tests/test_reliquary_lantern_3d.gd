@@ -1,4 +1,4 @@
-﻿extends SceneTree
+extends SceneTree
 
 ## =============================================================================
 ## LIVE INTEGRATION TEST: 3D RELIQUARY LANTERN & F->SSS+ COSMETICS

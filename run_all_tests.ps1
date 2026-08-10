@@ -94,7 +94,7 @@ foreach ($t in Get-ChildItem "$project\tests\test_*.gd" | Sort-Object Name) {
 	# run_all_tests(); dispatched through the scene harness it is never awaited and
 	# trips the 45s watchdog, so run it via --script where its _init drives the
 	# coroutine to completion.
-	$scriptStyleExceptions = @("test_stonewarren_hub", "test_moplet_feet_slot", "test_codex_coverage")
+	$scriptStyleExceptions = @("test_stonewarren_hub", "test_moplet_feet_slot", "test_codex_coverage", "test_protagonist_gear", "test_wall_delve_climb")
 	$useScript = (-not $hasRunAll) -or ($scriptStyleExceptions -contains $base)
 	$out = Join-Path $logdir ($base + ".txt")
 
@@ -117,6 +117,12 @@ foreach ($t in Get-ChildItem "$project\tests\test_*.gd" | Sort-Object Name) {
 		$passed = [int]$matches[1]; $failed = [int]$matches[2]
 		$status = if ($failed -eq 0) { "PASS" } else { "FAIL" }
 	} elseif ($txt -match 'Passed:\s*(\d+)\s*\|\s*Failed:\s*(\d+)') {
+		$passed = [int]$matches[1]; $failed = [int]$matches[2]
+		$status = if ($failed -eq 0) { "PASS" } else { "FAIL" }
+	} elseif ($txt -match 'MODEL SKIN CONTRACT:\s*(\d+)\s+Passed,\s*(\d+)\s+Failed') {
+		$passed = [int]$matches[1]; $failed = [int]$matches[2]
+		$status = if ($failed -eq 0) { "PASS" } else { "FAIL" }
+	} elseif ($txt -match 'RESULT:\s*(\d+)\s+passed,\s*(\d+)\s+failed') {
 		$passed = [int]$matches[1]; $failed = [int]$matches[2]
 		$status = if ($failed -eq 0) { "PASS" } else { "FAIL" }
 	} elseif ($txt -match 'WATCHDOG') {

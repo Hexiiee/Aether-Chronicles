@@ -1,4 +1,4 @@
-﻿extends SceneTree
+extends SceneTree
 
 ## =============================================================================
 ## LIVE INTEGRATION TEST: MOPLET FEET COSMETIC SLOT (boots)

@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://hero_card_view"]
+[gd_scene format=3 uid="uid://iphgsb7mu940"]
 
 [ext_resource type="Script" path="res://scripts/ui/hero_card_view.gd" id="1_hcv"]
 
@@ -98,6 +98,22 @@ horizontal_alignment = 1
 layout_mode = 2
 text = "★"
 horizontal_alignment = 1
+
+[node name="GearRow" type="HBoxContainer" parent="CardRoot/InfoPanel"]
+layout_mode = 2
+alignment = 1
+
+[node name="GearSwatch" type="ColorRect" parent="CardRoot/InfoPanel/GearRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(18, 18)
+color = Color(0.4, 0.4, 0.4, 1)
+visible = false
+
+[node name="GearTierLabel" type="Label" parent="CardRoot/InfoPanel/GearRow"]
+layout_mode = 2
+text = "Gear"
+horizontal_alignment = 1
+visible = false
 
 [node name="Stats" type="HBoxContainer" parent="CardRoot/InfoPanel"]
 layout_mode = 2

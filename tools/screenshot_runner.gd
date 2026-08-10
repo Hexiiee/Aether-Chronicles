@@ -108,6 +108,15 @@ func _dump_probe() -> void:
 
 
 func _apply_action(action: String) -> void:
+	# Equip a specific lantern skin before capture, e.g. SHOT_ACTION="lantern:lantern_f_01_scrap_tin".
+	# Drives the protagonist's ReliquaryLantern3D so live skin/tier verification
+	# can be photographed directly.
+	if action.begins_with("lantern:"):
+		var skin_id := action.substr("lantern:".length())
+		for node in _find_all(_target):
+			if node is ReliquaryLantern3D:
+				(node as ReliquaryLantern3D).apply_skin_by_id(skin_id)
+		return
 	match action:
 		"delve":
 			for node in _find_all(_target):

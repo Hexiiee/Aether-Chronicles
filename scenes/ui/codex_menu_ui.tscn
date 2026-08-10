@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://codex_menu_ui"]
+[gd_scene format=3 uid="uid://hdmkishim9lf"]
 
 [ext_resource type="Script" path="res://scripts/ui/codex_menu_ui.gd" id="1_codex"]
 
@@ -45,15 +45,15 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Panel/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "📖 Aetherwalker's Codex"
+text = "ðŸ“– Aetherwalker's Codex"
 
 [node name="Close" type="Button" parent="Panel/VBox/Header"]
 layout_mode = 2
-text = "✕ Close"
+text = "âœ• Close"
 
 [node name="Search" type="LineEdit" parent="Panel/VBox"]
 layout_mode = 2
-placeholder_text = "Search unlocked tips…"
+placeholder_text = "Search unlocked tipsâ€¦"
 
 [node name="Categories" type="HBoxContainer" parent="Panel/VBox"]
 layout_mode = 2
@@ -69,5 +69,5 @@ theme_override_constants/separation = 8
 
 [node name="EmptyHint" type="Label" parent="Panel/VBox"]
 layout_mode = 2
-text = "No unlocked tips match. Keep playing — tips unlock as you explore."
+text = "No unlocked tips match. Keep playing â€” tips unlock as you explore."
 visible = false

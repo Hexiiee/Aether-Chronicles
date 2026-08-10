@@ -1,8 +1,8 @@
-[gd_scene load_steps=5 format=3 uid="uid://combat_arena_25d_scene"]
+[gd_scene load_steps=5 format=3 uid="uid://l5p2t6orpj3q"]
 
 [ext_resource type="Script" path="res://scripts/ui/combat_arena_25d.gd" id="1_arena"]
 
-[ext_resource type="PackedScene" uid="uid://world_3d_stage_scene" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
+[ext_resource type="PackedScene" uid="uid://q3os5usssm4t" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
 
 [ext_resource type="Script" path="res://scripts/systems/combat_manager.gd" id="3_combat"]
 
@@ -88,7 +88,7 @@ offset_left = 10.0
 offset_top = 10.0
 offset_right = 800.0
 offset_bottom = 50.0
-text = "2.5D Combat Arena — 3D Background Stage"
+text = "2.5D Combat Arena â€” 3D Background Stage"
 
 [node name="TurnOrderContainer" type="HBoxContainer" parent="HUD/TopPanel"]
 layout_mode = 2

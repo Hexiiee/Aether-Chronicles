@@ -13,18 +13,32 @@ extends Control
 var unit_25d_scene: PackedScene = preload("res://scenes/entities/unit_25d.tscn")
 var spawned_units: Dictionary = {} # Maps Dictionary unit data -> Unit25D node
 
+# External battle configuration. Set these on the instance BEFORE add_child() from
+# a host scene (e.g. the main menu). When configured_team is non-empty the arena
+# runs a real battle from these rosters instead of the built-in demo, so the 2.5D
+# arena is reachable through normal game flow (not only by opening the scene).
+var configured_team: Array = []
+var configured_enemy: Array = []
+var configured_region: String = ""
+var configured_difficulty: String = "Normal"
+var configured_enemy_lvl: int = 1
+
 func _ready() -> void:
 	if auto_fight_button:
 		auto_fight_button.pressed.connect(_on_auto_fight_pressed)
-		
+
 	if combat_manager:
 		combat_manager.damage_dealt.connect(_on_damage_dealt)
 		combat_manager.evasion_occurred.connect(_on_evasion_occurred)
 		combat_manager.cadence_feedback.connect(_on_cadence_feedback)
 		combat_manager.attack_started.connect(_on_attack_started)
-		
-	setup_demo_25d_battle()
-	start_demo_combat()
+
+	# Host scenes drive a real battle; opening the scene directly keeps the demo.
+	if configured_team.size() > 0:
+		start_configured_battle()
+	else:
+		setup_demo_25d_battle()
+		start_demo_combat()
 
 func start_demo_combat() -> void:
 	# Build a real combat from HeroData resources (CombatManager.start_combat
@@ -57,6 +71,68 @@ func start_demo_combat() -> void:
 
 	if combat_ui and combat_ui.has_method("initialize"):
 		combat_ui.initialize(combat_manager)
+
+## Real battle driven by a host scene (main menu / team builder). Spawns 2.5D
+## billboards from the provided rosters and starts the CombatManager with them,
+## mirroring the demo path but using the caller's HeroData/FeralData teams.
+func start_configured_battle() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if (configured_difficulty == "" or configured_difficulty == "Normal") and gm != null and gm.has_method("get_selected_difficulty"):
+		configured_difficulty = gm.get_selected_difficulty()
+	if configured_enemy_lvl <= 1 and gm != null and gm.has_method("resolve_enemy_level"):
+		configured_enemy_lvl = gm.resolve_enemy_level(configured_team, configured_region)
+
+	_spawn_units_from_roster(configured_team, false)
+	_spawn_units_from_roster(configured_enemy, true)
+
+	if configured_team.size() == 0 or configured_enemy.size() == 0:
+		append_log("Configured battle skipped: empty roster.")
+		return
+
+	combat_manager.start_combat(configured_team, configured_enemy, 1, configured_region, configured_difficulty, configured_enemy_lvl)
+	_rekey_spawned_units()
+	for unit in combat_manager.player_team + combat_manager.enemy_team:
+		var node := spawned_units.get(unit) as Unit25D
+		if node != null:
+			node.max_hp = unit.max_hp
+			node.current_hp = unit.hp
+
+	if combat_ui and combat_ui.has_method("initialize"):
+		combat_ui.initialize(combat_manager)
+	append_log("2.5D battle started: %d vs %d." % [configured_team.size(), configured_enemy.size()])
+
+## Spawn 2.5D billboards for a roster of HeroData/FeralData, keyed by the source
+## resource so _rekey_spawned_units() can later map them to CombatManager units
+## by display name. Used by the configured-battle path (the demo builds its own
+## hardcoded specs).
+func _spawn_units_from_roster(roster: Array, is_enemy: bool) -> void:
+	for i in range(roster.size()):
+		var data = roster[i]
+		if data == null:
+			continue
+		var spawn_pos := stage_3d.get_enemy_spawn_pos(i) if is_enemy else stage_3d.get_player_spawn_pos(i)
+		var u_node: Unit25D = unit_25d_scene.instantiate()
+		u_node.unit_name = data.get("display_name")
+		u_node.element_name = ElementData.get_element_name(int(data.get("primary_element")))
+		u_node.is_enemy = is_enemy
+		# Gear visual (Section 27.3): show the hero's equipped tier on the
+		# combat billboard, mirroring the protagonist's floating gear primitive.
+		var hid := ""
+		if data != null:
+			hid = data.id if "id" in data else str(data.get("id", ""))
+		var gm = get_node_or_null("/root/GameManager")
+		if gm != null and gm.get("progression") != null and hid != "":
+			u_node.gear_tier = gm.progression.get_equipped_gear(hid)
+		var hp: int = 500
+		if data.has_method("get_total_stats"):
+			var stats: Dictionary = data.get_total_stats(1)
+			hp = int(stats.get("HP", 500))
+		u_node.max_hp = hp
+		u_node.current_hp = hp
+		stage_3d.add_child(u_node)
+		u_node.global_position = spawn_pos
+		u_node.base_position_3d = spawn_pos
+		spawned_units[data] = u_node
 
 func _rekey_spawned_units() -> void:
 	# The demo spawned Unit25D nodes keyed by spec dict; remap them to the

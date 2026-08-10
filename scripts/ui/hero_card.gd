@@ -1,12 +1,16 @@
 extends Control
 class_name HeroCard
 
+const GearPassiveDataClass := preload("res://scripts/systems/gear_passive_data.gd")
+
 signal selected(hero: HeroData)
 signal deselected(hero: HeroData)
 
 @onready var name_label: Label = _get_node_by_name("NameLabel") as Label
 @onready var element_label: Label = _get_node_by_name("ElementLabel") as Label
 @onready var select_button: Button = _get_node_by_name("SelectButton") as Button
+@onready var gear_swatch: ColorRect = _get_node_by_name("GearSwatch") as ColorRect
+@onready var gear_tier_label: Label = _get_node_by_name("GearTierLabel") as Label
 
 var hero: HeroData = null
 var is_selected: bool = false
@@ -45,6 +49,33 @@ func set_hero(hero_data: HeroData) -> void:
 		else:
 			element_label.text = ElementData.get_element_name(primary)
 			element_label.modulate = _element_color(primary)
+	_refresh_gear_badge()
+
+## Drive the gear badge from the hero's currently equipped gear tier
+## (Section 27.3), resolved through ProgressionManager.get_equipped_gear().
+func _refresh_gear_badge() -> void:
+	var tier := ""
+	if hero != null and hero.id != "":
+		var gm = get_node_or_null("/root/GameManager")
+		if gm != null and gm.get("progression") != null:
+			tier = gm.progression.get_equipped_gear(hero.id)
+	set_gear_tier(tier)
+
+## tier: "" = none (badge hidden); else a GearPassiveData tier string. Safe to
+## call directly (tests / external drivers) without a live GameManager.
+func set_gear_tier(tier: String) -> void:
+	if gear_swatch == null or gear_tier_label == null:
+		return
+	if tier == "" or not GearPassiveDataClass.TIER_COLOR.has(tier):
+		gear_swatch.visible = false
+		gear_tier_label.visible = false
+		return
+	gear_swatch.visible = true
+	gear_tier_label.visible = true
+	var col: Color = GearPassiveDataClass.tier_color(tier)
+	gear_swatch.color = col
+	gear_tier_label.text = "Gear %s" % tier
+	gear_tier_label.modulate = col
 
 func set_selected(p_selected: bool) -> void:
 	is_selected = p_selected

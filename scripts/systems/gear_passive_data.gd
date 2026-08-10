@@ -97,8 +97,39 @@ const PASSIVES: Dictionary = {
 		"description": "+15% ALL stats and amplify one elemental reaction (x1.25).",
 		"coefficient": 0.15, "magnitude2": 0.25,
 		"tags": ["all_stats", "reaction_amp", "passive"],
-	},
+	}
 }
+
+# --- Tier -> appearance ladder (reused from the lantern's rarity ladder) ------
+# Drives the GREY-BOX gear visual: a floating tier-tinted primitive on the
+# protagonist. Colours mirror ReliquaryLanternSkinData.TIER_INFO so gear reads on
+# the same F->SSS+ rarity scale as the lantern. Gear has 9 tiers (no separate
+# SSS vs SSS+), so SSS+ maps to the lantern's prismatic top.
+const TIER_COLOR: Dictionary = {
+	"F":    "#808080",  # Scrap — Gray
+	"E":    "#4A7C59",  # Common — Dull Green
+	"D":    "#2ECC71",  # Sturdy — Green
+	"C":    "#3498DB",  # Fine — Blue
+	"B":    "#1F4E79",  # Superior — Deep Blue
+	"A":    "#9B59B6",  # Rare — Purple
+	"S":    "#E91E63",  # Epic — Magenta
+	"SS":   "#F1C40F",  # Mythic — Gold
+	"SSS+": "#FF6EFF",  # Aetherial — Prismatic
+}
+# Emission ramp so higher tiers actually glow (grey-box stand-in for real art).
+const TIER_EMISSION: Dictionary = {
+	"F":    0.0,  "E": 0.0,  "D": 0.0,
+	"C":    0.15, "B": 0.35, "A": 0.6,
+	"S":    1.0,  "SS": 1.6,  "SSS+": 2.4,
+}
+
+## Tier appearance colour (Color), or white if unknown.
+static func tier_color(tier: String) -> Color:
+	return Color.from_string(TIER_COLOR.get(tier, "#FFFFFF"), Color.WHITE)
+
+## Tier emission energy (float), or 0.0 if unknown.
+static func tier_emission(tier: String) -> float:
+	return float(TIER_EMISSION.get(tier, 0.0))
 
 ## Stat seed dict for a tier, or empty if unknown.
 static func stat_seed(tier: String) -> Dictionary:

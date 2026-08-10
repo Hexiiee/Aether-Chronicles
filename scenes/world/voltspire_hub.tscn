@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3 uid="uid://voltspire_hub_scene"]
+[gd_scene load_steps=3 format=3 uid="uid://84cc3blb74n3"]
 
 [ext_resource type="Script" path="res://scripts/world/voltspire_hub.gd" id="1_hub"]
 [ext_resource type="PackedScene" uid="aetherling_protagonist_25d_scene" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="2_prot"]
@@ -56,7 +56,7 @@ theme_override_constants/separation = 15
 custom_minimum_size = Vector2(160, 40)
 layout_mode = 2
 size_flags_vertical = 4
-text = "← Back to Stonewarren"
+text = "â† Back to Stonewarren"
 
 [node name="RegionLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
 layout_mode = 2

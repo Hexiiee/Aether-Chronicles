@@ -56,6 +56,23 @@ var hero_records: Dictionary = {}
 var aetherling_level: int = 1
 var aetherling_exp: int = 0
 
+# --- Aetherling (Protagonist) equipped gear (player-level slot) --------------
+# The protagonist is the Aetherling (account-level), NOT a battle hero in
+# hero_records, so its gear lives here rather than in hero_records[hero_id].
+# Read by the protagonist on _ready to drive the floating gear visual.
+var player_gear_tier: String = ""
+
+## Equip the protagonist's gear tier. Returns true on change.
+func equip_player_gear(tier: String) -> bool:
+	if player_gear_tier == tier:
+		return false
+	player_gear_tier = tier
+	return true
+
+## The protagonist's equipped gear tier, or "" if none.
+func get_player_gear() -> String:
+	return player_gear_tier
+
 # --- Shard spend callback: set by the owner (e.g. GameManager wires this to
 # PlayerWallet.spend_shard). Signature: (element:int, count:int) -> bool.
 var spend_shards_callback: Callable = Callable()
@@ -245,6 +262,7 @@ func save_progress() -> void:
 	var data := {
 		"aetherling_level": aetherling_level,
 		"aetherling_exp": aetherling_exp,
+		"player_gear_tier": player_gear_tier,
 		"hero_records": hero_records
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -263,6 +281,7 @@ func load_progress() -> void:
 		if data is Dictionary:
 			aetherling_level = int(data.get("aetherling_level", 1))
 			aetherling_exp = int(data.get("aetherling_exp", 0))
+			player_gear_tier = str(data.get("player_gear_tier", ""))
 			hero_records = data.get("hero_records", {})
 
 

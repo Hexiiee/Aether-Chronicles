@@ -1,6 +1,8 @@
 extends Control
 class_name HeroCardView
 
+const GearPassiveDataClass := preload("res://scripts/systems/gear_passive_data.gd")
+
 ## Interactive 2.5D Hero Card View — Aetherial Chronicles
 ##
 ## A rich, multi-layered card component that renders any HeroData as a visually
@@ -43,6 +45,8 @@ signal card_debug(step: String, ok: bool, detail: String)
 @onready var element_icon: TextureRect = $CardRoot/InfoPanel/ElementIcon
 @onready var tier_label: Label = $CardRoot/InfoPanel/TierLabel
 @onready var rarity_stars: Label = $CardRoot/InfoPanel/RarityStars
+@onready var gear_swatch: ColorRect = $CardRoot/InfoPanel/GearRow/GearSwatch as ColorRect
+@onready var gear_tier_label: Label = $CardRoot/InfoPanel/GearRow/GearTierLabel as Label
 @onready var stat_hp: Label = $CardRoot/InfoPanel/Stats/HP/HP_Label
 @onready var stat_atk: Label = $CardRoot/InfoPanel/Stats/ATK/ATK_Label
 @onready var stat_def: Label = $CardRoot/InfoPanel/Stats/DEF/DEF_Label
@@ -111,6 +115,8 @@ func set_hero(hero_data: HeroData, level: int = 1) -> void:
 	_apply_info_panel(level)
 	var info_ok := name_label != null and name_label.text == hero.display_name
 	card_debug.emit("apply_info_panel", info_ok, "name='%s' (expected '%s')" % [name_label.text if name_label != null else "?", hero.display_name])
+	_apply_gear_badge()
+	card_debug.emit("apply_gear_badge", true, "gear badge set")
 	_apply_particles()
 	card_debug.emit("apply_particles", true, "emitting=%s" % (particle_layer.emitting if particle_layer else false))
 	card_debug.emit("set_hero:done", true, "card populated")
@@ -358,6 +364,34 @@ func _apply_info_panel(level: int) -> void:
 		if icon:
 			var ip := "res://assets/ui/cards/icons/icon_%s.png" % icon_name
 			icon.texture = _load_baked_texture(ip)
+
+
+func _apply_gear_badge() -> void:
+	if hero == null:
+		return
+	var tier := ""
+	if hero.id != "":
+		var gm = get_node_or_null("/root/GameManager")
+		if gm != null and gm.get("progression") != null:
+			tier = gm.progression.get_equipped_gear(hero.id)
+	set_gear_tier(tier)
+
+
+## tier: "" = none (badge hidden); else a GearPassiveData tier string. Safe to
+## call directly (tests / external drivers) without a live GameManager.
+func set_gear_tier(tier: String) -> void:
+	if gear_swatch == null or gear_tier_label == null:
+		return
+	if tier == "" or not GearPassiveDataClass.TIER_COLOR.has(tier):
+		gear_swatch.visible = false
+		gear_tier_label.visible = false
+		return
+	gear_swatch.visible = true
+	gear_tier_label.visible = true
+	var col: Color = GearPassiveDataClass.tier_color(tier)
+	gear_swatch.color = col
+	gear_tier_label.text = "Gear %s" % tier
+	gear_tier_label.modulate = col
 
 
 func _apply_particles() -> void:

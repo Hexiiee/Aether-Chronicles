@@ -1,10 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://aetherling_delve_demo_scene"]
+[gd_scene load_steps=5 format=3 uid="uid://2h1euncj9q7m"]
 
 [ext_resource type="Script" path="res://scripts/ui/aetherling_delve_demo.gd" id="1_demo"]
 
-[ext_resource type="PackedScene" uid="uid://world_3d_stage_scene" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
+[ext_resource type="PackedScene" uid="uid://q3os5usssm4t" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
 
-[ext_resource type="PackedScene" uid="uid://aetherling_protagonist_25d_scene" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_protagonist"]
+[ext_resource type="PackedScene" uid="uid://stts911u6iof" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_protagonist"]
 
 [node name="AetherlingDelveDemo" type="Control"]
 layout_mode = 3
@@ -50,12 +50,12 @@ theme_override_constants/separation = 15
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 size_flags_vertical = 4
-text = "← Back"
+text = "â† Back"
 
 [node name="TitleLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 4
-text = "Aetherling Protagonist (Moplet) — 2.5D Delve Burrowing Demo"
+text = "Aetherling Protagonist (Moplet) â€” 2.5D Delve Burrowing Demo"
 
 [node name="StatusPanel" type="PanelContainer" parent="HUD"]
 layout_mode = 0

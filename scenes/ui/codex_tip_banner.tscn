@@ -1,8 +1,9 @@
-[gd_scene format=3 uid="uid://codex_tip_banner"]
+[gd_scene format=3 uid="uid://0jijpg9e2med"]
 
 [ext_resource type="Script" path="res://scripts/ui/codex_tip_banner.gd" id="1_banner"]
 
 [node name="CodexTipBanner" type="Control"]
+script = ExtResource("1_banner")
 layout_mode = 3
 anchors_preset = 7
 anchor_left = 0.5
@@ -61,4 +62,4 @@ grow_horizontal = 0
 grow_vertical = 0
 text = "x"
 
-[connection signal="pressed" from="Close" to="." method="_on_close_pressed"]
+[connection signal="pressed" from="Close" to="." method="_dismiss"]

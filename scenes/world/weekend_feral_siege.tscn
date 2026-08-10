@@ -1,8 +1,8 @@
-[gd_scene load_steps=4 format=3 uid="uid://weekend_feral_siege_scene"]
+[gd_scene load_steps=4 format=3 uid="uid://lksqnb4221g4"]
 
 [ext_resource type="Script" path="res://scripts/world/weekend_feral_siege.gd" id="1_siege"]
 
-[ext_resource type="PackedScene" uid="uid://world_3d_stage_scene" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
+[ext_resource type="PackedScene" uid="uid://q3os5usssm4t" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
 
 [node name="WeekendFeralSiege" type="Control"]
 layout_mode = 3
@@ -46,12 +46,12 @@ theme_override_constants/separation = 15
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 size_flags_vertical = 4
-text = "← Back"
+text = "â† Back"
 
 [node name="TitleLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 4
-text = "Weekend Feral Siege — the Hollow Gate's Tide"
+text = "Weekend Feral Siege â€” the Hollow Gate's Tide"
 
 [node name="StatusPanel" type="PanelContainer" parent="HUD"]
 layout_mode = 0

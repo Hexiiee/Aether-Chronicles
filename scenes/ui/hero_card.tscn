@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://hero_card"]
+[gd_scene format=3 uid="uid://b93pu33tt4h2"]
 
 [ext_resource type="Script" path="res://scripts/ui/hero_card.gd" id="1_hero"]
 
@@ -39,6 +39,22 @@ autowrap_mode = 2
 layout_mode = 2
 text = "Element"
 horizontal_alignment = 1
+
+[node name="GearRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="GearSwatch" type="ColorRect" parent="Panel/Margin/VBox/GearRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(18, 18)
+color = Color(0.4, 0.4, 0.4, 1)
+visible = false
+
+[node name="GearTierLabel" type="Label" parent="Panel/Margin/VBox/GearRow"]
+layout_mode = 2
+text = "Gear"
+horizontal_alignment = 1
+visible = false
 
 [node name="Spacer" type="Control" parent="Panel/Margin/VBox"]
 layout_mode = 2

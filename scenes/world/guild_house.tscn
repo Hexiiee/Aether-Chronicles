@@ -1,8 +1,8 @@
-[gd_scene load_steps=18 format=3 uid="uid://guild_house_scene"]
+[gd_scene load_steps=18 format=3 uid="uid://i2dfoa74la5i"]
 
 [ext_resource type="Script" path="res://scripts/world/guild_house.gd" id="1_house"]
-[ext_resource type="PackedScene" uid="uid://world_3d_stage_scene" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
-[ext_resource type="PackedScene" uid="uid://aetherling_protagonist_25d_scene" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
+[ext_resource type="PackedScene" uid="uid://q3os5usssm4t" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
+[ext_resource type="PackedScene" uid="uid://stts911u6iof" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
 [ext_resource type="Script" path="res://scripts/world/guild_resource_node.gd" id="4_res"]
 [ext_resource type="Script" path="res://scripts/world/guild_build_pad.gd" id="5_pad"]
 [ext_resource type="Script" path="res://scripts/world/guild_defense_trigger.gd" id="6_def"]
@@ -153,7 +153,7 @@ theme_override_constants/separation = 15
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 size_flags_vertical = 4
-text = "← Back to Hub"
+text = "â† Back to Hub"
 
 [node name="RegionLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
 layout_mode = 2

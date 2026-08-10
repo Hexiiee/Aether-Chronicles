@@ -78,7 +78,8 @@ func _category_color(cat: int) -> Color:
 func _connect_close() -> void:
 	if close_button:
 		close_button.focus_mode = Control.FOCUS_NONE
-		close_button.pressed.connect(_dismiss)
+	# Close button is wired to _dismiss via the scene [connection] block, so it
+	# is not connected here (double-connect would error).
 	# Click anywhere on the banner (except it being a control that eats input)
 	# also dismisses. Root is IGNORE-filtered, so we bind on gui_input.
 	gui_input.connect(func(_ev): _dismiss())

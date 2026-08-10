@@ -1,7 +1,7 @@
-[gd_scene format=3 uid="uid://team_builder"]
+[gd_scene format=3 uid="uid://2n30t6i4qhn4"]
 
 [ext_resource type="Script" path="res://scripts/ui/team_builder.gd" id="1_builder"]
-[ext_resource type="PackedScene" uid="uid://hero_card_view" path="res://scenes/ui/hero_card_view.tscn" id="2_hcv"]
+[ext_resource type="PackedScene" uid="uid://iphgsb7mu940" path="res://scenes/ui/hero_card_view.tscn" id="2_hcv"]
 
 [node name="TeamBuilder" type="Control"]
 layout_mode = 3
@@ -36,7 +36,7 @@ theme_override_constants/separation = 20
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 size_flags_vertical = 4
-text = "← Back"
+text = "â† Back"
 
 [node name="TitleLabel" type="Label" parent="TopHBox"]
 layout_mode = 2
@@ -158,31 +158,31 @@ theme_override_constants/separation = 6
 
 [node name="StatHP" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "HP   —"
+text = "HP   â€”"
 
 [node name="StatATK" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "ATK  —"
+text = "ATK  â€”"
 
 [node name="StatDEF" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "DEF  —"
+text = "DEF  â€”"
 
 [node name="StatSPD" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "SPD  —"
+text = "SPD  â€”"
 
 [node name="StatCRT" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "CRT  —"
+text = "CRT  â€”"
 
 [node name="StatEVA" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "EVA  —"
+text = "EVA  â€”"
 
 [node name="StatLCK" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "LCK  —"
+text = "LCK  â€”"
 
 [node name="GearPanel" type="VBoxContainer" parent="RightPanel/TabBody"]
 layout_mode = 2
@@ -196,15 +196,15 @@ text = "Equip cosmetics & gear via the Wardrobe's paperdoll slots (Head / Feet /
 
 [node name="GearHead" type="Label" parent="RightPanel/TabBody/GearPanel"]
 layout_mode = 2
-text = "Head: —"
+text = "Head: â€”"
 
 [node name="GearFeet" type="Label" parent="RightPanel/TabBody/GearPanel"]
 layout_mode = 2
-text = "Feet: —"
+text = "Feet: â€”"
 
 [node name="GearFace" type="Label" parent="RightPanel/TabBody/GearPanel"]
 layout_mode = 2
-text = "Face: —"
+text = "Face: â€”"
 
 [node name="SkillsPanel" type="VBoxContainer" parent="RightPanel/TabBody"]
 layout_mode = 2
@@ -223,12 +223,12 @@ theme_override_constants/separation = 8
 
 [node name="StarTierLabel" type="Label" parent="RightPanel/TabBody/StarUpPanel"]
 layout_mode = 2
-text = "★ 1"
+text = "â˜… 1"
 
 [node name="ShardProgress" type="Label" parent="RightPanel/TabBody/StarUpPanel"]
 layout_mode = 2
 autowrap_mode = 2
-text = "Shards vs next star: —"
+text = "Shards vs next star: â€”"
 
 [node name="StarUpButton" type="Button" parent="RightPanel/TabBody/StarUpPanel"]
 layout_mode = 2

@@ -322,8 +322,10 @@ func _open_team_builder() -> void:
 	team_builder.team_confirmed.connect(_start_combat)
 
 func _start_combat(team: Array[HeroData]) -> void:
-	var arena = preload("res://scenes/combat/combat_arena.tscn").instantiate()
-	get_tree().current_scene.add_child(arena)
+	# Launch the 2.5D combat arena (3D stage + billboard units) instead of the
+	# old 2D scene. The arena starts the real battle itself once it is in the
+	# tree, so we hand it the rosters + region/difficulty/level up front.
+	var arena = preload("res://scenes/combat/combat_arena_25d.tscn").instantiate() as CombatArena25D
 
 	# Build a random Feral encounter (2-3 Ferals from data/ferals/)
 	var feral_pool: Array = _load_feral_pool()
@@ -347,26 +349,23 @@ func _start_combat(team: Array[HeroData]) -> void:
 						enemy_team.append(resource)
 				file = dir.get_next()
 
-	# Section 27.1 / enemy scaling: enemies track the squad's average level,
-	# clamped to the current region's danger_tier band. Resolve via GameManager
-	# (falls back to level 1 before progression exists).
-	var combat_manager = arena as CombatManager
-	if combat_manager:
-		var gm := get_node_or_null("/root/GameManager")
-		var region_id := ""
-		var enemy_lvl := 1
-		var difficulty := "Normal"
-		if gm != null:
-			region_id = gm.world_manager.current_region_id if gm.world_manager != null else ""
-			enemy_lvl = gm.resolve_enemy_level(team, region_id)
-			# Section 24 — pass the player's selected difficulty tier through so
-			# CombatManager._create_unit scales enemy stats (Hard = 1.25x, etc.).
-			difficulty = gm.get_selected_difficulty()
-		combat_manager.start_combat(team, enemy_team, 1, region_id, difficulty, enemy_lvl)
+	# Section 27.1 / enemy scaling + Section 24 difficulty: resolve via
+	# GameManager (falls back gracefully before progression/region exists).
+	var gm := get_node_or_null("/root/GameManager")
+	var region_id := ""
+	var enemy_lvl := 1
+	var difficulty := "Normal"
+	if gm != null:
+		region_id = gm.world_manager.current_region_id if gm.world_manager != null else ""
+		enemy_lvl = gm.resolve_enemy_level(team, region_id)
+		difficulty = gm.get_selected_difficulty()
 
-	var combat_ui = arena.get_node_or_null("CombatUI")
-	if combat_ui and combat_ui.has_method("initialize"):
-		combat_ui.initialize(combat_manager)
+	arena.configured_team = team
+	arena.configured_enemy = enemy_team
+	arena.configured_region = region_id
+	arena.configured_difficulty = difficulty
+	arena.configured_enemy_lvl = enemy_lvl
+	get_tree().current_scene.add_child(arena)
 
 func _on_open_wardrobe() -> void:
 	var wardrobe_ui = preload("res://scenes/ui/wardrobe_journal_ui.tscn").instantiate()

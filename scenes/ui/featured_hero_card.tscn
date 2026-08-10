@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://featured_hero_card"]
+[gd_scene format=3 uid="uid://oons9spl0sf0"]
 
 [ext_resource type="Script" path="res://scripts/ui/featured_hero_card.gd" id="1_fhc"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hero_card_view.tscn" id="2_hcv"]
@@ -67,5 +67,5 @@ horizontal_alignment = 1
 
 [node name="BackStars" type="Label" parent="Flip/Back/VBox"]
 layout_mode = 2
-text = "★"
+text = "â˜…"
 horizontal_alignment = 1

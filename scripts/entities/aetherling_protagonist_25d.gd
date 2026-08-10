@@ -1,5 +1,5 @@
 class_name AetherlingProtagonist25D
-extends Character25D
+extends Character25DSkeleton
 
 ## 2.5D Aetherling Protagonist Controller (Moplet)
 ## Handles 2.5D movement, gender selection (Male/Female), and the Delve Burrowing
@@ -16,8 +16,15 @@ signal gender_changed(is_female: bool)
 signal eruption(encounter_data: Dictionary)   ## ferals erupt from the Delve (§14.7)
 signal encounter_meter_changed(ratio: float)  ## 0..1, for HUD binding
 signal delve_depth_changed(depth: int)        ## §14.3 depth stance changed
+signal climb_started(zone)                    ## Wall-Delve: latched onto a face (ClimbZoneScript)
+signal grip_reached(index: int, y: float)     ## paused at a ledge / grip-knot
+signal climb_finished(zone)                   ## pulled over the lip onto the top (ClimbZoneScript)
+signal climb_aborted                          ## dropped off / climbed back down
 
 const ENCOUNTER_MEDIUM := "loam"  ## §14.4: demo plays over baseline loam
+## Wall-Delve climb faces. Preloaded (not class_name) so a fresh checkout compiles
+## before Godot has regenerated the global class cache for climb_zone.gd.
+const ClimbZoneScript := preload("res://scripts/world/climb_zone.gd")
 
 ## §14.3 depth-stance speed scaler (Skim fastest/loudest -> Deep slowest/quietest).
 ## Mirrors the §14.7 DEPTH_MODIFIER ordering so depth trades speed for silence.
@@ -49,6 +56,20 @@ const FEMALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet
 @export var delve_speed: float = 8.5
 @export var is_delving: bool = false
 
+## Wall-Delve (vertical traversal): while burrowing, walk into a climbable face
+## (ClimbZone) and hold W to climb up, S to descend. The kit's ledge boxes and
+## grip-knot tubes sit at the real `grips` heights, so each pause is a usable hold.
+@export var climb_speed: float = 1.4       ## m/s along the face
+@export var grip_pause: float = 0.5        ## seconds rested at each handhold
+@export var attach_dist: float = 1.2       ## how close to the face the latch-on triggers
+
+## True while the Aetherling is on a wall face. Movement is handed to the climb
+## controller and the normal ground locomotion is skipped.
+var is_climbing: bool = false
+var _climb_zone: ClimbZoneScript = null
+var _climb_grip: int = -1
+var _climb_pause: float = 0.0
+
 ## §14.3 depth stance (player-controlled risk/reward dial). Drives the
 ## Encounter Meter's depth modifier and the delve movement speed.
 @export var delve_depth: EncounterMeter.Depth = EncounterMeter.Depth.MID
@@ -68,6 +89,9 @@ var _last_position: Vector3 = Vector3.ZERO
 @onready var head_slot: PaperdollSlot3D = get_node_or_null("PaperdollHead") as PaperdollSlot3D
 @onready var feet_slot: PaperdollSlot3D = get_node_or_null("PaperdollFeet") as PaperdollSlot3D
 @onready var face_slot: PaperdollSlot3D = get_node_or_null("PaperdollFace") as PaperdollSlot3D
+
+## Floating tier-tinted gear primitive (Section 27.3) — player-level slot.
+var gear_visual = null
 
 ## Per-part Moplet colour slots (§20.2 free customizer). Each is stored as its
 ## own wardrobe slot key so the parts never share a value.
@@ -107,8 +131,7 @@ func _ready() -> void:
 	reference_animation = &"idle"
 	configure_character25d()
 
-	if sprite != null:
-		apply_gender_frames()
+	apply_gender_frames()
 
 	_parent = get_parent()
 
@@ -174,6 +197,22 @@ func _ready() -> void:
 			if hex != "":
 				apply_part_color(slot_key, Color(hex))
 
+		# Equipped gear (Section 27.3): the Aetherling is a player-level concept,
+		# so its gear lives on ProgressionManager (get_player_gear), not in
+		# hero_records. Shown as a floating tier-tinted primitive; bare by default.
+		if gear_visual == null:
+			var gear_scene = load("res://scenes/entities/protagonist_gear_3d.tscn")
+			if gear_scene:
+				gear_visual = gear_scene.instantiate()
+				gear_visual.name = "ProtagonistGear"
+				add_child(gear_visual)
+		if gear_visual != null:
+			var pgear: String = ""
+			var gm = get_node_or_null("/root/GameManager")
+			if gm != null and gm.get("progression") != null:
+				pgear = gm.progression.get_player_gear()
+			gear_visual.set_gear_tier(pgear)
+
 	update_visuals()
 
 	# §14.7 — spin up the Encounter Meter and forward its HUD/eruption signals
@@ -209,9 +248,11 @@ func apply_part_color(slot_key: String, color: Color) -> void:
 	match slot_key:
 		"moplet_body_color":
 			body_color = color
-			# Go through the shared shader API (sprite_modulate), not the node's
-			# modulate property, which is inert under material_override.
-			if sprite != null:
+			# Skeleton-rig renderer: body colour hits the rig's body piece.
+			if rig != null and rig.has_method("set_part_modulate"):
+				rig.set_part_modulate("body", color)
+			# AnimatedSprite3D fallback path (shared shader API).
+			elif sprite != null:
 				sprite_modulate = color
 		"moplet_ear_color":
 			ear_color = color
@@ -236,9 +277,15 @@ func summon_hero(hero_data = null) -> void:
 
 
 func apply_gender_frames() -> void:
-	var frames := FEMALE_FRAMES if current_gender == Gender.FEMALE else MALE_FRAMES
 	var anim: StringName = &"delve" if is_delving else &"idle"
-	set_sprite_frames(frames, anim)
+	if rig != null and rig.has_method("set_gender"):
+		# Skeleton-rig renderer: gender selects the male/female piece PNG set and
+		# the rig's AnimationPlayer drives the pose (idle/walk/delve/scared).
+		rig.set_gender("female" if current_gender == Gender.FEMALE else "male")
+		play_animation(anim)
+	elif sprite != null:
+		var frames := FEMALE_FRAMES if current_gender == Gender.FEMALE else MALE_FRAMES
+		set_sprite_frames(frames, anim)
 
 
 func set_gender(gender: Gender) -> void:
@@ -287,8 +334,20 @@ func update_visuals() -> void:
 		head_slot.is_delving = is_delving
 	if feet_slot != null:
 		feet_slot.is_delving = is_delving
+	if gear_visual != null:
+		gear_visual.set_delving(is_delving)
 
-	if sprite == null:
+	# Wall-Delve: cling pose (the delve crouch reads as gripping the face).
+	if is_climbing:
+		play_animation(&"delve")
+		ground_offset = 0.0
+		if shadow_mesh:
+			shadow_mesh.visible = true
+		if dirt_particles:
+			dirt_particles.emitting = false
+		if label_3d:
+			label_3d.text = "Aetherling (Wall Delve)"
+			label_3d.modulate = Color(0.8, 0.6, 0.4)
 		return
 
 
@@ -316,9 +375,17 @@ func update_visuals() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_climbing:
+		_physics_climb(delta)
+		return
+
 	var move_dir := Vector3.ZERO
 	move_dir.x = Input.get_axis("char_left", "char_right")
 	move_dir.z = Input.get_axis("char_forward", "char_back")
+
+	# Wall-Delve: while burrowing, walk into a climbable face to latch on.
+	if is_delving and move_dir.length() > 0.2 and _try_start_climb(move_dir):
+		return
 
 	# Delve toggle: edge-triggered (just_pressed) so holding the key cannot
 	# re-fire every frame. (deliverable 8)
@@ -350,14 +417,16 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# Authored Moplet art path: walk/idle only, flip_h for left/right. Delve
-	# stays single-facing (its art is authored that way).
-	if not is_delving and sprite != null:
+	# Skeleton-rig path: walk/idle only, flip_h for left/right via the rig.
+	# Delve stays single-facing (its animation is authored that way).
+	if not is_delving and not is_climbing:
 		if move_dir.length() > 0.1:
-			if sprite.animation != &"walk":
+			if _current_state != MoveState.WALK:
+				_current_state = MoveState.WALK
 				play_animation(&"walk")
 			face_direction(move_dir.x)
-		elif sprite.animation == &"walk":
+		elif _current_state == MoveState.WALK:
+			_current_state = MoveState.IDLE
 			play_animation(&"idle")
 
 	if is_delving and move_dir.length() > 0.1:
@@ -377,6 +446,107 @@ func _physics_process(delta: float) -> void:
 			if moved > 0.0:
 				encounter_meter.add_distance(moved, delta)
 		_last_position = global_position
+
+
+# --- Wall-Delve (vertical traversal) ------------------------------------------
+# The Aetherling burrows into a climbable face (ClimbZone) and climbs hand-over-
+# hand. Each real ledge / grip-knot in the kit geometry is a pause point; the
+# top of the face pulls the character over onto the landing. SPACE drops off.
+
+func _try_start_climb(move_dir: Vector3) -> bool:
+	if get_tree() == null:
+		return false
+	var best: ClimbZoneScript = null
+	var best_d := attach_dist
+	var m2 := Vector2(move_dir.x, move_dir.z).normalized()
+	for node in get_tree().get_nodes_in_group("climbable"):
+		var zone := node as ClimbZoneScript
+		if zone == null:
+			continue
+		var to_face := Vector2(zone.grab.x - global_position.x, zone.grab.z - global_position.z)
+		var d := to_face.length()
+		if d > attach_dist:
+			continue
+		# Only latch when the player is actually walking toward the face.
+		if d > 0.05 and to_face.normalized().dot(m2) < 0.3:
+			continue
+		if d < best_d:
+			best_d = d
+			best = zone
+	if best == null:
+		return false
+	_start_climb(best)
+	return true
+
+
+func _start_climb(zone: ClimbZoneScript) -> void:
+	is_climbing = true
+	_climb_zone = zone
+	_climb_grip = -1
+	_climb_pause = 0.0
+	velocity = Vector3.ZERO
+	climb_started.emit(zone)
+	update_visuals()
+
+
+func _physics_climb(delta: float) -> void:
+	# SPACE drops off the wall; the fall back to the ground resumes normal physics.
+	if Input.is_action_just_pressed("char_delve"):
+		_abort_climb()
+		return
+	var zone := _climb_zone
+	if zone == null:
+		_abort_climb()
+		return
+
+	var dir := Input.get_axis("char_back", "char_forward")  # S = -1 (down), W = +1 (up)
+	if _climb_pause > 0.0:
+		_climb_pause -= delta
+		dir = 0.0
+
+	var y := global_position.y + dir * climb_speed * delta
+	if dir > 0.0:
+		# Pause at each real ledge / grip-knot (the kit's actual handhold heights).
+		for i in zone.grips.size():
+			var gy: float = zone.grips[i]
+			if gy > global_position.y + 0.02 and gy <= y + 0.02:
+				y = gy
+				_climb_grip = i
+				_climb_pause = grip_pause
+				grip_reached.emit(i, gy)
+				break
+		if y >= zone.top_y - 0.05:
+			_finish_climb(zone)
+			return
+	elif dir < 0.0:
+		if y <= 0.06:
+			_abort_climb()
+			return
+
+	velocity = Vector3.ZERO
+	global_position = Vector3(zone.grab.x, y, zone.grab.z)
+
+
+func _finish_climb(zone: ClimbZoneScript) -> void:
+	global_position = zone.landing
+	is_climbing = false
+	_climb_zone = null
+	_climb_grip = -1
+	_climb_pause = 0.0
+	velocity = Vector3.ZERO
+	if is_delving:
+		toggle_delve()  # stand up on top of the face
+	climb_finished.emit(zone)
+	update_visuals()
+
+
+func _abort_climb() -> void:
+	is_climbing = false
+	_climb_zone = null
+	_climb_grip = -1
+	_climb_pause = 0.0
+	climb_aborted.emit()
+	update_visuals()
 
 
 func spawn_dirt_trail_mound() -> void:

@@ -1,23 +1,16 @@
-[gd_scene load_steps=13 format=3 uid="uid://stonewarren_hub_scene"]
+[gd_scene load_steps=17 format=3 uid="uid://3h90f9cceuko"]
 
 [ext_resource type="Script" path="res://scripts/world/stonewarren_hub.gd" id="1_hub"]
-[ext_resource type="PackedScene" uid="uid://world_3d_stage_scene" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
-[ext_resource type="PackedScene" uid="uid://aetherling_protagonist_25d_scene" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
+[ext_resource type="PackedScene" path="res://scenes/world/stonewarren_env.tscn" id="2_env"]
+[ext_resource type="PackedScene" uid="uid://stts911u6iof" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
 [ext_resource type="Script" path="res://scripts/world/shard_beacon.gd" id="4_beacon"]
 [ext_resource type="Script" path="res://scripts/world/stonewarren_elder.gd" id="5_elder"]
 [ext_resource type="Script" path="res://scripts/world/guild_portal.gd" id="8_portal"]
-[ext_resource type="PackedScene" uid="uid://minimap_hud_scene" path="res://scenes/ui/minimap_hud.tscn" id="6_mini"]
-[ext_resource type="PackedScene" uid="uid://hud_icon_bar_scene" path="res://scenes/ui/hud_icon_bar.tscn" id="7_iconbar"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_hubground"]
-size = Vector3(80, 0.4, 60)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hubground"]
-albedo_color = Color(0.20, 0.17, 0.13, 1)
-roughness = 0.95
+[ext_resource type="PackedScene" uid="uid://7r7jqqe0omqt" path="res://scenes/ui/minimap_hud.tscn" id="6_mini"]
+[ext_resource type="PackedScene" uid="uid://9rq9o6fbk3jb" path="res://scenes/ui/hud_icon_bar.tscn" id="7_iconbar"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hubground"]
-size = Vector3(80, 0.4, 60)
+size = Vector3(60, 0.4, 56)
 
 [sub_resource type="TorusMesh" id="TorusMesh_portal"]
 inner_radius = 0.9
@@ -41,12 +34,24 @@ emission = Color(0.4, 0.25, 0.8, 1.0)
 emission_energy_multiplier = 2.0
 transparency = 1
 
-[sub_resource type="BoxMesh" id="BoxMesh_wall"]
-size = Vector3(70, 16, 2)
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.28, 0.24, 0.34, 1)
+sky_horizon_color = Color(0.62, 0.52, 0.42, 1)
+ground_bottom_color = Color(0.16, 0.13, 0.1, 1)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
-albedo_color = Color(0.28, 0.22, 0.16, 1)
-roughness = 1.0
+[sub_resource type="Sky" id="Sky_env"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_stage"]
+background_mode = 2
+sky = SubResource("Sky_env")
+ambient_light_source = 3
+ambient_light_color = Color(0.52, 0.47, 0.42, 1)
+ambient_light_energy = 0.9
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.1
 
 [node name="StonewarrenHub" type="Control"]
 layout_mode = 3
@@ -71,25 +76,31 @@ handle_input_locally = false
 size = Vector2i(1920, 1080)
 render_target_update_mode = 4
 
-[node name="World3DStage" parent="SubViewportContainer/SubViewport" instance=ExtResource("2_stage")]
+[node name="World3DStage" type="Node3D" parent="SubViewportContainer/SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewportContainer/SubViewport/World3DStage"]
+environment = SubResource("Environment_stage")
+
+[node name="SunLight" type="DirectionalLight3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 10, 0)
+light_color = Color(1, 0.94, 0.85, 1)
+light_energy = 1.35
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 4.5, 9.5)
+fov = 55.0
+
+[node name="StonewarrenEnv" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("2_env")]
 
 [node name="HubGround" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/World3DStage/HubGround"]
-mesh = SubResource("BoxMesh_hubground")
-surface_material_override/0 = SubResource("StandardMaterial3D_hubground")
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/HubGround"]
 shape = SubResource("BoxShape3D_hubground")
 
-[node name="TownWall" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/World3DStage"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, -20)
-mesh = SubResource("BoxMesh_wall")
-surface_material_override/0 = SubResource("StandardMaterial3D_wall")
-
 [node name="StonewarrenElder" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, -10.6)
 script = ExtResource("5_elder")
 
 [node name="ShardBeacon" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]

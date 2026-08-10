@@ -1,6 +1,8 @@
 class_name Unit25D
 extends Character25D
 
+const GearScene := preload("res://scenes/entities/protagonist_gear_3d.tscn")
+
 ## 2.5D Combat Unit: a 3D body driving a billboarded AnimatedSprite3D.
 ##
 ## Rebuilt in Phase A on Character25D (deliverable 2). It no longer carries its
@@ -16,12 +18,16 @@ signal unit_died(unit: Unit25D)
 @export var is_enemy: bool = false
 @export var max_hp: int = 100
 @export var current_hp: int = 100
+## Equipped gear tier (Section 27.3) shown as a floating tier-tinted primitive,
+## matching the protagonist's gear visual. Set before add_child so _ready wires it.
+@export var gear_tier: String = ""
 
 @onready var name_label: Label3D = $NameLabel
 @onready var hp_label: Label3D = $HPLabel
 
 var base_position_3d: Vector3 = Vector3.ZERO
 var is_animating: bool = false
+var gear_visual = null
 
 
 func _ready() -> void:
@@ -39,6 +45,15 @@ func _ready() -> void:
 	if name_label:
 		name_label.text = "%s (%s)" % [unit_name, element_name]
 		name_label.modulate = PlaceholderSpriteGenerator.get_element_color(element_name)
+
+	# Floating gear primitive (Section 27.3): show the hero's equipped tier on
+	# the combat billboard, mirroring the protagonist's gear visual.
+	if gear_visual == null:
+		gear_visual = GearScene.instantiate()
+		gear_visual.name = "GearVisual"
+		add_child(gear_visual)
+	if gear_visual != null:
+		gear_visual.set_gear_tier(gear_tier)
 
 
 func update_hp_display() -> void:

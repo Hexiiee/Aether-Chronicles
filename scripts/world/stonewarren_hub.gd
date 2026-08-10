@@ -263,7 +263,7 @@ func _update_region_label() -> void:
 
 func _update_status() -> void:
 	if status_label != null:
-		status_label.text = "Stonewarren — WASD/Arrows to walk. SPACE = Delve burrowing. E = interact with Warden, Beacon, or Hero Altar."
+		status_label.text = "Stonewarren — WASD to walk. SPACE = Delve burrowing; burrow into a cliff/root wall and hold W to climb (S down, SPACE drops). E = interact with Warden, Beacon, or Hero Altar."
 
 
 func _launch_ceremony() -> void:
@@ -663,8 +663,10 @@ func _excavate_patch(patch_id: String) -> void:
 	_excavated_patches[patch_id] = true
 	var gm := _get_gm()
 	if gm != null and gm.wallet != null:
-		gm.wallet.add_soft_currency(250)
-		gm.wallet.add_hero_shards(ElementData.Element.TERRA, 3)
+		# PlayerWallet's canonical grant paths: add_coins() for soft currency and
+		# apply_drop() for element shards (there is no add_hero_shards helper).
+		gm.wallet.add_coins(250)
+		gm.wallet.apply_drop({"shard_element": ElementData.Element.TERRA, "shard_count": 3})
 	_show_dialogue("⛏️ Excavation Success! Unearthed 250 Coins and 3 Terra Shards from Stonewarren clay.")
 
 

@@ -50,6 +50,20 @@ signal bloom_finished
 ## placeholder body is built instead. Assigning this is the entire swap.
 @export var body_model_scene: PackedScene = null
 
+## Optional bloomed (open-petals) authored model. When set, summon_bloom()
+## swaps the live body from `body_model_scene` to this one so the petals
+## actually open, instead of only pulsing the light. The skin tint + weave
+## persist because the same material instances are re-bound to the new model.
+@export var bloomed_model_scene: PackedScene = null
+
+## Tracks the currently-shown authored model instance so summon_bloom() can
+## swap (closed <-> bloomed) without leaving stale nodes behind.
+var _body_instance: Node = null
+
+## The PackedScene currently shown as the live body (body_model_scene before
+## bloom, bloomed_model_scene after). Used to assert which model is active.
+var _active_model_scene: PackedScene = null
+
 ## Node names the swap looks for inside `body_model_scene`. Declared as
 ## constants (not string literals scattered through the build code) so the
 ## art-side naming contract lives in exactly one place.
@@ -142,16 +156,114 @@ func _setup_3d_geometry() -> void:
 ## Instantiate the authored lantern model and resolve its material slots.
 ## Missing parts are tolerated — a model that only defines Frame + Glass still
 ## works, it just won't receive a core tint.
-func _build_authored_body() -> void:
-	var model := body_model_scene.instantiate()
-	model.name = "LanternBody"
-	frame_root.add_child(model)
+## Capture an authored model surface's albedo (+ normal) maps so a skin's
+## tint can MULTIPLY on top of the weave instead of flattening it to a solid
+## colour. Duck-typed because imported PBR materials may be StandardMaterial3D
+## OR ORMMaterial3D (both expose albedo_texture / normal_texture).
+func _capture_surface_maps(node: Node, mat: StandardMaterial3D) -> void:
+	if not (node is MeshInstance3D):
+		return
+	var orig: Material = (node as MeshInstance3D).get_active_material(0)
+	if orig == null or not ("albedo_texture" in orig):
+		return
+	if orig.albedo_texture != null:
+		mat.albedo_texture = orig.albedo_texture
+	if ("normal_enabled" in orig) and orig.normal_enabled and orig.normal_texture != null:
+		mat.normal_enabled = true
+		mat.normal_texture = orig.normal_texture
 
+
+## Derive the standalone weave albedo/normal paths that belong to the imported
+## GLB (e.g. reliquary_lantern_closed.glb -> reliquary_lantern_closed_weave.png /
+## _weave_normal.png). Some GLB exports ship geometry + base-colour materials
+## without the texture maps embedded, so we fall back to these authored files
+## (the model's original weave) to keep the fabric visible under the skin tint.
+func _weave_paths(scene: PackedScene = null) -> Dictionary:
+	if scene == null:
+		scene = body_model_scene
+	if scene == null:
+		return {}
+	var base: String = scene.resource_path.get_basename()
+	return {
+		"albedo": base + "_weave.png",
+		"normal": base + "_weave_normal.png",
+	}
+
+
+## Bind the authored weave onto `mat`, preferring the model's own embedded map
+## and falling back to the standalone weave files derived from `scene` (so the
+## bloomed model uses its own weave, not the closed one's). Returns true if a
+## weave albedo was bound (so the caller can leave the base colour white for a
+## clean multiply).
+func _apply_weave(mat: StandardMaterial3D, node: Node, scene: PackedScene = null) -> bool:
+	_capture_surface_maps(node, mat)
+	if mat.albedo_texture != null:
+		return true
+	var wp: Dictionary = _weave_paths(scene)
+	if wp.has("albedo") and ResourceLoader.exists(wp["albedo"]):
+		mat.albedo_texture = load(wp["albedo"]) as Texture2D
+	if wp.has("normal") and ResourceLoader.exists(wp["normal"]):
+		mat.normal_enabled = true
+		mat.normal_texture = load(wp["normal"]) as Texture2D
+	return mat.albedo_texture != null
+
+
+func _build_authored_body() -> void:
 	_frame_mat = StandardMaterial3D.new()
 	_glass_mat = StandardMaterial3D.new()
 	_glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_core_mat = StandardMaterial3D.new()
 	_core_mat.emission_enabled = true
+
+	light_node = OmniLight3D.new()
+	light_node.light_color = Color(0.35, 0.75, 1.0)
+	light_node.light_energy = 1.8
+	light_node.omni_range = 4.5
+
+	# Attach the closed authored model; reset_colors=true because the materials
+	# are freshly created (white base) and the weave must be bound for the first
+	# time. summon_bloom() re-attaches with reset_colors=false to keep the tint.
+	_attach_authored_model(body_model_scene)
+
+
+## Instantiate `model_scene` as the live lantern body (named "LanternBody", so
+## model-swap tests can assert which model is shown) and bind the shared
+## materials + light to its nodes. Safe to call repeatedly: any previously
+## shown authored model is freed first. `reset_colors` controls whether the
+## base colour is reset to white — true only on the first build, false on a
+## bloom swap so the current skin tint is preserved (the weave is always
+## re-bound so the swapped model shows its own fabric).
+func _attach_authored_model(model_scene: PackedScene, reset_colors: bool = true) -> void:
+	if model_scene == null:
+		return
+	if _body_instance != null:
+		if _body_instance.get_parent() != null:
+			_body_instance.get_parent().remove_child(_body_instance)
+		_body_instance.queue_free()
+		_body_instance = null
+
+	var model := model_scene.instantiate() as Node
+	model.name = "LanternBody"
+	frame_root.add_child(model)
+	_body_instance = model
+	_active_model_scene = model_scene
+
+	# Preserve the authored weave so a skin's frame_color / glass_tint MULTIPLY
+	# over the texture instead of replacing it with a flat colour (step 2).
+	var frame_node := model.find_child(String(BODY_PART_FRAME), true, false)
+	_apply_weave(_frame_mat, frame_node, model_scene)
+	# White base so the weave shows at full strength until a skin tints it;
+	# apply_skin() then multiplies the skin's frame_color over the weave.
+	# Only on the first build — a bloom swap keeps the current skin tint.
+	if reset_colors:
+		_frame_mat.albedo_color = Color.WHITE
+
+	var glass_node := model.find_child(String(BODY_PART_GLASS), true, false)
+	_apply_weave(_glass_mat, glass_node, model_scene)
+	# Glass keeps its translucent stained-glass weave; the skin's glass_tint
+	# multiplies over it (apply_skin drives _glass_mat.albedo_color).
+	if reset_colors:
+		_glass_mat.albedo_color = Color.WHITE
 
 	_bind_model_material(model, BODY_PART_FRAME, _frame_mat)
 	_bind_model_material(model, BODY_PART_GLASS, _glass_mat)
@@ -161,15 +273,16 @@ func _build_authored_body() -> void:
 	if core_node is MeshInstance3D:
 		core_shard = core_node
 
-	light_node = OmniLight3D.new()
-	light_node.light_color = Color(0.35, 0.75, 1.0)
-	light_node.light_energy = 1.8
-	light_node.omni_range = 4.5
-	var anchor := model.find_child(String(BODY_PART_EMBER_ANCHOR), true, false)
-	if anchor is Node3D:
-		(anchor as Node3D).add_child(light_node)
-	else:
-		frame_root.add_child(light_node)
+	# Re-parent the shared ember light onto this model's EmberAnchor.
+	if light_node != null:
+		var lp := light_node.get_parent()
+		if lp != null:
+			lp.remove_child(light_node)
+		var anchor := model.find_child(String(BODY_PART_EMBER_ANCHOR), true, false)
+		if anchor is Node3D:
+			(anchor as Node3D).add_child(light_node)
+		else:
+			frame_root.add_child(light_node)
 
 
 ## Attach a skin-driven material override to one named part of an authored model.
@@ -447,7 +560,15 @@ func summon_bloom() -> void:
 		return
 	is_blooming = true
 
-	# Bloom animation: ribs flare outward, light energy bursts, then restores
+	# Real open-petals model swap: when a bloomed GLB is wired, replace the
+	# closed authored body with it so the petals actually open. The skin tint
+	# and weave persist because the same material instances are re-bound to the
+	# new model (reset_colors=false keeps the current albedo).
+	if bloomed_model_scene != null and body_model_scene != null:
+		_attach_authored_model(bloomed_model_scene, false)
+
+	# Bloom animation: ribs flare outward (primitive body), the body does a
+	# scale-pop open, and the light energy bursts, then restores.
 	var tw := create_tween().set_parallel(true)
 
 	for i in range(_frame_ribs.size()):
@@ -457,6 +578,10 @@ func summon_bloom() -> void:
 		var close_pos := Vector3(cos(base_angle) * 0.16, 0, sin(base_angle) * 0.16)
 		tw.tween_property(rib, "position", open_pos, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(rib, "position", close_pos, 0.5).set_delay(0.6)
+
+	if _body_instance != null:
+		_body_instance.scale = Vector3(0.82, 0.82, 0.82)
+		tw.tween_property(_body_instance, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	if light_node:
 		var orig_energy := light_node.light_energy

@@ -32,24 +32,45 @@ const BONE_DEFS := [
 	{"name": "ear_r_bone", "parent": "head_bone",  "pos": Vector2(52, 6),   "len": 60.0},
 	{"name": "arm_l_bone", "parent": "body_bone",  "pos": Vector2(-52, -52),"len": 70.0},
 	{"name": "arm_r_bone", "parent": "body_bone",  "pos": Vector2(52, -52), "len": 70.0},
+	{"name": "tail_bone",  "parent": "body_bone",  "pos": Vector2(0, 95),   "len": 40.0},
 ]
 
-## name, parent bone, local offset (px, +y = down), placeholder size, colour.
+## name, parent bone, local offset (px, +y = down), placeholder size, colour,
+## z-index (draw order: tail behind body, then arms/ears, head, blush/sigil, eyes).
 const PIECE_DEFS := [
-	{"name": "body",  "bone": "body_bone",  "offset": Vector2(0, -55), "size": Vector2(120, 140), "color": Color(0.20, 0.50, 0.90)},
-	{"name": "head",  "bone": "head_bone",  "offset": Vector2(0, -34), "size": Vector2(86, 76),  "color": Color(0.26, 0.60, 1.00)},
-	{"name": "ear_l", "bone": "ear_l_bone", "offset": Vector2(0, 0),   "size": Vector2(34, 64),  "color": Color(0.55, 0.82, 1.00)},
-	{"name": "ear_r", "bone": "ear_r_bone", "offset": Vector2(0, 0),   "size": Vector2(34, 64),  "color": Color(0.55, 0.82, 1.00)},
-	{"name": "arm_l", "bone": "arm_l_bone", "offset": Vector2(0, -30), "size": Vector2(28, 74),  "color": Color(0.30, 0.55, 0.95)},
-	{"name": "arm_r", "bone": "arm_r_bone", "offset": Vector2(0, -30), "size": Vector2(28, 74),  "color": Color(0.30, 0.55, 0.95)},
-	{"name": "eyes",  "bone": "eyes_bone",  "offset": Vector2(0, 0),   "size": Vector2(44, 20),  "color": Color(0.95, 0.95, 0.35)},
-	{"name": "blush", "bone": "head_bone",  "offset": Vector2(26, 18), "size": Vector2(28, 14),  "color": Color(1.00, 0.60, 0.66)},
-	{"name": "sigil", "bone": "body_bone",  "offset": Vector2(0, 18),  "size": Vector2(32, 32),  "color": Color(0.70, 0.50, 1.00)},
+	{"name": "tail",  "bone": "tail_bone",  "offset": Vector2(0, 0),   "size": Vector2(32, 32),  "color": Color(0.40, 0.70, 1.00), "z": 0},
+	{"name": "body",  "bone": "body_bone",  "offset": Vector2(0, -55), "size": Vector2(120, 140), "color": Color(0.20, 0.50, 0.90), "z": 10},
+	{"name": "arm_l", "bone": "arm_l_bone", "offset": Vector2(0, -30), "size": Vector2(28, 74),  "color": Color(0.30, 0.55, 0.95), "z": 20},
+	{"name": "arm_r", "bone": "arm_r_bone", "offset": Vector2(0, -30), "size": Vector2(28, 74),  "color": Color(0.30, 0.55, 0.95), "z": 20},
+	{"name": "ear_l", "bone": "ear_l_bone", "offset": Vector2(0, 0),   "size": Vector2(34, 64),  "color": Color(0.55, 0.82, 1.00), "z": 30},
+	{"name": "ear_r", "bone": "ear_r_bone", "offset": Vector2(0, 0),   "size": Vector2(34, 64),  "color": Color(0.55, 0.82, 1.00), "z": 30},
+	{"name": "head",  "bone": "head_bone",  "offset": Vector2(0, -34), "size": Vector2(86, 76),  "color": Color(0.26, 0.60, 1.00), "z": 40},
+	{"name": "blush", "bone": "head_bone",  "offset": Vector2(26, 18), "size": Vector2(28, 14),  "color": Color(1.00, 0.60, 0.66), "z": 50},
+	{"name": "sigil", "bone": "body_bone",  "offset": Vector2(0, 18),  "size": Vector2(32, 32),  "color": Color(0.70, 0.50, 1.00), "z": 60},
+	{"name": "eyes",  "bone": "eyes_bone",  "offset": Vector2(0, 0),   "size": Vector2(44, 20),  "color": Color(0.95, 0.95, 0.35), "z": 70},
 ]
 
 var pieces := {}            # name -> Sprite2D
 var _anim_player: AnimationPlayer = null
 var use_placeholders: bool = true
+@export var gender: String = "male"   # which rig PNG set to load (male / female)
+const ART_SCALE := 0.05               # real PNGs are ~3000-4000px; scale into the 256px viewport
+
+## Full node paths (relative to this Skeleton2D, the AnimationPlayer's root) for
+## every bone. The AnimationPlayer resolves track paths against its root (the
+## Skeleton2D parent), so nested bones need their full chain, not just the name.
+## Without this, clips silently fail to resolve ("couldn't resolve track") and
+## the rig renders static — the AnimationPlayer plays but moves nothing.
+const BONE_PATH := {
+	"body_bone": "body_bone",
+	"head_bone": "body_bone/head_bone",
+	"eyes_bone": "body_bone/head_bone/eyes_bone",
+	"ear_l_bone": "body_bone/head_bone/ear_l_bone",
+	"ear_r_bone": "body_bone/head_bone/ear_r_bone",
+	"arm_l_bone": "body_bone/arm_l_bone",
+	"arm_r_bone": "body_bone/arm_r_bone",
+	"tail_bone": "body_bone/tail_bone",
+}
 
 
 func _ready() -> void:
@@ -63,6 +84,7 @@ func _ready() -> void:
 	_collect_pieces(root)
 	if use_placeholders:
 		_generate_placeholder_textures()
+	_apply_real_textures()
 	_anim_player = get_node_or_null("AnimationPlayer")
 	if _anim_player == null:
 		_anim_player = get_parent().find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -112,6 +134,8 @@ func _collect_pieces(bone_root: Node2D) -> void:
 		sp.name = d.name
 		sp.centered = true
 		sp.position = d.offset
+		sp.z_as_relative = false
+		sp.z_index = int(d.z)
 		bone.add_child(sp)
 		pieces[d.name] = sp
 
@@ -135,6 +159,43 @@ func _generate_placeholder_textures() -> void:
 		sp.texture = ImageTexture.create_from_image(img)
 
 
+## Replace a piece's texture with the real, delivered PNG for the current
+## `gender` (res://assets/moplet_rig_source/moplet_<gender>_<piece>.png).
+## Each piece is anchored so its opaque-art centre sits on its bone (pieces
+## just re-centre on their bone), and scaled by ART_SCALE so the ~3000-4000px
+## source art fits the 256px rig viewport. Missing/!loadable PNGs keep their
+## placeholder, so the rig never errors.
+func _apply_real_textures() -> void:
+	for d in PIECE_DEFS:
+		var sp: Sprite2D = pieces.get(d.name)
+		if sp == null:
+			continue
+		var path := _real_piece_path(d.name)
+		if not ResourceLoader.exists(path):
+			continue
+		var tex := load(path) as Texture2D
+		if tex == null:
+			continue
+		var rel := Vector2.ZERO
+		var img := tex.get_image()
+		if img != null:
+			var used := img.get_used_rect()
+			if used.size.x > 0 and used.size.y > 0:
+				var canvas_center := Vector2(img.get_width(), img.get_height()) * 0.5
+				rel = Vector2(used.get_center()) - canvas_center
+		sp.texture = tex
+		sp.centered = true
+		sp.scale = Vector2(ART_SCALE, ART_SCALE)
+		sp.position = -rel * ART_SCALE
+
+
+func _real_piece_path(piece: String) -> String:
+	# Real cutout Moplet PNGs live in assets/moplet_rig_source
+	# (moplet_<gender>_<piece>.png). Pieces without a delivered PNG keep their
+	# placeholder, so the rig never errors.
+	return "res://assets/moplet_rig_source/moplet_%s_%s.png" % [gender, piece]
+
+
 ## Swap a real PNG onto a piece (called once the 9 art files are delivered).
 func apply_piece_texture(name: String, tex: Texture2D) -> void:
 	var sp: Sprite2D = pieces.get(name)
@@ -144,6 +205,13 @@ func apply_piece_texture(name: String, tex: Texture2D) -> void:
 
 func get_piece(name: String) -> Sprite2D:
 	return pieces.get(name)
+
+
+## Swap the rig's gender and reload the matching real piece PNGs (male/female).
+## Safe to call repeatedly; pieces are rebuilt from the (now-current) gender path.
+func set_gender(g: String) -> void:
+	gender = g
+	_apply_real_textures()
 
 
 # ── Wardrobe proof (body / ear / eye / blush / sigil) ─────────────────────────
@@ -192,6 +260,31 @@ func build_animations() -> void:
 	]
 	_add_animation("walk", 0.6, true, walk_tracks)
 
+	# Delve: burrowed crouch (body lowers, arms tuck, ears drop). Loops so the
+	# stance reads as a steady underground hunch while delving.
+	var delve_tracks := [
+		_anim_track("body_bone", "position", [0.0, 0.5, 1.0],
+			[Vector2(128, rest_body_y), Vector2(128, rest_body_y + 28), Vector2(128, rest_body_y)]),
+		_anim_track("body_bone", "rotation", [0.0, 0.5, 1.0], [0.0, 0.06, 0.0]),
+		_anim_track("head_bone", "rotation", [0.0, 0.5, 1.0], [0.0, 0.05, 0.0]),
+		_anim_track("arm_l_bone", "rotation", [0.0, 0.5, 1.0], [0.0, 0.5, 0.0]),
+		_anim_track("arm_r_bone", "rotation", [0.0, 0.5, 1.0], [0.0, -0.5, 0.0]),
+		_anim_track("ear_l_bone", "rotation", [0.0, 0.5, 1.0], [0.0, 0.25, 0.0]),
+		_anim_track("ear_r_bone", "rotation", [0.0, 0.5, 1.0], [0.0, -0.25, 0.0]),
+	]
+	_add_animation("delve", 1.0, true, delve_tracks)
+
+	# Scared: quick vertical hop + ear flail + eye pop. Loops during the brief
+	# surface "spooked" beat before settling back to idle.
+	var scared_tracks := [
+		_anim_track("body_bone", "position", [0.0, 0.25, 0.5],
+			[Vector2(128, rest_body_y), Vector2(128, rest_body_y - 12), Vector2(128, rest_body_y)]),
+		_anim_track("ear_l_bone", "rotation", [0.0, 0.25, 0.5], [0.0, 0.3, 0.0]),
+		_anim_track("ear_r_bone", "rotation", [0.0, 0.25, 0.5], [0.0, -0.3, 0.0]),
+		_anim_track("eyes_bone", "scale", [0.0, 0.25, 0.5], [Vector2(1, 1), Vector2(1, 1.3), Vector2(1, 1)]),
+	]
+	_add_animation("scared", 0.5, true, scared_tracks)
+
 
 func _bone_y(bone_name: String) -> float:
 	var b := find_child(bone_name, true, false) as Node2D
@@ -199,7 +292,8 @@ func _bone_y(bone_name: String) -> float:
 
 
 static func _anim_track(bone: String, prop: String, times: Array, values: Array) -> Dictionary:
-	return {"bone": bone, "prop": prop, "times": times, "values": values}
+	var path: String = BONE_PATH.get(bone, bone)
+	return {"bone": bone, "path": path, "prop": prop, "times": times, "values": values}
 
 
 func _lib() -> AnimationLibrary:
@@ -222,7 +316,7 @@ func _add_animation(name: String, length: float, loop: bool, tracks: Array) -> v
 	anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 	for t in tracks:
 		var idx := anim.add_track(Animation.TYPE_VALUE)
-		anim.track_set_path(idx, "%s:%s" % [t.bone, t.prop])
+		anim.track_set_path(idx, "%s:%s" % [t.path, t.prop])
 		anim.track_set_interpolation_type(idx, Animation.INTERPOLATION_LINEAR)
 		for k in t.times.size():
 			anim.track_insert_key(idx, float(t.times[k]), t.values[k])

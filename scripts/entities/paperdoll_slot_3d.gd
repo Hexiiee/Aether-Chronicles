@@ -192,9 +192,14 @@ func _mat_for(data: Resource) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = data.color
 	if data.emissive_energy > 0.0:
-		m.emissive_enabled = true
-		m.emissive = data.emissive
-		m.emissive_energy_multiplier = data.emissive_energy
+		# Godot 4 StandardMaterial3D property names are emission_* — the Godot 3.x
+		# SpatialMaterial emissive_* names are rejected by the compat remapper
+		# ("remapped parameter not found"), which silently left every emissive
+		# head cosmetic (halo, circlet, diadem) unlit. data.emissive /
+		# data.emissive_energy are OUR CosmeticData fields and keep their names.
+		m.emission_enabled = true
+		m.emission = data.emissive
+		m.emission_energy_multiplier = data.emissive_energy
 	return m
 
 

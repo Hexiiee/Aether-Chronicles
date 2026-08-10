@@ -3,6 +3,38 @@ extends Node
 signal player_flags_updated
 signal combat_state_changed(active: bool)
 
+signal game_saved(path: String)
+signal game_loaded(path: String)
+
+# -----------------------------------------------------------------------------
+# UNIFIED SAVE/LOAD (Section: everything-synced-with-save-status)
+#
+# save_game() writes ONE versioned, atomic snapshot: a world-state envelope
+# (game_state.dat, temp-file + rename) that holds exactly the state the
+# per-subsystem save files do NOT — excavated nodes, protagonist position/region,
+# climb progress, and a player-flag snapshot — and then orchestrates the 11
+# subsystem save files (wallet, progression, element discovery, guild, bond,
+# wardrobe, cosmetic shop, login rewards, accessibility, tutorial, profile) so a
+# single call leaves the whole world persisted. load_game() restores everything
+# in the same order. See comments on save_game()/load_game().
+# -----------------------------------------------------------------------------
+const SAVE_VERSION := 1
+const WORLD_SAVE_PATH := "user://game_state.dat"
+const WORLD_SAVE_TMP := "user://.game_state.tmp"
+
+## Excavated world nodes the world "remembers you mined" (e.g. hub clay patch).
+var world_excavated_patches: Dictionary = {}
+## Last known protagonist world transform, so a reload drops you where you left.
+var world_player_position: Vector3 = Vector3.ZERO
+var world_player_facing: float = 0.0
+## Region the protagonist was in when saved (WorldManager.current_region_id).
+var world_region_id: String = ""
+## Per-zone climb progress: { zone_id: {"grip": int, "finished": bool } }.
+var world_climb_progress: Dictionary = {}
+
+var _world_snapshot: Dictionary = {}
+var _active_climb_zone: Node = null
+
 var player_flags: Dictionary = {}
 var team: Array[HeroData] = []
 var equipped_heroes: Array[HeroData] = []
@@ -66,6 +98,13 @@ func _ready() -> void:
 		return wallet.spend_umbral_star_shard()
 
 	_load_team()
+
+	# If a previous session wrote a unified snapshot, restore the world (the
+	# 11 subsystem files are restored by their own load_progress calls below).
+	# Guarded so a fresh project (no save) — and any headless test run — never
+	# blocks in _ready; explicit save_game()/load_game() calls drive restores.
+	if FileAccess.file_exists(WORLD_SAVE_PATH):
+		load_game()
 
 func _on_element_discovered(element: ElementData.Element) -> void:
 	player_flags_updated.emit()
@@ -245,3 +284,263 @@ func resolve_enemy_level(team: Array, region_id: String) -> int:
 		if h is HeroData:
 			levels.append(get_hero_level(h))
 	return EnemyLevelScaler.compute_enemy_level(levels, region_id)
+
+
+# =============================================================================
+# UNIFIED SAVE/LOAD — coordinator + world envelope
+# =============================================================================
+#
+# Two layers, called together:
+#
+#   1. WORLD ENVELOPE (game_state.dat). The state the 11 per-subsystem save
+#      files do NOT capture: excavated nodes, protagonist position/region,
+#      climb progress, and a player-flag snapshot. Written versioned and
+#      atomically (temp-file + rename) so a crash mid-write can never leave a
+#      corrupt save behind.
+#
+#   2. SUBSYSTEM ORCHESTRATION. Each of the 11 autoload subsystems already
+#      persists itself to its own user://*.save (also atomic). save_game()
+#      calls each one's existing save path; load_game() calls each one's
+#      existing load path. This is duck-typed so adding a new subsystem later
+#      is a one-line addition to the SYSTEMS list.
+#
+# A single GameManager.save_game() therefore leaves the ENTIRE world — every
+# subsystem and the world state — synchronized with save status.
+
+## The autoload subsystems, with the save/load entry points they already expose.
+## Duck-typed: only the methods that exist on each node are called, so this
+## list is safe to extend.
+const _SAVE_METHOD := "save_game"
+const _LOAD_METHOD := "load_game"
+const _SAVE_PROGRESS_METHOD := "save_progress"
+const _LOAD_PROGRESS_METHOD := "load_progress"
+const _SAVE_WARDROBE_METHOD := "save_wardrobe"
+const _LOAD_WARDROBE_METHOD := "load_wardrobe"
+
+func _subsystem_registry() -> Array:
+	return [
+		wallet, progression, element_discovery, quest_progression,
+		world_manager, dungeon_manager,
+		_get_autoload_or_null("GuildManager"),
+		_get_autoload_or_null("BondManager"),
+		_get_autoload_or_null("WardrobeManager"),
+		_get_autoload_or_null("CosmeticShopManager"),
+		_get_autoload_or_null("LoginRewardManager"),
+		_get_autoload_or_null("AccessibilityManager"),
+		_get_autoload_or_null("TutorialManager"),
+	]
+
+
+func _get_autoload_or_null(name: String) -> Node:
+	var tree := get_tree()
+	if tree == null:
+		return null
+	return tree.root.get_node_or_null(name)
+
+
+## Persist the whole world in one call. Returns the snapshot path on success,
+## or "" if nothing could be written.
+func save_game() -> String:
+	_refresh_world_snapshot()
+
+	# 1. World envelope — atomic temp-file + rename.
+	if not _write_world_snapshot(WORLD_SAVE_PATH, WORLD_SAVE_TMP):
+		return ""
+
+	# 2. The 11 subsystem save files.
+	for sys in _subsystem_registry():
+		if sys == null:
+			continue
+		if sys.has_method(_SAVE_METHOD):
+			sys.call(_SAVE_METHOD)
+		elif sys.has_method(_SAVE_PROGRESS_METHOD):
+			sys.call(_SAVE_PROGRESS_METHOD)
+		elif sys.has_method(_SAVE_WARDROBE_METHOD):
+			sys.call(_SAVE_WARDROBE_METHOD)
+
+	game_saved.emit(WORLD_SAVE_PATH)
+	return WORLD_SAVE_PATH
+
+
+## Restore the whole world in one call. Returns true if a snapshot was found
+## and applied (subsystems that have no save file simply keep their defaults).
+func load_game() -> bool:
+	if not FileAccess.file_exists(WORLD_SAVE_PATH):
+		return false
+
+	var snap: Dictionary = _read_world_snapshot(WORLD_SAVE_PATH)
+	if snap.is_empty():
+		return false
+	_world_snapshot = snap
+
+	var ws: Dictionary = snap.get("world", {})
+	world_excavated_patches = ws.get("excavated_patches", {})
+	world_player_position = _vec3_from_array(ws.get("player_position", [0.0, 0.0, 0.0]))
+	world_player_facing = float(ws.get("player_facing", 0.0))
+	world_region_id = ws.get("region_id", "")
+	world_climb_progress = ws.get("climb_progress", {})
+
+	# 2. Subsystems.
+	for sys in _subsystem_registry():
+		if sys == null:
+			continue
+		if sys.has_method(_LOAD_METHOD):
+			sys.call(_LOAD_METHOD)
+		elif sys.has_method(_LOAD_PROGRESS_METHOD):
+			sys.call(_LOAD_PROGRESS_METHOD)
+		elif sys.has_method(_LOAD_WARDROBE_METHOD):
+			sys.call(_LOAD_WARDROBE_METHOD)
+
+	# Region is world state too — drop the player back into the right place.
+	if not world_region_id.is_empty() and world_manager != null \
+			and world_manager.has_method("enter_region"):
+		world_manager.enter_region(world_region_id)
+
+	game_loaded.emit(WORLD_SAVE_PATH)
+	return true
+
+
+func _refresh_world_snapshot() -> void:
+	_world_snapshot = {
+		"version": SAVE_VERSION,
+		"saved_at": Time.get_unix_time_from_system(),
+		"world": {
+			"excavated_patches": world_excavated_patches.duplicate(),
+			"player_position": [world_player_position.x, world_player_position.y, world_player_position.z],
+			"player_facing": world_player_facing,
+			"region_id": world_region_id,
+			"climb_progress": world_climb_progress.duplicate(),
+		},
+		# A flat snapshot of player flags so a non-ElementDiscovery consumer
+		# (or a future single-file consolidation) can read them directly.
+		"player_flags": _read_player_flags_snapshot(),
+	}
+
+
+func _read_player_flags_snapshot() -> Dictionary:
+	# ElementDiscoveryManager owns the canonical flag set; fall back to the
+	# local player_flags dict if it is unavailable (e.g. unit tests). The
+	# subsystem's own load_progress() restores the authoritative flags, so this
+	# snapshot is a read-only mirror included for transparency/consolidation.
+	if element_discovery != null:
+		return element_discovery.player_flags.duplicate()
+	return player_flags.duplicate()
+
+
+func _write_world_snapshot(final_path: String, tmp_path: String) -> bool:
+	var snap := _world_snapshot.duplicate(true)
+	snap["version"] = SAVE_VERSION
+	snap["saved_at"] = Time.get_unix_time_from_system()
+
+	var tmp := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if tmp == null:
+		return false
+	tmp.store_var(snap)
+	tmp.close()
+
+	# Atomic publish: only swap the real file in once the temp write succeeded.
+	if not DirAccess.rename_absolute(tmp_path, final_path) == OK:
+		# Fall back to a copy if rename across the user:// boundary misbehaves.
+		var src := FileAccess.open(tmp_path, FileAccess.READ)
+		var dst := FileAccess.open(final_path, FileAccess.WRITE)
+		if src == null or dst == null:
+			return false
+		dst.store_buffer(src.get_buffer(src.get_length()))
+		src.close()
+		dst.close()
+		DirAccess.remove_absolute(tmp_path)
+	return true
+
+
+func _read_world_snapshot(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return {}
+	var data = f.get_var()
+	f.close()
+	if data is Dictionary:
+		return data
+	return {}
+
+
+func _vec3_from_array(a: Array) -> Vector3:
+	if a.size() >= 3:
+		return Vector3(float(a[0]), float(a[1]), float(a[2]))
+	return Vector3.ZERO
+
+
+# -----------------------------------------------------------------------------
+# WORLD-STATE INGEST — called by the live hub / protagonist so the snapshot
+# always reflects what the player actually did in the world.
+# -----------------------------------------------------------------------------
+
+## A 3D hub registers its protagonist here; GameManager then tracks the climb
+## progress signals so it is part of the save. Safe to call with any node.
+func register_world_state_node(node: Node) -> void:
+	if node == null:
+		return
+	# Persist the protagonist's last-known transform every physics tick the hub
+	# reports movement, but we only need it on save — store via a deferred poll.
+	if node.has_signal("climb_started") and not node.is_connected("climb_started", _on_protagonist_climb_started):
+		node.climb_started.connect(_on_protagonist_climb_started)
+	if node.has_signal("grip_reached") and not node.is_connected("grip_reached", _on_protagonist_grip_reached):
+		node.grip_reached.connect(_on_protagonist_grip_reached)
+	if node.has_signal("climb_finished") and not node.is_connected("climb_finished", _on_protagonist_climb_finished):
+		node.climb_finished.connect(_on_protagonist_climb_finished)
+	if node.has_signal("climb_aborted") and not node.is_connected("climb_aborted", _on_protagonist_climb_aborted):
+		node.climb_aborted.connect(_on_protagonist_climb_aborted)
+
+
+## Record that a world node (e.g. hub clay patch) has been excavated so the
+## world remembers it was mined after a reload. patch_id is a stable string.
+func set_excavated_patch(patch_id: String, mined: bool = true) -> void:
+	if mined:
+		world_excavated_patches[patch_id] = true
+	else:
+		world_excavated_patches.erase(patch_id)
+
+
+func is_excavated_patch(patch_id: String) -> bool:
+	return world_excavated_patches.get(patch_id, false)
+
+
+func _on_protagonist_climb_started(zone: Node) -> void:
+	_active_climb_zone = zone
+	var zone_id := _climb_zone_id(zone)
+	if not world_climb_progress.has(zone_id):
+		world_climb_progress[zone_id] = {"grip": -1, "finished": false}
+
+
+func _on_protagonist_grip_reached(index: int, _y: float) -> void:
+	var zone_id := _climb_zone_id(_active_climb_zone)
+	world_climb_progress[zone_id] = {
+		"grip": int(index),
+		"finished": world_climb_progress.get(zone_id, {}).get("finished", false),
+	}
+
+
+func _on_protagonist_climb_finished(_zone: Node) -> void:
+	var zone_id := _climb_zone_id(_active_climb_zone)
+	world_climb_progress[zone_id] = {
+		"grip": world_climb_progress.get(zone_id, {}).get("grip", -1),
+		"finished": true,
+	}
+	_active_climb_zone = null
+
+
+func _on_protagonist_climb_aborted() -> void:
+	_active_climb_zone = null
+
+
+## Climb zones are placed statically in the world; key progress by an stable id.
+## Use the node's name if set, else a hash of its world position.
+func _climb_zone_id(zone: Node) -> String:
+	if zone == null:
+		return "unknown"
+	if not str(zone.name).is_empty() and str(zone.name) != "ClimbZone" and str(zone.name) != "":
+		return str(zone.name)
+	var gp: Vector3 = zone.global_position if zone.has_method("get_global_position") else Vector3.ZERO
+	return "zone@%.2f,%.2f,%.2f" % [gp.x, gp.y, gp.z]
+

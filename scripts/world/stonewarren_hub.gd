@@ -80,6 +80,15 @@ func _ready() -> void:
 	_update_region_label()
 	_update_status()
 
+	# Feed the protagonist and its in-world transform into the unified save so
+	# the world "remembers" climb progress, excavated nodes, and where you stood.
+	var save_gm := _get_gm()
+	if save_gm != null and save_gm.has_method("register_world_state_node") and protagonist != null:
+		save_gm.register_world_state_node(protagonist)
+		# Restore any excavated nodes recorded by a previous session.
+		if save_gm.has_method("is_excavated_patch") and save_gm.is_excavated_patch("clay_patch"):
+			_excavated_patches["clay_patch"] = true
+
 	if beacon != null:
 		beacon.refresh()
 
@@ -172,6 +181,13 @@ func _setup_burrow_patches_3d() -> void:
 		patch1.material_override = m1
 		patch1.position = Vector3(-10, 0.03, 4)
 		root.add_child(patch1)
+
+		# If a previous session already mined this patch, show it depleted so
+		# the world visibly "remembers" the excavation (save-backed state).
+		var gm := _get_gm()
+		if gm != null and gm.has_method("is_excavated_patch") and gm.is_excavated_patch("clay_patch"):
+			m1.albedo_color = Color(0.18, 0.13, 0.08)
+			m1.roughness = 0.9
 
 		var l1 := Label3D.new()
 		l1.text = "Soft Clay Patch (Delve Area)"
@@ -575,6 +591,17 @@ func _process(delta: float) -> void:
 		if _dialogue_timer <= 0.0 and dialogue_panel != null:
 			dialogue_panel.visible = false
 
+	# Keep the unified save's world-state envelope current: where the player is
+	# standing and which region they're in, so a reload drops them back exactly.
+	var gm := _get_gm()
+	if gm != null and protagonist != null and gm.has_method("register_world_state_node"):
+		gm.world_player_position = protagonist.global_position
+		if protagonist.has_method("get_rotation"):
+			gm.world_player_facing = protagonist.rotation.y
+		var rid: String = gm.get_current_region_id() if gm.has_method("get_current_region_id") else ""
+		if rid != null:
+			gm.world_region_id = rid
+
 
 func _check_interactions() -> void:
 	if protagonist == null:
@@ -662,6 +689,8 @@ func _check_interactions() -> void:
 func _excavate_patch(patch_id: String) -> void:
 	_excavated_patches[patch_id] = true
 	var gm := _get_gm()
+	if gm != null and gm.has_method("set_excavated_patch"):
+		gm.set_excavated_patch(patch_id, true)
 	if gm != null and gm.wallet != null:
 		# PlayerWallet's canonical grant paths: add_coins() for soft currency and
 		# apply_drop() for element shards (there is no add_hero_shards helper).

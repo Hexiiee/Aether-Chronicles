@@ -50,6 +50,20 @@ func _run() -> void:
 	await process_frame
 
 	var wallet: RefCounted = gm.get("wallet")
+
+	# Establish a known-clean baseline so this suite is order-independent:
+	#  * The wallet file persists to user:// — a previous suite (e.g.
+	#    test_unified_save_load) could have left coins / shards behind.
+	#  * The unified snapshot (game_state.dat) persists excavated-patch state;
+	#    the hub restores it in _ready(), which would make this patch look
+	#    already-mined. Clear it so the grant path is exercised fresh.
+	if wallet != null and wallet.has_method("reset_progress"):
+		wallet.reset_progress()
+	if gm.has_method("set_excavated_patch"):
+		gm.set_excavated_patch("clay_patch", false)
+	if FileAccess.file_exists("user://game_state.dat"):
+		DirAccess.remove_absolute("user://game_state.dat")
+
 	var coins0: int = wallet.get("soft_currency")
 	var shards0: int = wallet.call("get_shard", TERRA)
 

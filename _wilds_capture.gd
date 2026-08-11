@@ -17,14 +17,18 @@ extends Node
 ## a chase frame is captured instead of a scene swap to the arena.
 ## =============================================================================
 
-## Walk the gradient south→north, then the encounter + scale shots.
+## The four entry fringes (one per Stonewarren gate), then inward to the
+## mid ring, deep ring, the central BreachScar, an encounter and a scale shot.
 const SHOTS := [
-	{"name": "w1_entry_fringe", "pos": Vector3(0, 0, 18)},
-	{"name": "w2_mid_broken", "pos": Vector3(0, 0, 0)},
-	{"name": "w3_deep_ravine", "pos": Vector3(0, 0, -14)},
-	{"name": "w4_breach_scar", "pos": Vector3(0, 0, -21)},
-	{"name": "w5_roamer_encounter", "pos": Vector3(-10, 0, -4)},
-	{"name": "w6_scale_moplet", "pos": Vector3(9, 0, 19)},
+	{"name": "w1_entry_north", "pos": Vector3(0, 0, -46)},
+	{"name": "w1b_entry_south", "pos": Vector3(0, 0, 46)},
+	{"name": "w1c_entry_east", "pos": Vector3(46, 0, 0)},
+	{"name": "w1d_entry_west", "pos": Vector3(-46, 0, 0)},
+	{"name": "w2_mid_ring", "pos": Vector3(0, 0, -32)},
+	{"name": "w3_deep_ring", "pos": Vector3(16, 0, -16)},
+	{"name": "w4_breach_scar", "pos": Vector3(0, 0, -4)},
+	{"name": "w5_roamer_encounter", "pos": Vector3(20, 0, -10)},
+	{"name": "w6_scale_moplet", "pos": Vector3(10, 0, -44)},
 ]
 
 var _outdir := "C:/Users/joshu/3D Blending/wilds_capture"

@@ -434,12 +434,37 @@ script = ExtResource("interactable")
 prompt_text = "[E] Enter the Warren Hall"
 interact_radius = 3.2
 
-[node name="WildsGate" type="Node3D" parent="Interactables" groups=["interactable"]]
+[node name="WildsGateN" type="Node3D" parent="Interactables" groups=["interactable"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -21.3)
 script = ExtResource("wilds_gate")
-prompt_text = "[E] Cross into the Hollow Wilds"
+prompt_text = "[E] Cross into the Hollow Wilds (North)"
 target_region = "hollow_wilds"
-interact_radius = 3.2
+spawn_point = Vector3(0, 0, -48)
+interact_radius = 4.0
+
+[node name="WildsGateS" type="Node3D" parent="Interactables" groups=["interactable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 21.3)
+script = ExtResource("wilds_gate")
+prompt_text = "[E] Cross into the Hollow Wilds (South)"
+target_region = "hollow_wilds"
+spawn_point = Vector3(0, 0, 48)
+interact_radius = 4.0
+
+[node name="WildsGateE" type="Node3D" parent="Interactables" groups=["interactable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.3, 0, 4)
+script = ExtResource("wilds_gate")
+prompt_text = "[E] Cross into the Hollow Wilds (East)"
+target_region = "hollow_wilds"
+spawn_point = Vector3(48, 0, 0)
+interact_radius = 4.0
+
+[node name="WildsGateW" type="Node3D" parent="Interactables" groups=["interactable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.3, 0, 4)
+script = ExtResource("wilds_gate")
+prompt_text = "[E] Cross into the Hollow Wilds (West)"
+target_region = "hollow_wilds"
+spawn_point = Vector3(-48, 0, 0)
+interact_radius = 4.0
 
 
 [node name="Collision" type="Node3D" parent="."]

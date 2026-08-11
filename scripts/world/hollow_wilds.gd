@@ -44,6 +44,11 @@ func _ready() -> void:
 
 	_update_region_label()
 
+	# Consume any pending scene-swap spawn override: whichever gate (or the map
+	# hunt POI) brought the player here lands them in THIS fringe, not a shared
+	# spot. No override = the scene default (north fringe).
+	_apply_spawn_override()
+
 	# Feed the protagonist transform into the unified save so a reload drops the
 	# player back where they stood (mirrors the hub).
 	var gm := _get_gm()
@@ -56,6 +61,19 @@ func _ready() -> void:
 
 func _get_gm() -> Node:
 	return get_node_or_null("/root/GameManager")
+
+
+## Place the protagonist at the gate-provided landing spot (per-fringe entry /
+## return) if one is pending, and clear it so it can never fire twice.
+func _apply_spawn_override() -> void:
+	var gm := _get_gm()
+	if gm == null or protagonist == null:
+		return
+	if gm.has_method("consume_world_spawn_override"):
+		var spawn: Vector3 = gm.consume_world_spawn_override()
+		if spawn != Vector3.ZERO:
+			protagonist.global_position = spawn
+			(protagonist as CharacterBody3D).velocity = Vector3.ZERO
 
 
 func _update_region_label() -> void:

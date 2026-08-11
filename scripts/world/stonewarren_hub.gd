@@ -80,6 +80,10 @@ func _ready() -> void:
 	_update_region_label()
 	_update_status()
 
+	# A WildsGate return lands the player back at the wall they exited from
+	# (per-direction spawn override), not the plaza default.
+	_apply_spawn_override()
+
 	# Feed the protagonist and its in-world transform into the unified save so
 	# the world "remembers" climb progress, excavated nodes, and where you stood.
 	var save_gm := _get_gm()
@@ -103,6 +107,20 @@ func _ready() -> void:
 
 func _get_gm() -> Node:
 	return get_node_or_null("/root/GameManager")
+
+
+## Place the protagonist at the gate-provided landing spot (e.g. returning from
+## the wilds' east fringe lands you inside the east cliff) if one is pending,
+## then clear it so it can never fire twice.
+func _apply_spawn_override() -> void:
+	var gm := _get_gm()
+	if gm == null or protagonist == null:
+		return
+	if gm.has_method("consume_world_spawn_override"):
+		var spawn: Vector3 = gm.consume_world_spawn_override()
+		if spawn != Vector3.ZERO:
+			protagonist.global_position = spawn
+			(protagonist as CharacterBody3D).velocity = Vector3.ZERO
 
 
 func _setup_map_hud_button() -> void:

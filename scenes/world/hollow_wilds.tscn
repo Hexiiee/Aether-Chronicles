@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3 uid="uid://b5w4ds2kf8h3x"]
+[gd_scene load_steps=16 format=3 uid="uid://b5w4ds2kf8h3x"]
 
 [ext_resource type="Script" path="res://scripts/world/hollow_wilds.gd" id="1_wilds"]
 [ext_resource type="PackedScene" path="res://scenes/world/hollow_wilds_env.tscn" id="2_env"]
@@ -8,9 +8,12 @@
 [ext_resource type="Resource" path="res://data/ferals/feral_stonewarren_crawler.tres" id="6_crawler"]
 [ext_resource type="Resource" path="res://data/ferals/feral_mire_stalker.tres" id="7_mire"]
 [ext_resource type="Resource" path="res://data/ferals/feral_spark_beetle.tres" id="8_beetle"]
+[ext_resource type="Resource" path="res://data/ferals/feral_gale_wisp.tres" id="9_wisp"]
+[ext_resource type="Resource" path="res://data/ferals/feral_cinder_scuttler.tres" id="10_scuttler"]
+[ext_resource type="Resource" path="res://data/ferals/feral_glimmer_moth.tres" id="11_moth"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_wildsground"]
-size = Vector3(72, 0.4, 66)
+size = Vector3(124, 0.4, 112)
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_dusk"]
 sky_top_color = Color(0.16, 0.13, 0.2, 1)
@@ -75,47 +78,110 @@ fov = 55.0
 [node name="HollowWildsEnv" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("2_env")]
 
 [node name="WildsGround" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/WildsGround"]
 shape = SubResource("BoxShape3D_wildsground")
 
 [node name="AetherlingProtagonist25D" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("3_prot")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -48)
 
-[node name="WildsGate" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24.5)
+[node name="Gates" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+
+[node name="WildsGateN" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage/Gates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -50.5)
 script = ExtResource("4_gate")
 target_region = "stonewarren"
+spawn_point = Vector3(0, 0, -19)
+
+[node name="WildsGateS" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage/Gates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 50.5)
+script = ExtResource("4_gate")
+target_region = "stonewarren"
+spawn_point = Vector3(0, 0, 19)
+
+[node name="WildsGateE" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage/Gates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.5, 0, 0)
+script = ExtResource("4_gate")
+target_region = "stonewarren"
+spawn_point = Vector3(18.5, 0, 4)
+
+[node name="WildsGateW" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage/Gates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50.5, 0, 0)
+script = ExtResource("4_gate")
+target_region = "stonewarren"
+spawn_point = Vector3(-18.5, 0, 4)
 
 [node name="Roamers" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 
-[node name="FeralFringe" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 17)
+[node name="FeralFringeN" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -46)
 script = ExtResource("5_roamer")
 feral_data = ExtResource("6_crawler")
-patrol_points = Array[Vector3]([Vector3(8, 0, 17), Vector3(11, 0, 19), Vector3(9, 0, 22), Vector3(5, 0, 20)])
-aggro_radius = 6.0
+patrol_points = Array[Vector3]([Vector3(10, 0, -46), Vector3(14, 0, -48), Vector3(12, 0, -52), Vector3(6, 0, -50)])
+aggro_radius = 7.0
 
-[node name="FeralMid" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -1)
+[node name="FeralFringeS" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 46)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("9_wisp")
+patrol_points = Array[Vector3]([Vector3(-12, 0, 46), Vector3(-16, 0, 48), Vector3(-14, 0, 52), Vector3(-8, 0, 50)])
+aggro_radius = 7.0
+
+[node name="FeralFringeE" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 0, -10)
 script = ExtResource("5_roamer")
 feral_data = ExtResource("7_mire")
-patrol_points = Array[Vector3]([Vector3(-13, 0, -1), Vector3(-16, 0, 1), Vector3(-18, 0, -3), Vector3(-14, 0, -5)])
+patrol_points = Array[Vector3]([Vector3(46, 0, -10), Vector3(50, 0, -12), Vector3(52, 0, -6), Vector3(48, 0, -4)])
+aggro_radius = 7.0
+
+[node name="FeralFringeW" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 0, 10)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("10_scuttler")
+patrol_points = Array[Vector3]([Vector3(-46, 0, 10), Vector3(-50, 0, 12), Vector3(-52, 0, 6), Vector3(-48, 0, 4)])
+aggro_radius = 7.0
+
+[node name="FeralMidA" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -32)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("8_beetle")
+patrol_points = Array[Vector3]([Vector3(16, 0, -32), Vector3(20, 0, -34), Vector3(22, 0, -30), Vector3(18, 0, -28)])
+aggro_radius = 8.0
+
+[node name="FeralMidB" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 32)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("11_moth")
+patrol_points = Array[Vector3]([Vector3(-18, 0, 32), Vector3(-22, 0, 34), Vector3(-24, 0, 30), Vector3(-20, 0, 28)])
 aggro_radius = 8.0
 
 [node name="FeralDeepA" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, -15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -16)
 script = ExtResource("5_roamer")
-feral_data = ExtResource("8_beetle")
-patrol_points = Array[Vector3]([Vector3(19, 0, -15), Vector3(22, 0, -18), Vector3(20, 0, -22), Vector3(16, 0, -19)])
+feral_data = ExtResource("7_mire")
+patrol_points = Array[Vector3]([Vector3(20, 0, -16), Vector3(23, 0, -18), Vector3(22, 0, -21), Vector3(18, 0, -19)])
 aggro_radius = 9.0
 
 [node name="FeralDeepB" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, -25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 16)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("8_beetle")
+patrol_points = Array[Vector3]([Vector3(-20, 0, 16), Vector3(-23, 0, 18), Vector3(-22, 0, 21), Vector3(-18, 0, 19)])
+aggro_radius = 9.0
+
+[node name="FeralDeepC" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 12)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("10_scuttler")
+patrol_points = Array[Vector3]([Vector3(12, 0, 12), Vector3(15, 0, 10), Vector3(14, 0, 7), Vector3(10, 0, 9)])
+aggro_radius = 9.0
+
+[node name="FeralDeepD" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -12)
 script = ExtResource("5_roamer")
 feral_data = ExtResource("6_crawler")
-patrol_points = Array[Vector3]([Vector3(-19, 0, -25), Vector3(-22, 0, -27), Vector3(-20, 0, -30), Vector3(-16, 0, -28)])
+patrol_points = Array[Vector3]([Vector3(-12, 0, -12), Vector3(-15, 0, -10), Vector3(-14, 0, -7), Vector3(-10, 0, -9)])
 aggro_radius = 9.0
 
 [node name="HUD" type="CanvasLayer" parent="."]
@@ -155,7 +221,7 @@ offset_left = 10.0
 offset_top = 10.0
 offset_right = 1800.0
 offset_bottom = 50.0
-text = "Hollow Wilds — walk with WASD / Arrows. Ferals roam here: touch one to fight. The deeper north you go, the worse it gets. E = gates."
+text = "Hollow Wilds — walk with WASD / Arrows. Ferals roam here: touch one to fight. The wilds darken toward the center — the scar is at the heart. E = gates."
 
 [node name="InteractPrompt" type="Label" parent="HUD"]
 layout_mode = 0

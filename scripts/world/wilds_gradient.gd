@@ -4,17 +4,18 @@ class_name HollowWildsGradient
 ## =============================================================================
 ## HOLLOW WILDS — SOUTH→NORTH DANGER GRADIENT (band material override)
 ##
-## The Hollow Wilds hunting ground (hollow_wilds_env.tscn) is laid out in four
-## z-bands by gen_hollow_wilds_scene.py: Fringe (the last safe edge, south) →
-## Mid → Deep → BreachScar (the dying Ember eye, far north). This script makes
-## the *look* escalate with the danger exactly like the layout does:
+## The Hollow Wilds hunting ground (hollow_wilds_env.tscn) is laid out as a
+## RADIAL ring by gen_hollow_wilds_scene.py: four directional fringes
+## (FringeN/S/E/W — one per Stonewarren gate, the last safe edge), a Mid ring,
+## a central Deep ring and the BreachScar eye at the very center. This script
+## makes the *look* escalate with the danger exactly like the layout does:
 ##
-##   * Fringe      — untouched kit palette (the last calm loam before the wall).
-##   * Mid         — darker, slightly deader tones.
-##   * Deep        — near-black earth/rock, desaturated toward the wild tint.
-##   * BreachScar  — darkest of all; the land the Hollow Gate's breath blighted
-##                   (GAME_DESIGN_SUMMARY §13.4: land touched by the Gate comes
-##                   back "hollowed out, feral, hungry").
+##   * FringeN/S/E/W — untouched kit palette (calm loam at each entry).
+##   * Mid            — darker, slightly deader tones.
+##   * Deep           — near-black earth/rock, desaturated toward the wild tint.
+##   * BreachScar     — darkest of all; the land the Hollow Gate's breath
+##                      blighted (GAME_DESIGN_SUMMARY §13.4: land touched by the
+##                      Gate comes back "hollowed out, feral, hungry").
 ##
 ## It is a per-instance SURFACE OVERRIDE: the shared kit GLB meshes are never
 ## mutated, so the same kit assets stay correct everywhere else. Emission is
@@ -22,9 +23,16 @@ class_name HollowWildsGradient
 ## No new art style: same kit palette, pushed darker/wilder.
 ## =============================================================================
 
-## Albedo multiplier per band. 1.0 = untouched.
+## Albedo multiplier per band. 1.0 = untouched. The Hollow Wilds env is a
+## RADIAL ring now (gen_hollow_wilds_scene.py): four directional fringes at the
+## field edge (one per hub gate / return-gate side), a Mid ring inward, then a
+## central Deep ring and the BreachScar eye at the very center. Every way into
+## the field starts calm and darkens toward the middle.
 const BAND_FACTOR: Dictionary = {
-	"Fringe": 1.0,
+	"FringeN": 1.0,
+	"FringeS": 1.0,
+	"FringeE": 1.0,
+	"FringeW": 1.0,
 	"Mid": 0.8,
 	"Deep": 0.62,
 	"BreachScar": 0.5,

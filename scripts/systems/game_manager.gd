@@ -29,6 +29,12 @@ var world_player_position: Vector3 = Vector3.ZERO
 var world_player_facing: float = 0.0
 ## Region the protagonist was in when saved (WorldManager.current_region_id).
 var world_region_id: String = ""
+## Transient scene-swap spawn override (Vector3.ZERO = none). A WildsGate (or
+## the world-map hunt POI) sets this BEFORE WorldManager.enter_region(); the
+## destination scene controller consumes it in _ready to place the protagonist
+## at the gate's landing spot (e.g. the fringe on the side they exited from).
+## Never persisted — the save envelope keeps using world_player_position.
+var world_spawn_override: Vector3 = Vector3.ZERO
 ## Per-zone climb progress: { zone_id: {"grip": int, "finished": bool } }.
 var world_climb_progress: Dictionary = {}
 
@@ -528,6 +534,14 @@ func _vec3_from_array(a: Array) -> Vector3:
 
 ## A 3D hub registers its protagonist here; GameManager then tracks the climb
 ## progress signals so it is part of the save. Safe to call with any node.
+## Return the pending scene-swap spawn override and clear it (ZERO when none).
+## Destination scene controllers call this once in _ready.
+func consume_world_spawn_override() -> Vector3:
+	var spawn := world_spawn_override
+	world_spawn_override = Vector3.ZERO
+	return spawn
+
+
 func register_world_state_node(node: Node) -> void:
 	if node == null:
 		return

@@ -19,6 +19,11 @@ class_name WildsGate
 ## Which region this gate opens into. "hollow_wilds" (hub side) or "stonewarren"
 ## (wilds side). Set in the .tscn.
 @export var target_region: String = "hollow_wilds"
+## Landing spot in the destination region. Handed to the destination scene via
+## GameManager.world_spawn_override so each boundary has its own fringe entry /
+## return point (e.g. exiting east lands in the wilds' east fringe). ZERO = the
+## destination's default spawn.
+@export var spawn_point: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -37,4 +42,9 @@ func _on_interacted(_interactable: Interactable) -> void:
 	# Persist game state before leaving the current scene (mirrors GuildPortal).
 	if gm.wallet != null and gm.wallet.has_method("save_progress"):
 		gm.wallet.save_progress()
-	gm.world_manager.enter_region(target_region)
+	# Hand the landing position to the destination scene, then swap. If the swap
+	# is refused (unknown/glide-gated region) the override must not linger.
+	if spawn_point != Vector3.ZERO and gm.has_method("consume_world_spawn_override"):
+		gm.world_spawn_override = spawn_point
+	if not gm.world_manager.enter_region(target_region):
+		gm.world_spawn_override = Vector3.ZERO

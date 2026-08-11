@@ -23,6 +23,10 @@ extends SceneTree
 static var _passed: int = 0
 static var _failed: int = 0
 
+## Preloaded (not class_name) so a fresh checkout compiles before Godot has
+## regenerated the global class cache (same pattern as the protagonist script).
+const FeralRoamerScript := preload("res://scripts/world/feral_roamer.gd")
+
 static var _tree: SceneTree = null
 
 static func _get_tree() -> SceneTree:
@@ -70,6 +74,8 @@ func run_all_tests() -> void:
 	print()
 	await test_roamer_combat_handoff()
 	print()
+	await test_spawn_override_flow()
+	print()
 
 
 # -----------------------------------------------------------------------------
@@ -77,23 +83,30 @@ func run_all_tests() -> void:
 # -----------------------------------------------------------------------------
 
 static func test_env_scene_structure() -> void:
-	print("--- Test A1: hollow_wilds_env loads with bands + boundary collision ---")
+	print("--- Test A1: hollow_wilds_env loads with radial bands + boundary collision ---")
 	var scene = load("res://scenes/world/hollow_wilds_env.tscn")
 	assert_true(scene is PackedScene, "hollow_wilds_env loads as a PackedScene")
 	var st = scene.get_state()
 	var top_names: Array[String] = []
 	for i in st.get_node_count():
 		top_names.append(st.get_node_name(i))
-	for band in ["Fringe", "Mid", "Deep", "BreachScar", "Collision"]:
+	for band in ["FringeN", "FringeS", "FringeE", "FringeW", "Mid", "Deep", "BreachScar", "Collision"]:
 		assert_true(top_names.has(band), "env has '%s' band/group" % band)
-	# node 0 is the root; verify the gradient script is attached by
-	# instantiating headless instead of trusting the packed-state graph.
 	var env = scene.instantiate()
 	assert_true(env != null, "env instantiates headless")
-	assert_true(env.get_node_or_null("Fringe") != null and env.get_node_or_null("Deep") != null,
-		"instanced env has Fringe + Deep groups")
-	assert_true(env.get_node_or_null("Collision") != null and env.get_node_or_null("Collision").get_child_count() > 20,
-		"wall collision bodies present (>20)")
+	for band in ["FringeN", "FringeS", "FringeE", "FringeW", "Deep"]:
+		assert_true(env.get_node_or_null(band) != null, "instanced env has %s group" % band)
+	# The field is 120x108 m now — much larger than the old 72x66.
+	var tiles := 0
+	for band in ["FringeN", "FringeS", "FringeE", "FringeW", "Mid", "Deep", "BreachScar"]:
+		var g = env.get_node_or_null(band)
+		if g != null:
+			for c in g.get_children():
+				if str(c.name).begins_with("Loam_"):
+					tiles += 1
+	assert_true(tiles >= 300, "env has a big loam field (got %d tiles)" % tiles)
+	assert_true(env.get_node_or_null("Collision") != null and env.get_node_or_null("Collision").get_child_count() > 50,
+		"wall collision bodies present (>50)")
 	env.queue_free()
 	print("PASS")
 
@@ -106,19 +119,28 @@ func test_gradient_darkens_deep_band() -> void:
 	await _get_tree().process_frame
 	# Compare the SAME kit asset (rock_shale_cluster_a appears in every band)
 	# so the comparison isolates the gradient's darkening, not asset variation.
-	var fringe_mat = _sample_band_albedo(env, "Fringe", "rock_shale_cluster_a")
+	var fringe_n_mat = _sample_band_albedo(env, "FringeN", "rock_shale_cluster_a")
+	var fringe_s_mat = _sample_band_albedo(env, "FringeS", "rock_shale_cluster_a")
+	var fringe_e_mat = _sample_band_albedo(env, "FringeE", "rock_shale_cluster_a")
+	var fringe_w_mat = _sample_band_albedo(env, "FringeW", "rock_shale_cluster_a")
 	var mid_mat = _sample_band_albedo(env, "Mid", "rock_shale_cluster_a")
 	var deep_mat = _sample_band_albedo(env, "Deep", "rock_shale_cluster_a")
 	var scar_mat = _sample_band_albedo(env, "BreachScar", "rock_shale_cluster_a")
-	assert_true(fringe_mat != null, "fringe sample material found")
+	assert_true(fringe_n_mat != null, "fringe sample material found")
 	assert_true(deep_mat != null, "deep sample material found")
-	if fringe_mat != null and deep_mat != null and mid_mat != null and scar_mat != null:
-		assert_true(fringe_mat.get_luminance() > deep_mat.get_luminance(),
-			"Fringe albedo brighter than Deep (%.3f > %.3f)" % [fringe_mat.get_luminance(), deep_mat.get_luminance()])
-		assert_true(mid_mat.get_luminance() > deep_mat.get_luminance(),
-			"Mid albedo brighter than Deep (%.3f > %.3f)" % [mid_mat.get_luminance(), deep_mat.get_luminance()])
-		assert_true(scar_mat.get_luminance() <= deep_mat.get_luminance() + 0.001,
-			"BreachScar darkest (%.3f <= %.3f)" % [scar_mat.get_luminance(), deep_mat.get_luminance()])
+	if fringe_n_mat != null and fringe_s_mat != null and fringe_e_mat != null and fringe_w_mat != null \
+			and deep_mat != null and mid_mat != null and scar_mat != null:
+		# All four fringes are the calm edge: identical, untouched brightness.
+		assert_true(fringe_n_mat.is_equal_approx(fringe_s_mat), "FringeN == FringeS brightness")
+		assert_true(fringe_s_mat.is_equal_approx(fringe_e_mat), "FringeS == FringeE brightness")
+		assert_true(fringe_e_mat.is_equal_approx(fringe_w_mat), "FringeE == FringeW brightness")
+		# Monotonic darkening toward the center (the ring that never lifts).
+		var fl: float = fringe_n_mat.get_luminance()
+		var ml: float = mid_mat.get_luminance()
+		var dl: float = deep_mat.get_luminance()
+		var sl: float = scar_mat.get_luminance()
+		assert_true(fl > ml and ml > dl and dl >= sl,
+			"radial gradient monotonic (%.3f > %.3f > %.3f >= %.3f)" % [fl, ml, dl, sl])
 	env.queue_free()
 	print("PASS")
 
@@ -207,26 +229,43 @@ static func test_hunt_poi_click() -> void:
 
 
 static func test_gates_wired() -> void:
-	print("--- Test B4: WildsGate wired on both sides of the boundary ---")
+	print("--- Test B4: WildsGates wired on all four sides of the boundary ---")
+	# Hub side: one gate per cardinal wall, each with a per-direction wilds spawn.
 	var hub_env = load("res://scenes/world/stonewarren_env.tscn")
 	assert_true(hub_env is PackedScene, "stonewarren_env loads")
 	var hub_inst = hub_env.instantiate()
-	var gate = hub_inst.get_node_or_null("Interactables/WildsGate")
-	assert_true(gate != null, "hub env has Interactables/WildsGate at the north wall")
-	if gate != null:
-		assert_true(gate.script != null and gate.script.resource_path.ends_with("wilds_gate.gd"),
-			"hub gate uses wilds_gate.gd")
-		assert_equals(str(gate.get("target_region")), "hollow_wilds", "hub gate targets hollow_wilds")
+	var hub_expected := {
+		"WildsGateN": Vector3(0, 0, -48), "WildsGateS": Vector3(0, 0, 48),
+		"WildsGateE": Vector3(48, 0, 0), "WildsGateW": Vector3(-48, 0, 0),
+	}
+	for gate_name in hub_expected.keys():
+		var gate = hub_inst.get_node_or_null("Interactables/" + gate_name)
+		assert_true(gate != null, "hub env has Interactables/%s" % gate_name)
+		if gate != null:
+			assert_true(gate.script != null and gate.script.resource_path.ends_with("wilds_gate.gd"),
+				"%s uses wilds_gate.gd" % gate_name)
+			assert_equals(str(gate.get("target_region")), "hollow_wilds", "%s targets hollow_wilds" % gate_name)
+			assert_equals(gate.get("spawn_point"), hub_expected[gate_name],
+				"%s lands in the matching wilds fringe" % gate_name)
 	hub_inst.queue_free()
+	# Wilds side: one return gate per fringe, each back to its own hub wall.
 	var wilds_scene = load("res://scenes/world/hollow_wilds.tscn")
 	assert_true(wilds_scene is PackedScene, "hollow_wilds scene loads")
 	var wilds_inst = wilds_scene.instantiate()
-	var ret = wilds_inst.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/WildsGate")
-	assert_true(ret != null, "wilds scene has return WildsGate")
-	if ret != null:
-		assert_equals(str(ret.get("target_region")), "stonewarren", "return gate targets stonewarren")
+	var wilds_expected := {
+		"WildsGateN": Vector3(0, 0, -19), "WildsGateS": Vector3(0, 0, 19),
+		"WildsGateE": Vector3(18.5, 0, 4), "WildsGateW": Vector3(-18.5, 0, 4),
+	}
+	for gate_name in wilds_expected.keys():
+		var ret = wilds_inst.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/Gates/" + gate_name)
+		assert_true(ret != null, "wilds scene has return %s" % gate_name)
+		if ret != null:
+			assert_equals(str(ret.get("target_region")), "stonewarren", "%s returns to stonewarren" % gate_name)
+			assert_equals(ret.get("spawn_point"), wilds_expected[gate_name],
+				"%s lands back at its own hub wall" % gate_name)
 	var roamers = wilds_inst.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/Roamers")
-	assert_true(roamers != null and roamers.get_child_count() >= 3, "wilds scene has >=3 roamer placements")
+	assert_true(roamers != null and roamers.get_child_count() >= 8,
+		"wilds scene has >=8 roamer placements (got %d)" % (roamers.get_child_count() if roamers != null else -1))
 	wilds_inst.queue_free()
 	print("PASS")
 
@@ -239,8 +278,7 @@ static func test_gates_wired() -> void:
 ## survives --script runs) with a dummy protagonist beside it.
 static func _spawn_roamer_test_rig(feral: FeralData, protagonist_pos: Vector3) -> Array:
 	var gm = _get_gm()
-	var roamer_script := load("res://scripts/world/feral_roamer.gd")
-	var roamer: CharacterBody3D = roamer_script.new()
+	var roamer: FeralRoamer = FeralRoamerScript.new()
 	roamer.name = "TestRoamer"
 	roamer.feral_data = feral
 	roamer.patrol_points = [Vector3(10, 0, 0), Vector3(14, 0, 0)]
@@ -288,6 +326,41 @@ func test_roamer_combat_handoff() -> void:
 		var lv: int = gm.resolve_enemy_level(gm.team, "hollow_wilds")
 		assert_true(lv >= 1 and lv <= 250, "resolved enemy level within wilds band (%d)" % lv)
 	roamer.queue_free()
+	print("PASS")
+
+
+func test_spawn_override_flow() -> void:
+	print("--- Test C3: gate spawn override hands the landing spot to the destination ---")
+	var gm = _get_gm()
+	assert_true(gm != null and gm.has_method("consume_world_spawn_override"),
+		"GameManager has the spawn override API")
+	# The destination scene consumes a pending override in _ready (exactly what
+	# a hub/wilds WildsGate sets before enter_region) and clears it.
+	gm.world_spawn_override = Vector3(3, 0, 7)
+	var wilds_inst = load("res://scenes/world/hollow_wilds.tscn").instantiate()
+	_tree.root.add_child(wilds_inst)
+	await _get_tree().process_frame
+	await _get_tree().process_frame
+	var prot = wilds_inst.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D")
+	assert_true(prot != null, "wilds protagonist present")
+	if prot != null:
+		assert_true(prot.global_position.is_equal_approx(Vector3(3, 0, 7)),
+			"protagonist placed at the gate's spawn override (got %s)" % str(prot.global_position))
+	assert_equals(gm.world_spawn_override, Vector3.ZERO, "override consumed (cleared)")
+	wilds_inst.queue_free()
+	await _get_tree().process_frame
+
+	# No override: the scene default spawn (north fringe entry) is used.
+	gm.world_spawn_override = Vector3.ZERO
+	wilds_inst = load("res://scenes/world/hollow_wilds.tscn").instantiate()
+	_tree.root.add_child(wilds_inst)
+	await _get_tree().process_frame
+	await _get_tree().process_frame
+	prot = wilds_inst.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D")
+	if prot != null:
+		assert_true(prot.global_position.is_equal_approx(Vector3(0, 0, -48)),
+			"no override -> default north-fringe spawn (got %s)" % str(prot.global_position))
+	wilds_inst.queue_free()
 	print("PASS")
 
 

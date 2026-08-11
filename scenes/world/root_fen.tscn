@@ -35,7 +35,7 @@ glow_intensity = 0.55
 glow_bloom = 0.15
 fog_enabled = true
 fog_light_color = Color(0.24, 0.3, 0.22, 1)
-fog_density = 0.016
+fog_density = 0.018
 
 [node name="RootFen" type="Control"]
 layout_mode = 3

@@ -124,6 +124,24 @@ static func _build() -> void:
 		"world_manager", "World Travel",
 		"Enter regions to change your surroundings and native-element buff. Safe zones are calm; hostile lands hold the dangers.",
 		"first_region_entered", TipData.Category.PROGRESSION, "WorldManager")
+	# ---- REGION LORE (fired per region on first entry via
+	#      GameManager._on_region_entered -> TutorialManager.notify). ----------
+	TIPS["region_stonewarren_entered"] = _mk(
+		"region_stonewarren_entered", "Stonewarren",
+		"The nation of burrows and lanterns — the last ground the Hollow Gate's breath hasn't soured. The elders say the quiet ends at the north wall.",
+		"region_stonewarren_entered", TipData.Category.PROGRESSION, "RegionData")
+	TIPS["region_hollow_wilds_entered"] = _mk(
+		"region_hollow_wilds_entered", "The Hollow Wilds",
+		"Land the Gate's breath touched first — hollowed out, feral, hungry. The Gate does not conquer; it eats. The deeper you walk, the hungrier it gets.",
+		"region_hollow_wilds_entered", TipData.Category.PROGRESSION, "RegionData")
+	TIPS["region_ash_reaches_entered"] = _mk(
+		"region_ash_reaches_entered", "The Ash Reaches",
+		"Past the scar's eye, the Gate's breath pooled and hardened to ash. Nothing grows here that isn't hungry — the ferals of the Reaches are the Gate's own.",
+		"region_ash_reaches_entered", TipData.Category.PROGRESSION, "RegionData")
+	TIPS["region_root_fen_entered"] = _mk(
+		"region_root_fen_entered", "The Root Fen",
+		"The western roots drink the seep — blighted water rising from below. The mud drinks the light, and the things that nest here came up with the water.",
+		"region_root_fen_entered", TipData.Category.PROGRESSION, "RegionData")
 	TIPS["quest_progression"] = _mk(
 		"quest_progression", "Quests & Unlocks",
 		"Story milestones and dungeon clears drive unlocks. Progress is tracked per save, so it survives across sessions.",
@@ -410,7 +428,7 @@ static func _build() -> void:
 		"first_delve_demo_opened", TipData.Category.PROGRESSION, "AetherlingDelveDemo")
 	TIPS["dive_gate"] = _mk(
 		"dive_gate", "The Dive Gate",
-		"A gate marks where a dive run begins. Press interact to dive: the run resets the Encounter Meter, and the gate stays in sync with it — a full meter erupts a Feral, its ambush grace locks the gate shut, and an exhausted Vigor pool refuses the dive entirely.",
+		"A gate marks where a dive run begins. Diving resets the Encounter Meter and keeps it in sync: a full meter erupts a Feral, its grace locks the gate shut, and an exhausted Vigor pool refuses the dive.",
 		"first_dive_gate_used", TipData.Category.PROGRESSION, "DiveGate")
 	TIPS["encounter_meter"] = _mk(
 		"encounter_meter", "Encounter Meter",
@@ -452,6 +470,10 @@ static func _build() -> void:
 		"stonewarren_elder", "The Elder",
 		"The Stonewarren Elder gives early guidance and region context. Talk to them when you arrive in the hub.",
 		"first_region_entered", TipData.Category.PROGRESSION, "StonewarrenElder")
+	TIPS["stonewarren_first_roamer"] = _mk(
+		"stonewarren_first_roamer", "Warden Cinder's First Roamer",
+		"The Elder's first task: best one of the Hollow Wilds' feral roamers beyond the north wall, then bring the tale back for the warren's hoard.",
+		"first_roamer_victory", TipData.Category.PROGRESSION, "StonewarrenElder")
 	TIPS["interactable"] = _mk(
 		"interactable", "Interactables",
 		"World objects you can interact with (peddlers, beacons, posters) highlight when in range. Press interact to use them.",

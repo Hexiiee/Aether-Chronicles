@@ -161,6 +161,11 @@ func _on_element_discovered(element: ElementData.Element) -> void:
 func _on_region_entered(region_id: String, _previous_region_id: String) -> void:
 	if quest_progression and quest_progression.has_method("on_location_visited"):
 		quest_progression.on_location_visited(region_id)
+	# Region-lore codex tips fire on first entry (region_<id>_entered keys are
+	# authored in CodexTips; unknown regions simply match no tip and no-op).
+	var tm := get_node_or_null("/root/TutorialManager")
+	if tm != null and tm.has_method("notify"):
+		tm.notify("region_" + region_id + "_entered")
 
 
 ## §16.1 — when the Aetherling levels up, grant the Freewing Mantle at Level 100.

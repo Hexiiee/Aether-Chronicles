@@ -44,6 +44,9 @@ var _in_combat: bool = false
 var _spawned_combat: bool = false
 var _chasing: bool = false
 var _active_arena: Node = null
+## Region the battle started in (captured at launch). Only a Hollow Wilds
+## victory advances Warden Cinder's "First Roamer" quest (see _report_quest_victory).
+var _battle_region_id := "hollow_wilds"
 var _body: MeshInstance3D = null
 var _label: Label3D = null
 
@@ -229,6 +232,7 @@ func _launch_combat() -> bool:
 		region_id = gm.world_manager.current_region_id if gm.world_manager != null else "hollow_wilds"
 		enemy_lvl = gm.resolve_enemy_level(player_team, region_id)
 		difficulty = gm.get_selected_difficulty() if gm.has_method("get_selected_difficulty") else "Normal"
+	_battle_region_id = region_id
 
 	combat_manager.start_combat(player_team, enemy_team, 1, region_id, difficulty, enemy_lvl)
 	combat_manager.combat_ended.connect(_on_combat_ended)
@@ -297,8 +301,9 @@ func _build_player_team() -> Array:
 
 
 ## Restore the world view once the battle concludes.
-func _on_combat_ended(_result: String) -> void:
+func _on_combat_ended(result: String) -> void:
 	_in_combat = false
+	_report_quest_victory(result)
 	if _active_arena != null and is_instance_valid(_active_arena):
 		_active_arena.queue_free()
 	_active_arena = null
@@ -309,3 +314,21 @@ func _on_combat_ended(_result: String) -> void:
 			scene.get_node("SubViewportContainer").visible = true
 		if scene.has_node("HUD"):
 			scene.get_node("HUD").visible = true
+
+
+## "First Roamer" quest hook (2026-08-11 L2 slice). A win over a Hollow Wilds
+## roamer - and only a win, only in the wilds - advances Warden Cinder's quest
+## if the player has accepted it, and unlocks the quest's Codex tip. Flag names
+## come from the Elder (single source of truth).
+func _report_quest_victory(result: String) -> void:
+	if result != "victory" or _battle_region_id != "hollow_wilds":
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null or not gm.has_method("get_player_flag"):
+		return
+	if not gm.get_player_flag(StonewarrenElder.QUEST_FLAG_ACCEPTED, false):
+		return
+	gm.set_player_flag(StonewarrenElder.QUEST_FLAG_DONE, true)
+	var tut := get_node_or_null("/root/TutorialManager")
+	if tut != null and tut.has_method("notify"):
+		tut.notify("first_roamer_victory")

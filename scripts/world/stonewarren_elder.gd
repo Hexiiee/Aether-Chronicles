@@ -2,17 +2,32 @@ extends Node3D
 class_name StonewarrenElder
 
 ## =============================================================================
-## STONEWARREN ELDER / WARDEN — dialogue-only NPC (opening region flavour)
+## STONEWARREN ELDER / WARDEN — dialogue NPC (opening region flavour) +
+## "First Roamer" quest-giver (2026-08-11, L2 quest slice)
 ##
 ## Built procedurally (no bespoke art yet) so the hub stays self-contained.
-## Provides a single greeting line the hub surfaces when the player walks up
-## and presses interact. No branching dialogue tree — that is a later pass.
+## The hub surfaces one greeting line when the player walks up and presses
+## interact — and the greeting is STATE-AWARE: it hooks the player toward the
+## Hollow Wilds and offers the "First Roamer" quest, tracks progress once
+## accepted, and on report-back names the reward and foreshadows the
+## Stonewarding questline (the design doc's planned §14.8 traversal gate).
+##
+## Quest state lives in GameManager.player_flags (three booleans, see consts
+## below) so it rides the unified save envelope exactly like every other flag.
+## The accept choice and the reward grant live in the hub (stonewarren_hub.gd);
+## the victory listener lives in feral_roamer.gd. The Elder only owns its
+## dialogue and the flag names — one source of truth.
 ##
 ## Reusable shape: the other five nations will drop in their own Warden variant
 ## (same script, different `elder_name` + greeting) — or a generic NPC script.
 ## =============================================================================
 
 @export var elder_name: String = "Warden Cinder"
+
+## "First Roamer" quest state flags (persisted via GameManager.player_flags).
+const QUEST_FLAG_ACCEPTED := "quest_first_roamer_accepted"
+const QUEST_FLAG_DONE := "quest_first_roamer_done"
+const QUEST_FLAG_REWARDED := "quest_first_roamer_rewarded"
 
 var _label: Label3D = null
 
@@ -54,6 +69,20 @@ func _build() -> void:
 	add_child(_label)
 
 
-## Greeting shown when the player interacts (dialogue-only).
+## Greeting shown when the player interacts. State-aware "First Roamer" quest:
+## pre-accept it hooks the player toward the Hollow Wilds; once accepted it
+## tracks progress; once a wilds roamer has been bested it names the reward
+## and foreshadows the Stonewarding questline (design doc §14.8).
 func greeting() -> String:
-	return "%s: Welcome, little burrower. The Lantern has waited a long time for one of your kind brave enough to surface. Take your first hero, and let Stonewarren's earth shelter you." % elder_name
+	var gm := _get_gm()
+	var accepted: bool = gm != null and gm.get_player_flag(QUEST_FLAG_ACCEPTED, false)
+	if not accepted:
+		return "%s: Welcome, little burrower. The Hollow Wilds stir past the north wall - the Gate's breath made them hungry. Best one of their feral roamers and the warren's hoard will remember you. Will you face them?" % elder_name
+	var done: bool = gm != null and gm.get_player_flag(QUEST_FLAG_DONE, false)
+	if not done:
+		return "%s: The north gate stands open, little burrower. Find the feral prowling the wilds, best it, and bring the tale back to me." % elder_name
+	return "%s: You bested one of the Gate's feral! The loam hums with your first hunt. Take the warren's hoard - and when you are ready, the Stonewarding way waits beyond the cliffs." % elder_name
+
+
+func _get_gm() -> Node:
+	return get_node_or_null("/root/GameManager")

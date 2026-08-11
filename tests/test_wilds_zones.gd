@@ -85,6 +85,8 @@ func run_all_tests() -> void:
 	print()
 	await test_waypoint_clearance()
 	print()
+	await test_pass1_environment()
+	print()
 
 
 # -----------------------------------------------------------------------------
@@ -457,6 +459,48 @@ static func _get_gm():
 		if node != null:
 			return node
 	return null
+
+
+# ---------------------------------------------------------------------------
+# E. Pass 1 environment: silhouettes + flowing water in every zone
+# ---------------------------------------------------------------------------
+
+func test_pass1_environment() -> void:
+	print("--- Test E: every zone gets mountain silhouettes + flowing water ---")
+	for zone in ["hollow_wilds", "ash_reaches", "root_fen"]:
+		var env = load("res://scenes/world/%s_env.tscn" % zone).instantiate()
+		_tree.root.add_child(env)
+		await _get_tree().process_frame
+		# Mountain silhouettes: >=3 per fringe, visual-only, scaled up.
+		var total := 0
+		for band in ["FringeN", "FringeS", "FringeE", "FringeW"]:
+			var g: Node = env.get_node_or_null(band)
+			if g == null:
+				continue
+			var count := 0
+			for c in g.get_children():
+				if str(c.name).begins_with("Sil"):
+					count += 1
+					var mesh := c.get_node_or_null("Mesh") as Node3D
+					if mesh != null:
+						assert_true(mesh.scale.x > 2.0, "%s/%s silhouette scaled up" % [zone, c.name])
+			total += count
+			assert_true(count >= 3, "%s/%s has >=3 silhouettes (got %d)" % [zone, band, count])
+		assert_true(total >= 12, "%s has >=12 silhouettes (got %d)" % [zone, total])
+		# Water: every water mesh carries water_flow.gd and animates.
+		var water_seen := 0
+		for mi_node in env.find_children("*", "MeshInstance3D", true, false):
+			var mi := mi_node as MeshInstance3D
+			if mi.get_script() == null:
+				continue
+			var scr: Script = mi.get_script() as Script
+			if scr != null and scr.resource_path.get_file() == "water_flow.gd":
+				water_seen += 1
+				assert_true(float(mi.get("flow_speed")) > 0.0, "%s water has a flow speed" % mi.name)
+		assert_true(water_seen >= 2, "%s has >=2 animated water bodies (got %d)" % [zone, water_seen])
+		env.queue_free()
+		await _get_tree().process_frame
+	print("PASS")
 
 
 static func assert_equals(actual, expected, message: String) -> void:

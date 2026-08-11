@@ -35,7 +35,7 @@ glow_intensity = 0.6
 glow_bloom = 0.2
 fog_enabled = true
 fog_light_color = Color(0.2, 0.15, 0.13, 1)
-fog_density = 0.016
+fog_density = 0.02
 
 [node name="AshReaches" type="Control"]
 layout_mode = 3

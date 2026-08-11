@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=42 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_burrow_door_arch.glb" id="1_sw_burrow_door_arch"]
 [ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_burrow_door_plank.glb" id="2_sw_burrow_door_plank"]
@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://scripts/world/ember_vent.gd" id="ember_vent"]
 [ext_resource type="Script" path="res://scripts/world/interactable.gd" id="interactable"]
 [ext_resource type="Script" path="res://scripts/world/wilds_gate.gd" id="wilds_gate"]
+[ext_resource type="Script" path="res://scripts/world/water_flow.gd" id="water_flow"]
 
 [sub_resource type="BoxShape3D" id="BoxShape_HutCol"]
 size = Vector3(3.8, 3, 4)
@@ -53,6 +54,16 @@ size = Vector3(1.8, 7.4, 5.6)
 size = Vector3(1.8, 7.4, 5.6)
 [sub_resource type="BoxShape3D" id="BoxShape_ColRootWallS"]
 size = Vector3(5.6, 7.4, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="WaterMat_Hub"]
+albedo_color = Color(0.2, 0.3, 0.26, 1)
+roughness = 0.1
+[sub_resource type="PlaneMesh" id="Plane_HubStream"]
+size = Vector2(7.5, 2.2)
+material = SubResource("WaterMat_Hub")
+[sub_resource type="PlaneMesh" id="Plane_HubPond"]
+size = Vector2(5.2, 4.4)
+material = SubResource("WaterMat_Hub")
 
 [node name="StonewarrenEnv" type="Node3D"]
 
@@ -379,6 +390,62 @@ transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, 19, 0, -6)
 transform = Transform3D(0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, 0.9397, 11, 0, -2.5)
 [node name="TunnelMouth" parent="Props" instance=ExtResource("14_sw_tunnel_straight")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -14.5, -1.2, 11)
+
+[node name="Backdrop" type="Node3D" parent="."]
+[node name="BackN1" type="Node3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -32)
+[node name="Mesh" parent="Backdrop/BackN1" instance=ExtResource("16_sw_vertical_root_wall")]
+transform = Transform3D(-2.6, 0, 0, 0, 2.6, 0, 0, 0, -2.6, 0, 0, 0)
+[node name="BackN2" type="Node3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -36)
+[node name="Mesh" parent="Backdrop/BackN2" instance=ExtResource("16_sw_vertical_root_wall")]
+transform = Transform3D(-3.1, 0, 0, 0, 3.1, 0, 0, 0, -3.1, 0, 0, 0)
+[node name="BackN3" type="Node3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -30)
+[node name="Mesh" parent="Backdrop/BackN3" instance=ExtResource("16_sw_vertical_root_wall")]
+transform = Transform3D(-2.4, 0, 0, 0, 2.4, 0, 0, 0, -2.4, 0, 0, 0)
+[node name="BackS1" type="Node3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, 32)
+[node name="Mesh" parent="Backdrop/BackS1" instance=ExtResource("16_sw_vertical_root_wall")]
+transform = Transform3D(2.6, 0, 0, 0, 2.6, 0, 0, 0, 2.6, 0, 0, 0)
+[node name="BackS2" type="Node3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 35)
+[node name="Mesh" parent="Backdrop/BackS2" instance=ExtResource("16_sw_vertical_root_wall")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
+[node name="BackS3" type="Node3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, 31)
+[node name="Mesh" parent="Backdrop/BackS3" instance=ExtResource("16_sw_vertical_root_wall")]
+transform = Transform3D(2.4, 0, 0, 0, 2.4, 0, 0, 0, 2.4, 0, 0, 0)
+[node name="BackE1" type="Node3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, -6)
+[node name="Mesh" parent="Backdrop/BackE1" instance=ExtResource("15_sw_vertical_cliff_climbable")]
+transform = Transform3D(0, 0, -2.8, 0, 2.8, 0, 2.8, 0, 0, 0, 0, 0)
+[node name="BackE2" type="Node3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 14)
+[node name="Mesh" parent="Backdrop/BackE2" instance=ExtResource("15_sw_vertical_cliff_climbable")]
+transform = Transform3D(0, 0, -2.4, 0, 2.4, 0, 2.4, 0, 0, 0, 0, 0)
+[node name="BackW1" type="Node3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -6)
+[node name="Mesh" parent="Backdrop/BackW1" instance=ExtResource("15_sw_vertical_cliff_climbable")]
+transform = Transform3D(0, 0, 2.8, 0, 2.8, 0, -2.8, 0, 0, 0, 0, 0)
+[node name="BackW2" type="Node3D" parent="Backdrop"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 14)
+[node name="Mesh" parent="Backdrop/BackW2" instance=ExtResource("15_sw_vertical_cliff_climbable")]
+transform = Transform3D(0, 0, 2.4, 0, 2.4, 0, -2.4, 0, 0, 0, 0, 0)
+
+[node name="Water" type="Node3D" parent="."]
+[node name="HubStream" type="MeshInstance3D" parent="Water"]
+transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, -20, 0.02, 11.5)
+mesh = SubResource("Plane_HubStream")
+script = ExtResource("water_flow")
+flow_direction = Vector3(1, 0, 0)
+flow_speed = 0.06
+[node name="HubPond" type="MeshInstance3D" parent="Water"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.02, 16.5)
+mesh = SubResource("Plane_HubPond")
+script = ExtResource("water_flow")
+flow_direction = Vector3(0.35, 0.55, 0)
+flow_speed = 0.03
 
 [node name="Vents" type="Node3D" parent="."]
 [node name="VentCliffNW" type="Area3D" parent="Vents"]

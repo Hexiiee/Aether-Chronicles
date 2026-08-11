@@ -82,6 +82,10 @@ func run_all_tests() -> void:
 	print()
 	await test_roamer_waypoint_clearance()
 	print()
+	await test_water_flows()
+	print()
+	await test_mountain_silhouettes()
+	print()
 
 
 # -----------------------------------------------------------------------------
@@ -523,3 +527,69 @@ static func assert_false(condition, message: String) -> void:
 		push_error("ASSERT FAILED: " + message)
 	else:
 		_passed += 1
+
+
+# ---------------------------------------------------------------------------
+# E. Pass 1 environment: flowing water + distant mountain silhouettes
+# ---------------------------------------------------------------------------
+
+func test_water_flows() -> void:
+	print("--- Test E1: water meshes carry water_flow.gd and animate uv1_offset ---")
+	var env = load("res://scenes/world/hollow_wilds_env.tscn").instantiate()
+	_tree.root.add_child(env)
+	await _get_tree().process_frame
+	var spring := env.get_node_or_null("FringeS/FSpring") as MeshInstance3D
+	assert_true(spring != null, "FSpring water mesh exists")
+	if spring != null:
+		var scr: Script = spring.get_script() as Script
+		assert_true(scr != null and scr.resource_path.get_file() == "water_flow.gd",
+			"FSpring carries water_flow.gd (got %s)" % (scr.resource_path if scr != null else "none"))
+		assert_true(float(spring.get("flow_direction").x) > 0.0,
+			"stream flow_direction points along its length")
+	var pool := env.get_node_or_null("Deep/DPool") as MeshInstance3D
+	assert_true(pool != null and float(pool.get("flow_speed")) > 0.0 and float(pool.get("flow_speed")) < 0.05,
+		"pool has a slow swirl speed")
+	# Animation: the active material's uv1_offset must move across frames.
+	var mat := spring.get_active_material(0) as StandardMaterial3D
+	if mat != null:
+		var before: Vector3 = mat.uv1_offset
+		await _get_tree().process_frame
+		await _get_tree().process_frame
+		var after: Vector3 = mat.uv1_offset
+		assert_true(not after.is_equal_approx(before), "uv1_offset animates over frames")
+	else:
+		assert_true(false, "spring has an active material")
+	env.queue_free()
+	print("PASS")
+
+
+func test_mountain_silhouettes() -> void:
+	print("--- Test E2: distant mountain silhouettes band-grouped, visual-only ---")
+	var env = load("res://scenes/world/hollow_wilds_env.tscn").instantiate()
+	_tree.root.add_child(env)
+	await _get_tree().process_frame
+	var total := 0
+	for band in ["FringeN", "FringeS", "FringeE", "FringeW"]:
+		var group: Node = env.get_node_or_null(band)
+		assert_true(group != null, band + " group exists")
+		if group == null:
+			continue
+		var count := 0
+		for child in group.get_children():
+			if not str(child.name).begins_with("Sil"):
+				continue
+			count += 1
+			assert_false(child is StaticBody3D, child.name + " is not a StaticBody3D")
+			var mesh := child.get_node_or_null("Mesh") as Node3D
+			if mesh != null:
+				assert_true(mesh.scale.x > 2.0, "%s scaled up to mountain size (%.1fx)" % [child.name, mesh.scale.x])
+		total += count
+		assert_true(count >= 3, "%s has >=3 silhouettes (got %d)" % [band, count])
+	assert_true(total >= 12, "at least 12 silhouettes across the fringes (got %d)" % total)
+	# Visual-only: no silhouette gets a collision body in the env Collision node.
+	var coll: Node = env.get_node_or_null("Collision")
+	if coll != null:
+		for child in coll.get_children():
+			assert_false(str(child.name).begins_with("Sil"), "no silhouette in Collision")
+	env.queue_free()
+	print("PASS")

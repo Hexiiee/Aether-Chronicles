@@ -17,7 +17,7 @@ size = Vector3(124, 0.4, 112)
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_dusk"]
 sky_top_color = Color(0.16, 0.13, 0.2, 1)
-sky_horizon_color = Color(0.42, 0.3, 0.24, 1)
+sky_horizon_color = Color(0.47, 0.34, 0.26, 1)
 ground_bottom_color = Color(0.08, 0.06, 0.05, 1)
 
 [sub_resource type="Sky" id="Sky_wilds"]
@@ -34,8 +34,8 @@ glow_enabled = true
 glow_intensity = 0.5
 glow_bloom = 0.15
 fog_enabled = true
-fog_light_color = Color(0.28, 0.24, 0.22, 1)
-fog_density = 0.012
+fog_light_color = Color(0.3, 0.26, 0.23, 1)
+fog_density = 0.014
 
 [node name="HollowWilds" type="Control"]
 layout_mode = 3

@@ -75,6 +75,8 @@ func run_all_tests() -> void:
 	print()
 	test_hub_scene_structure()
 	print()
+	test_hub_env_water_and_backdrop()
+	print()
 	# D3 drives a real node tree (ceremony + HeroCardView) and must let a frame
 	# pass so the card's `await ready` in set_hero() can resolve. It is async.
 	await test_ceremony_flow_end_to_end()
@@ -219,6 +221,28 @@ static func test_hub_scene_structure() -> void:
 	assert_true(names.has("AetherlingProtagonist25D"), "Aetherling protagonist present")
 	# Reset for future runs.
 	_get_gm().set_player_flag("stonewarren_ceremony_done", false)
+	print("PASS")
+
+
+static func test_hub_env_water_and_backdrop() -> void:
+	print("--- Test D2b: hub env has flowing water + distant backdrops (Pass 1) ---")
+	var env = load("res://scenes/world/stonewarren_env.tscn").instantiate()
+	_tree.root.add_child(env)
+	var water: Node = env.get_node_or_null("Water")
+	assert_true(water != null and water.get_child_count() >= 2,
+		"hub env has >=2 water bodies (got %d)" % (water.get_child_count() if water != null else -1))
+	if water != null:
+		for c in water.get_children():
+			var scr: Script = (c as MeshInstance3D).get_script() as Script
+			assert_true(scr != null and scr.resource_path.get_file() == "water_flow.gd",
+				"hub water '%s' carries water_flow.gd" % c.name)
+	var back: Node = env.get_node_or_null("Backdrop")
+	assert_true(back != null and back.get_child_count() >= 8,
+		"hub env has >=8 backdrop pieces (got %d)" % (back.get_child_count() if back != null else -1))
+	if back != null:
+		for c in back.get_children():
+			assert_false(c is StaticBody3D, "backdrop '%s' is visual-only (no collision)" % c.name)
+	env.queue_free()
 	print("PASS")
 
 

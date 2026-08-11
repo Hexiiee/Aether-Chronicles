@@ -60,6 +60,14 @@ const ZONE_SHOTS := {
 	],
 }
 
+## The hub camera is FIXED (does not follow the protagonist), so each shot
+## parks the camera itself and aims it via look_at.
+const HUB_SHOTS := [
+	{"name": "h1_hub_sw_water", "pos": Vector3(-19, 0, 13), "cam": Vector3(-22, 2.4, 11.5), "look": Vector3(-17, 1.2, 17)},
+	{"name": "h2_hub_north_skyline", "pos": Vector3(0, 0, 4), "cam": Vector3(0, 3.2, 10), "look": Vector3(0, 6, -34)},
+	{"name": "h3_hub_plaza_south", "pos": Vector3(0, 0, -6), "cam": Vector3(0, 2.4, -17), "look": Vector3(-14, 1.2, 16)},
+]
+
 var _outdir := "C:/Users/joshu/3D Blending/wilds_capture"
 var _zone := "hollow_wilds"
 var _mode := "zone"
@@ -73,6 +81,8 @@ func _ready() -> void:
 			_zone = a.substr(5)
 		elif a == "mode=map":
 			_mode = "map"
+		elif a == "mode=hub":
+			_mode = "hub"
 	DirAccess.make_dir_recursive_absolute(_outdir)
 	call_deferred("_call")
 
@@ -80,6 +90,9 @@ func _ready() -> void:
 func _call() -> void:
 	if _mode == "map":
 		_capture_map()
+		return
+	if _mode == "hub":
+		_capture_hub()
 		return
 	if not ZONE_SCENES.has(_zone):
 		print("WILDS_CAPTURE: unknown zone '" + _zone + "' — use " + str(ZONE_SCENES.keys()))
@@ -133,6 +146,56 @@ func _call() -> void:
 		var img: Image = sub.get_texture().get_image()
 		if img.is_empty():
 			print("WILDS_CAPTURE: empty image for " + str(shot["name"]))
+			continue
+		var path := _outdir + "/" + str(shot["name"]) + ".png"
+		img.save_png(path)
+		print("WILDS_CAPTURE: saved " + path + "  " + str(img.get_size()))
+		prot.set_physics_process(true)
+
+	get_tree().quit(0)
+
+
+## Captures the Stonewarren hub's Pass-1 additions: the SW stream/pond and the
+## distant backdrop silhouettes against the tuned dusk sky.
+func _capture_hub() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		var wm: Node = gm.get("world_manager")
+		if wm != null:
+			wm.current_region_id = "stonewarren"
+	var scene: PackedScene = load("res://scenes/world/stonewarren_hub.tscn")
+	var hub: Node = scene.instantiate()
+	hub.name = "HubLive"
+	get_tree().root.add_child(hub)
+
+	for i in 60:
+		await get_tree().process_frame
+
+	var headless := DisplayServer.get_name() == "headless"
+	if headless:
+		print("WILDS_CAPTURE: hub headless — skipping frame capture")
+		get_tree().quit(0)
+		return
+	var sub: SubViewport = hub.get_node_or_null("SubViewportContainer/SubViewport") as SubViewport
+	var prot: Node3D = hub.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D") as Node3D
+	if sub == null or prot == null:
+		print("WILDS_CAPTURE: hub SubViewport / protagonist missing")
+		get_tree().quit(1)
+		return
+	var camera: Camera3D = hub.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/Camera3D") as Camera3D
+	await get_tree().create_timer(0.6).timeout
+	for shot in HUB_SHOTS:
+		prot.global_position = shot["pos"]
+		prot.set_physics_process(false)
+		(prot as CharacterBody3D).velocity = Vector3.ZERO
+		if camera != null:
+			camera.global_position = shot["cam"]
+			camera.look_at(shot["look"], Vector3.UP)
+		await get_tree().create_timer(1.2).timeout
+		await RenderingServer.frame_post_draw
+		var img: Image = sub.get_texture().get_image()
+		if img.is_empty():
+			print("WILDS_CAPTURE: empty hub image for " + str(shot["name"]))
 			continue
 		var path := _outdir + "/" + str(shot["name"]) + ".png"
 		img.save_png(path)

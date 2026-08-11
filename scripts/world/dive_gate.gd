@@ -176,13 +176,15 @@ func protagonist_in_range() -> bool:
 
 
 func current_prompt() -> String:
+	# Grace dominates: the eruption window locks the gate even mid-run, and the
+	# prompt must say so (the run branch below would otherwise mask it).
+	if _in_grace:
+		return prompt_grace
 	if run_active:
 		var ratio := _meter_ratio()
 		if ratio >= 0.999:
 			return "ERUPTION! A Feral breaks the earth — battle!"
 		return prompt_run_resume % int(ratio * 100.0)
-	if _in_grace:
-		return prompt_grace
 	if protagonist != null and is_instance_valid(protagonist) \
 			and protagonist.vigor != null and not protagonist.vigor.can_delve():
 		return prompt_exhausted

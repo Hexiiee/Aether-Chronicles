@@ -1,0 +1,157 @@
+extends Control
+
+## =============================================================================
+## WILDS ZONE — shared controller for the generated wilds zones (ash_reaches,
+## root_fen).
+##
+## Same scene structure and gameplay logic as hollow_wilds.gd, data-driven:
+## the zone scene exports region_id + welcome text, so a new zone is a new
+## scene + RegionData entry — never a copied controller. All the hard logic is
+## ALREADY shared (wilds_gradient.gd bands, feral_roamer.gd patrol/combat,
+## wilds_gate.gd region swaps, GameManager's spawn-override handoff), which is
+## what keeps the zones from drifting out of sync as the originals get fixed.
+##
+## Both zones are the same radial system as the Hollow Wilds (same generator,
+## same kit, same water/obstacle rules) pushed differently: the Ash Reaches is
+## the tier-3 breach land beyond the scar (darker bands, no clean water), the
+## Root Fen is a tier-2 mire where blighted water seeps through the roots.
+## =============================================================================
+
+const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
+
+## Region id this zone implements (RegionData + WorldManager.REGION_SCENES).
+@export var region_id: String = "ash_reaches"
+## One-line welcome shown when the zone opens (zone scene sets it).
+@export var welcome_text: String = ""
+
+@onready var camera_3d: Camera3D = $SubViewportContainer/SubViewport/World3DStage/Camera3D
+@onready var protagonist: AetherlingProtagonist25D = $SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D
+@onready var back_btn: Button = $HUD/TopPanel/HBoxContainer/BackButton
+@onready var region_label: Label = $HUD/TopPanel/HBoxContainer/RegionLabel
+@onready var interact_prompt: Label = $HUD/InteractPrompt
+@onready var dialogue_panel: Panel = $HUD/DialoguePanel
+@onready var dialogue_label: Label = $HUD/DialoguePanel/DialogueLabel
+
+var _dialogue_timer: float = 0.0
+var _pending_interactable: Node = null
+var _camera_follow_enabled: bool = true
+
+
+func _ready() -> void:
+	if back_btn != null:
+		back_btn.focus_mode = Control.FOCUS_NONE
+		back_btn.pressed.connect(_on_back_pressed)
+
+	_update_region_label()
+
+	# Consume any pending scene-swap spawn override: whichever gate (or the map
+	# hunt POI) brought the player here lands them in THIS zone's fringe, not a
+	# shared spot. No override = the scene default (the protagonist transform).
+	_apply_spawn_override()
+
+	# Feed the protagonist transform into the unified save so a reload drops the
+	# player back where they stood (mirrors the hub and hollow_wilds.gd).
+	var gm := _get_gm()
+	if gm != null and gm.has_method("register_world_state_node") and protagonist != null:
+		gm.register_world_state_node(protagonist)
+
+	if not welcome_text.is_empty():
+		_show_dialogue(welcome_text)
+
+
+func _get_gm() -> Node:
+	return get_node_or_null("/root/GameManager")
+
+
+## Place the protagonist at the gate-provided landing spot if one is pending,
+## and clear it so it can never fire twice.
+func _apply_spawn_override() -> void:
+	var gm := _get_gm()
+	if gm == null or protagonist == null:
+		return
+	if gm.has_method("consume_world_spawn_override"):
+		var spawn: Vector3 = gm.consume_world_spawn_override()
+		if spawn != Vector3.ZERO:
+			protagonist.global_position = spawn
+			(protagonist as CharacterBody3D).velocity = Vector3.ZERO
+
+
+func _update_region_label() -> void:
+	if region_label == null:
+		return
+	var gm := _get_gm()
+	var wm = gm.world_manager if gm != null else null
+	if wm != null:
+		region_label.text = "🜂 %s   (Hunting Ground — Tier %d)" % [wm.get_current_region_name(), wm.get_danger_tier()]
+
+
+func _on_back_pressed() -> void:
+	if ResourceLoader.exists(MAIN_MENU_SCENE_PATH):
+		get_tree().change_scene_to_file(MAIN_MENU_SCENE_PATH)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_back_pressed()
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	# Camera follow identical to the hub / hollow wilds: keep the protagonist in
+	# frame from a fixed +Y/+Z offset, re-aimed every frame.
+	if camera_3d != null and protagonist != null and _camera_follow_enabled:
+		var target := protagonist.global_position + Vector3(0, 4.0, 7.5)
+		camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
+		camera_3d.look_at(protagonist.global_position + Vector3(0, 0.9, 0), Vector3(0, 1, 0))
+
+	_check_interactions()
+
+	if _dialogue_timer > 0.0:
+		_dialogue_timer -= delta
+		if _dialogue_timer <= 0.0 and dialogue_panel != null:
+			dialogue_panel.visible = false
+
+	var gm := _get_gm()
+	if gm != null and protagonist != null and gm.has_method("register_world_state_node"):
+		gm.world_player_position = protagonist.global_position
+		if protagonist.has_method("get_rotation"):
+			gm.world_player_facing = protagonist.rotation.y
+		gm.world_region_id = gm.get_current_region_id() if gm.has_method("get_current_region_id") else ""
+
+
+## Reusable Interactable group poll — the zone's return WildsGate is the only
+## interactable here; the same poll the hub and hollow wilds use.
+func _check_interactions() -> void:
+	if protagonist == null:
+		return
+	var ppos := protagonist.global_position
+	var prompt_text := ""
+	var best: Interactable = null
+	var best_dist := INF
+	for node in get_tree().get_nodes_in_group("interactable"):
+		var it := node as Interactable
+		if it == null or not it.is_active():
+			continue
+		var d: float = it.distance_to(ppos)
+		if d <= it.interact_radius and d < best_dist:
+			best = it
+			best_dist = d
+	if best != null:
+		prompt_text = best.prompt_text
+		_pending_interactable = best
+
+	if interact_prompt != null:
+		interact_prompt.visible = not prompt_text.is_empty()
+		interact_prompt.text = prompt_text
+
+	if _pending_interactable != null and _pending_interactable.is_active() and Input.is_action_just_pressed("char_interact"):
+		_pending_interactable.try_interact()
+	_pending_interactable = null
+
+
+func _show_dialogue(text: String) -> void:
+	if dialogue_panel == null or dialogue_label == null:
+		return
+	dialogue_label.text = text
+	dialogue_panel.visible = true
+	_dialogue_timer = 6.0

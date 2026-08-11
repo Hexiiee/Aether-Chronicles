@@ -236,11 +236,15 @@ static func _chest_ids() -> Array[String]:
 
 
 static func _region_position(region_id: String) -> Vector2:
-	# Deterministic pseudo-position from the region id so the map has spatial
-	# layout without a separate authored coordinate table (dungeons reuse their
-	# waypoint position when one exists).
+	# Waypoint positions first (a fast-travel waypoint's map spot — authored in
+	# the same coordinate style as MAP_POSITIONS, so both agree), then the
+	# authored world-map layout (RegionData.MAP_POSITIONS), then a deterministic
+	# hash pseudo-position as a last-resort so the map always has spatial layout.
 	for wp in WaypointRegistry.get_all_waypoint_ids():
 		if WaypointRegistry.get_region_id(wp) == region_id:
 			return WaypointRegistry.get_position(wp)
+	var authored := RegionData.get_map_position(region_id)
+	if authored != Vector2.ZERO:
+		return authored
 	var h := region_id.hash()
 	return Vector2(float(h & 0xFFFF), float((h >> 16) & 0xFFFF))

@@ -2,58 +2,99 @@ extends Node
 ## =============================================================================
 ## LIVE WILDS CAPTURE HARNESS (dev tool, not shipped)
 ##
-## Launches the REAL Hollow Wilds scene (autoloads registered) and saves the
+## Launches the REAL wilds zone scene (autoloads registered) and saves the
 ## actual game SubViewport frames to PNG — the exact pixels the player sees —
-## so we can verify the south→north danger gradient, the breach scar and the
-## feral roamers in the running game, not a standalone render.
+## so we can verify the band danger gradients, the breach scars, the water and
+## the feral roamers in the running game, not a standalone render. Also has a
+## world-map mode that captures the real fullscreen map (authored layout).
 ##
 ## Windowed run (captures frames):
-##   godot --path <project> res://_wilds_capture.tscn -- outdir=C:/path
+##   godot --path <project> res://_wilds_capture.tscn -- outdir=C:/path zone=hollow_wilds
+##   godot --path <project> res://_wilds_capture.tscn -- mode=map outdir=C:/path
 ##
 ## Headless run (structure check only, no pixels):
-##   godot --headless --path <project> res://_wilds_capture.tscn
+##   godot --headless --path <project> res://_wilds_capture.tscn zone=ash_reaches
 ##
 ## Combat is suppressed for the capture (all roamers get contact_radius = 0) so
 ## a chase frame is captured instead of a scene swap to the arena.
 ## =============================================================================
 
-## The four entry fringes (one per Stonewarren gate), then inward to the
-## mid ring, deep ring, the central BreachScar, an encounter and a scale shot.
-const SHOTS := [
-	{"name": "w1_entry_north", "pos": Vector3(0, 0, -46)},
-	{"name": "w1b_entry_south", "pos": Vector3(0, 0, 46)},
-	{"name": "w1c_entry_east", "pos": Vector3(46, 0, 0)},
-	{"name": "w1d_entry_west", "pos": Vector3(-46, 0, 0)},
-	{"name": "w2_mid_ring", "pos": Vector3(0, 0, -32)},
-	{"name": "w3_deep_ring", "pos": Vector3(16, 0, -16)},
-	{"name": "w4_breach_scar", "pos": Vector3(0, 0, -4)},
-	{"name": "w5_roamer_encounter", "pos": Vector3(20, 0, -10)},
-	{"name": "w6_scale_moplet", "pos": Vector3(10, 0, -44)},
-]
+const ZONE_SCENES := {
+	"hollow_wilds": "res://scenes/world/hollow_wilds.tscn",
+	"ash_reaches": "res://scenes/world/ash_reaches.tscn",
+	"root_fen": "res://scenes/world/root_fen.tscn",
+}
+
+## All three zones share the same band geometry relative to the zone center
+## (fringes at ±46/±48, mid ring, deep ring, central BreachScar at (0,0)), so
+## the shot list transfers directly; each zone only varies its water/flavor.
+const ZONE_SHOTS := {
+	"hollow_wilds": [
+		{"name": "w1_entry_north", "pos": Vector3(0, 0, -46)},
+		{"name": "w1b_entry_south", "pos": Vector3(0, 0, 46)},
+		{"name": "w1c_entry_east", "pos": Vector3(46, 0, 0)},
+		{"name": "w1d_entry_west", "pos": Vector3(-46, 0, 0)},
+		{"name": "w2_mid_ring", "pos": Vector3(0, 0, -32)},
+		{"name": "w3_deep_ring", "pos": Vector3(16, 0, -16)},
+		{"name": "w4_breach_scar", "pos": Vector3(0, 0, -4)},
+		{"name": "w5_roamer_encounter", "pos": Vector3(20, 0, -10)},
+		{"name": "w6_scale_moplet", "pos": Vector3(10, 0, -44)},
+		{"name": "w7_pool_ford", "pos": Vector3(16, 0, 12)},
+		{"name": "w8_stream_spring", "pos": Vector3(-20, 0, 46)},
+	],
+	"ash_reaches": [
+		{"name": "a1_entry_north", "pos": Vector3(0, 0, -46)},
+		{"name": "a2_mid_tarn", "pos": Vector3(-6, 0, 35)},
+		{"name": "a3_deep_ring", "pos": Vector3(16, 0, -16)},
+		{"name": "a4_breach_scar", "pos": Vector3(0, 0, -4)},
+		{"name": "a5_roamer_encounter", "pos": Vector3(20, 0, -10)},
+		{"name": "a6_scale_moplet", "pos": Vector3(10, 0, -44)},
+	],
+	"root_fen": [
+		{"name": "f1_entry_south", "pos": Vector3(0, 0, 46)},
+		{"name": "f2_mid_stream", "pos": Vector3(-6, 0, 35)},
+		{"name": "f3_deep_ring", "pos": Vector3(16, 0, -16)},
+		{"name": "f4_breach_scar", "pos": Vector3(0, 0, -4)},
+		{"name": "f5_roamer_encounter", "pos": Vector3(20, 0, -10)},
+		{"name": "f6_scale_moplet", "pos": Vector3(10, 0, -44)},
+	],
+}
 
 var _outdir := "C:/Users/joshu/3D Blending/wilds_capture"
-var _prev_ceremony_flag: bool = false
-var _had_flag := false
+var _zone := "hollow_wilds"
+var _mode := "zone"
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("outdir="):
 			_outdir = a.substr(7)
+		elif a.begins_with("zone="):
+			_zone = a.substr(5)
+		elif a == "mode=map":
+			_mode = "map"
 	DirAccess.make_dir_recursive_absolute(_outdir)
 	call_deferred("_call")
 
 
 func _call() -> void:
+	if _mode == "map":
+		_capture_map()
+		return
+	if not ZONE_SCENES.has(_zone):
+		print("WILDS_CAPTURE: unknown zone '" + _zone + "' — use " + str(ZONE_SCENES.keys()))
+		get_tree().quit(1)
+		return
+	var scene_path: String = ZONE_SCENES[_zone]
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null:
 		var wm: Node = gm.get("world_manager")
 		if wm != null:
 			# Region state without the auto scene swap (we drive the scene here).
-			wm.current_region_id = "hollow_wilds"
-	var scene: PackedScene = load("res://scenes/world/hollow_wilds.tscn")
+			wm.current_region_id = _zone
+	var scene: PackedScene = load(scene_path)
 	var wilds: Node = scene.instantiate()
-	wilds.name = "HollowWildsLive"
+	wilds.name = "WildsLive"
 	get_tree().root.add_child(wilds)
 
 	for i in 60:
@@ -83,7 +124,7 @@ func _call() -> void:
 			r.set("aggro_radius", 8.0)
 
 	await get_tree().create_timer(0.6).timeout  # let the spawn camera settle
-	for shot in SHOTS:
+	for shot in ZONE_SHOTS[_zone]:
 		prot.global_position = shot["pos"]
 		prot.set_physics_process(false)
 		(prot as CharacterBody3D).velocity = Vector3.ZERO
@@ -98,6 +139,44 @@ func _call() -> void:
 		print("WILDS_CAPTURE: saved " + path + "  " + str(img.get_size()))
 		prot.set_physics_process(true)
 
+	get_tree().quit(0)
+
+
+## Captures the real fullscreen world map (authored layout, all built regions
+## marked visited so the fog tiles are revealed) straight from the root viewport.
+func _capture_map() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		var wm: Node = gm.get("world_manager")
+		if wm != null:
+			wm.current_region_id = "stonewarren"
+			wm.visited_regions.clear()
+			for rid in WorldManager.REGION_SCENES.keys():
+				wm.visited_regions[rid] = true
+	var scene: PackedScene = load("res://scenes/ui/world_map.tscn")
+	var map: Node = scene.instantiate()
+	map.name = "WorldMapLive"
+	get_tree().root.add_child(map)
+
+	for i in 90:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.8).timeout
+	await RenderingServer.frame_post_draw
+
+	var headless := DisplayServer.get_name() == "headless"
+	if headless:
+		print("WILDS_CAPTURE: map headless — skipping frame capture")
+		get_tree().quit(0)
+		return
+
+	var img: Image = get_tree().root.get_texture().get_image()
+	if img.is_empty():
+		print("WILDS_CAPTURE: empty map image")
+		get_tree().quit(1)
+		return
+	var path := _outdir + "/m1_world_map.png"
+	img.save_png(path)
+	print("WILDS_CAPTURE: saved " + path + "  " + str(img.get_size()))
 	get_tree().quit(0)
 
 

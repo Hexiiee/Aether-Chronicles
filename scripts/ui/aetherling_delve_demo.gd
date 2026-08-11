@@ -19,6 +19,8 @@ const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
 @onready var context_label: Label = $HUD/EncounterPanel/VBox/ContextLabel
 @onready var depth_btn: Button = $HUD/ControlsPanel/HBoxContainer/DepthBtn
 @onready var vigor_bar: VigorBar = $HUD/VigorBar
+@onready var dive_gate: DiveGate = $SubViewportContainer/SubViewport/World3DStage/DiveGate
+@onready var gate_label: Label = $HUD/EncounterPanel/VBox/GateLabel
 
 const COMBAT_ARENA_SCENE_PATH := "res://scenes/combat/combat_arena.tscn"
 
@@ -66,6 +68,17 @@ func _ready() -> void:
 	if protagonist != null and protagonist.vigor != null and vigor_bar != null:
 		vigor_bar.bind_pool(protagonist.vigor)
 
+	# Phase 4 — Dive Gate sync: hand the gate the protagonist (it drives the
+	# Aetherling through the public API only) and mirror its live prompt into
+	# the HUD. Interact input is handled here, NOT in the gate: the gate lives
+	# inside the demo SubViewport, whose input is forwarded to this Control.
+	if dive_gate != null:
+		dive_gate.set_protagonist(protagonist)
+		if gate_label != null:
+			dive_gate.prompt_changed.connect(func(text: String):
+				if gate_label != null:
+					gate_label.text = text)
+
 	update_status()
 	_on_meter_changed(0.0)
 	_update_context_label()
@@ -80,6 +93,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_on_back_pressed()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("char_interact") and dive_gate != null \
+			and dive_gate.protagonist_in_range():
+		# Phase 4 — interact at the Dive Gate starts/ends the dive run.
+		# Swallowed while a battle is up so combat input cannot surface you.
+		if not _in_combat:
+			dive_gate.toggle_run()
+			get_viewport().set_input_as_handled()
 
 func _select_gender(gender: AetherlingProtagonist25D.Gender) -> void:
 	if protagonist:

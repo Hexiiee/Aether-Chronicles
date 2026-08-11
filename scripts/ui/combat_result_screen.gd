@@ -11,9 +11,14 @@ extends Control
 
 signal return_requested
 
-@onready var _title: Label = $Center/VBox/Title
-@onready var _subtitle: Label = $Center/VBox/Subtitle
-@onready var _button: Button = $Center/VBox/ReturnButton
+# NOTE: these nodes are BUILT programmatically in _ready() (not authored in a
+# .tscn), so they cannot be resolved via @onready node paths. They are assigned
+# directly inside _ready() below. Declaring @onready $Center/VBox/Title etc.
+# would emit "Node not found" errors at _ready() entry (the tree is still empty
+# then) and leave the refs null.
+var _title: Label
+var _subtitle: Label
+var _button: Button
 
 
 func _ready() -> void:

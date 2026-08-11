@@ -307,14 +307,169 @@ func _ready() -> void:
 	# so the demo (and any caller) can react without knowing the meter internals.
 	encounter_meter = EncounterMeter.new()
 	encounter_meter.medium = ENCOUNTER_MEDIUM
-	encounter_meter.eruption.connect(func(data: Dictionary):
-		if is_instance_valid(self):
-			eruption.emit(data))
-	encounter_meter.meter_changed.connect(func(ratio: float):
-		if is_instance_valid(self):
-			encounter_meter_changed.emit(ratio))
+	encounter_meter.eruption.connect(_on_encounter_meter_eruption)
+	encounter_meter.meter_changed.connect(_on_encounter_meter_changed)
 
 	_resolve_vigor()
+	_restore_dive_state()
+
+
+## §14.7 — the meter erupted: forward the encounter and tell the Codex this
+## player-facing moment happened (once-only tip), then mirror the reset fill
+## into the GameManager dive-state so a save mid-run resumes the right ratio.
+func _on_encounter_meter_eruption(data: Dictionary) -> void:
+	if is_instance_valid(self):
+		eruption.emit(data)
+	_notify_codex("first_encounter_eruption")
+	_sync_dive_state_to_game_manager()
+
+
+func _on_encounter_meter_changed(ratio: float) -> void:
+	if is_instance_valid(self):
+		encounter_meter_changed.emit(ratio)
+	_sync_dive_state_to_game_manager()
+
+
+## Phase 4 save sync — mirror the live dive state into the GameManager world
+## envelope fields (dive_run_active lives on the DiveGate; depth + fill push
+## from here so `save_game()` writes a truthful resume point).
+func _sync_dive_state_to_game_manager() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		return
+	gm.set("dive_depth", delve_depth)
+	if encounter_meter != null:
+		gm.set("encounter_meter_fill", encounter_meter.get_ratio())
+
+
+## Phase 4 save restore — a reload resumes depth + meter fill (only when a dive
+## run was actually in progress, so a surface save stays a surface spawn).
+func _restore_dive_state() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		return
+	var run_active: bool = gm.get("dive_run_active") == true
+	var saved_depth: int = int(gm.get("dive_depth"))
+	if saved_depth > 0:
+		delve_depth = clampi(saved_depth, 0, 2)
+	if run_active and encounter_meter != null:
+		encounter_meter.fill = clampf(float(gm.get("encounter_meter_fill")), 0.0, 1.0) \
+			* encounter_meter.MAX_FILL
+		encounter_meter.meter_changed.emit(encounter_meter.get_ratio())
+
+
+func _notify_codex(key: String) -> void:
+	var tm := get_node_or_null("/root/TutorialManager")
+	if tm != null and tm.has_method("notify"):
+		tm.notify(key)
+
+
+# ── True-3D renderer (use_3d_model) ───────────────────────────────────────────
+
+func _setup_3d_model() -> void:
+	# Hide the 2D billboard machinery (keep the nodes so the toggle is
+	# reversible). The RigViewport stops rendering once hidden.
+	var sprite_node := get_node_or_null(^"Sprite")
+	if sprite_node != null:
+		sprite_node.visible = false
+	var viewport_node := get_node_or_null(^"RigViewport")
+	if viewport_node != null:
+		# Godot 4 removed Viewport.visible; stopping the render target is the
+		# SubViewport-native way to drop the rig's rendering cost.
+		viewport_node.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+	model = MODEL3D_SCENE.instantiate()
+	model.name = "Model3D"
+	add_child(model)
+	# glTF import nests the AnimationPlayer directly under the scene root.
+	model_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+
+	_duplicate_ae_materials()
+	# Wardrobe colours stored before the model existed must reach the zones.
+	_apply_stored_tints()
+	play_animation(&"idle")
+
+
+func _duplicate_ae_materials() -> void:
+	_model_mats.clear()
+	for child in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_inst := child as MeshInstance3D
+		if mesh_inst == null or mesh_inst.mesh == null:
+			continue
+		for s in mesh_inst.mesh.get_surface_count():
+			var mat := mesh_inst.get_active_material(s)
+			if mat == null or not String(mat.resource_name).begins_with("Mat_Ae_"):
+				continue
+			var key := String(mat.resource_name)
+			var dup: StandardMaterial3D = _model_mats.get(key)
+			if dup == null:
+				# The imported glTF zones SHARE one material resource across
+				# meshes, so duplicate per instance before the first tint —
+				# mutating the shared material would bleed across instances
+				# and across L/R meshes.
+				dup = mat.duplicate() as StandardMaterial3D
+				_model_mats[key] = dup
+			mesh_inst.set_surface_override_material(s, dup)
+
+
+func _apply_stored_tints() -> void:
+	_tint_model_slot("body", body_color)
+	_tint_model_slot("ear", ear_color)
+	_tint_model_slot("eye", eye_color)
+	_tint_model_slot("blush", blush_color)
+	_tint_model_slot("sigil", sigil_color)
+
+
+## Re-tint the GLB zone material(s) for one wardrobe slot. Idempotent: always
+## writes the same per-instance duplicated materials.
+func _tint_model_slot(slot: String, color: Color) -> void:
+	for key in SLOT_TO_AE_MAT.get(slot, []):
+		var mat: StandardMaterial3D = _model_mats.get(key)
+		if mat != null:
+			mat.albedo_color = color
+
+
+## Public part-modulate contract (mirrors MopletRig.set_part_modulate): routes
+## to the live renderer — the GLB's Mat_Ae_* zones in 3D mode, the Skeleton2D
+## rig otherwise. 2D slot names map 1:1 onto the authored zone roles.
+func set_part_modulate(slot: String, color: Color) -> void:
+	if use_3d_model:
+		_tint_model_slot(slot, color)
+	elif rig != null and rig.has_method("set_part_modulate"):
+		rig.set_part_modulate(slot, color)
+
+
+func play_animation(anim: StringName, restart: bool = false) -> bool:
+	if use_3d_model:
+		if model_player == null:
+			return false
+		if not model_player.has_animation(anim):
+			if model_player.has_animation(reference_animation):
+				model_player.play(reference_animation)
+			return false
+		# The glTF import leaves every clip LOOP_NONE; the authored Aetherling
+		# clips are all loopable, so mark them LINEAR on first use.
+		var clip := model_player.get_animation(anim)
+		if clip.loop_mode == Animation.LOOP_NONE:
+			clip.loop_mode = Animation.LOOP_LINEAR
+		if restart or model_player.current_animation != anim:
+			model_player.play(anim)
+		elif not model_player.is_playing():
+			model_player.play(anim)
+		return true
+	return super.play_animation(anim, restart)
+
+
+## Rotation-based facing for the 3D path: a 180° yaw flips the model left/
+## right. Negative scale would mirror the skinned glTF normals, so the 3D
+## path never uses it. The 2D billboard keeps its flip_h.
+func face_direction(dir_x: float) -> void:
+	if use_3d_model:
+		if model == null or is_zero_approx(dir_x):
+			return
+		model.rotation.y = MODEL_FACE_LEFT if dir_x < 0.0 else MODEL_FACE_RIGHT
+		return
+	super.face_direction(dir_x)
 
 
 ## Phase 1 — Delve Vigor: pull the SHARED player pool from the GameManager
@@ -337,14 +492,21 @@ func _resolve_vigor() -> void:
 
 func _on_vigor_changed(current: float, max_value: float) -> void:
 	vigor_changed.emit(current, max_value)
+	# Phase 4 §14.10 sync — the lantern flame follows the shared pool: full
+	# brightness above the 25% threshold, guttering down to DIM_FLOOR as the
+	# pool empties. One call site keeps the dim fresh on every pool tick.
+	if reliquary_lantern != null and max_value > 0.0:
+		reliquary_lantern.set_vigor_ratio(current / max_value)
 
 
 func _on_vigor_exhausted() -> void:
 	vigor_exhausted.emit()
+	_notify_codex("first_vigor_exhausted")
 
 
 func _on_vigor_refilled() -> void:
 	vigor_refilled.emit()
+	_notify_codex("first_ember_vent_refill")
 
 
 func _on_equipment_changed(slot: String, cosmetic_id: String) -> void:
@@ -364,28 +526,33 @@ func _on_equipment_changed(slot: String, cosmetic_id: String) -> void:
 
 ## Apply ONE per-part colour. Each part writes to its own target and never
 ## touches another part's colour, so the five pickers are fully independent.
+## The colour reaches the LIVE renderer through set_part_modulate(): the GLB
+## Mat_Ae_* zones in 3D mode, the Skeleton2D rig otherwise.
 func apply_part_color(slot_key: String, color: Color) -> void:
 	match slot_key:
 		"moplet_body_color":
 			body_color = color
-			# Skeleton-rig renderer: body colour hits the rig's body piece.
-			if rig != null and rig.has_method("set_part_modulate"):
-				rig.set_part_modulate("body", color)
-			# AnimatedSprite3D fallback path (shared shader API).
-			elif sprite != null:
+			set_part_modulate("body", color)
+			# Bare-AnimatedSprite3D fallback (shared shader API), used only
+			# when there is neither rig nor 3D model.
+			if not use_3d_model and rig == null and sprite != null:
 				sprite_modulate = color
 		"moplet_ear_color":
 			ear_color = color
+			set_part_modulate("ear", color)
 		"moplet_sigil_color":
 			sigil_color = color
+			set_part_modulate("sigil", color)
 			if lantern_light != null:
 				lantern_light.light_color = color
 		"moplet_eye_color":
 			eye_color = color
+			set_part_modulate("eye", color)
 			if face_slot != null:
 				face_slot.set_part_color("iris", color)
 		"moplet_blush_color":
 			blush_color = color
+			set_part_modulate("blush", color)
 			if face_slot != null:
 				face_slot.set_part_color("blush", color)
 
@@ -398,7 +565,11 @@ func summon_hero(hero_data = null) -> void:
 
 func apply_gender_frames() -> void:
 	var anim: StringName = &"delve" if is_delving else &"idle"
-	if rig != null and rig.has_method("set_gender"):
+	if use_3d_model:
+		# ONE base model replaces the male/female concept split; gender is a
+		# colour/wardrobe concept on it, not a second model.
+		play_animation(anim)
+	elif rig != null and rig.has_method("set_gender"):
 		# Skeleton-rig renderer: gender selects the male/female piece PNG set and
 		# the rig's AnimationPlayer drives the pose (idle/walk/delve/scared).
 		rig.set_gender("female" if current_gender == Gender.FEMALE else "male")
@@ -432,6 +603,7 @@ func cycle_delve_depth() -> void:
 	delve_depth = (delve_depth + 1) % 3
 	emit_signal("delve_depth_changed", delve_depth)
 	_update_encounter_context()
+	_sync_dive_state_to_game_manager()
 
 
 ## Push the current §14.3 depth stance and the active world region (§14.4

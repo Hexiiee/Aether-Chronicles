@@ -3,6 +3,10 @@ class_name ProgressionManager
 
 # =============================================================================
 # SECTION 27.1 + 27.2 — PROGRESSION & HERO POWER
+
+## Emitted whenever the Aetherling reaches a new level. GameManager listens to
+## this to grant the Freewing Mantle at Level 100 (§16.1 Freewing Mantle flight).
+signal aetherling_leveled(new_level: int)
 #
 # Single owner of:
 #   - Aetherling EXP / level  (account-wide, gates content + sets hero cap)
@@ -136,6 +140,7 @@ func grant_aetherling_exp(amount: int) -> int:
 		aetherling_exp -= need
 		aetherling_level += 1
 		leveled_to = aetherling_level
+		aetherling_leveled.emit(aetherling_level)
 	return leveled_to
 
 

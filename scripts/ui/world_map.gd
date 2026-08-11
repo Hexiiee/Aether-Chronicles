@@ -125,18 +125,25 @@ func _on_poi_clicked(poi: Dictionary) -> void:
 			else:
 				_detail.text = "Cannot travel there yet."
 		"enter_hunt":
-			# Hunting grounds are real walkable scenes (the Hollow Wilds is the
-			# first) — enter via WorldManager so region state + scene swap happen
-			# together, the same path the WildsGate interactable uses. The map
-			# POI lands at the canonical north-fringe entry (same as the hub's
-			# north gate) via the transient spawn override.
+			# Hunting grounds are real walkable scenes — enter via WorldManager so
+			# region state + scene swap happen together, the same path the
+			# WildsGate interactable uses. The map POI lands at the region's
+			# canonical entry fringe (RegionData.get_entry_spawn) via the transient
+			# spawn override. Regions without a registered scene (hunt POIs for
+			# unbuilt regions) are locked instead of silently flipping region
+			# state with nowhere to go.
 			var gm := get_node_or_null("/root/GameManager")
 			if gm != null and gm.world_manager != null:
-				_detail.text = "Entering %s…" % poi.get("display_name", "Hunting Ground")
-				queue_free()
-				if gm.has_method("consume_world_spawn_override"):
-					gm.world_spawn_override = Vector3(0, 0, -48)
-				gm.world_manager.enter_region(result.get("region_id", "hollow_wilds"))
+				var region_id: String = result.get("region_id", "")
+				var scene_path: String = gm.world_manager.get_region_scene_path(region_id)
+				if scene_path.is_empty():
+					_detail.text = "%s isn't open yet — return when the breach stirs." % poi.get("display_name", "This hunting ground")
+				else:
+					_detail.text = "Entering %s…" % poi.get("display_name", "Hunting Ground")
+					queue_free()
+					if gm.has_method("consume_world_spawn_override"):
+						gm.world_spawn_override = RegionData.get_entry_spawn(region_id)
+					gm.world_manager.enter_region(region_id)
 			else:
 				_detail.text = "Cannot enter that hunting ground yet."
 		"enter_siege":

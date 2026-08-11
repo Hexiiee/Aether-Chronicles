@@ -36,6 +36,7 @@ const DRAIN_RATES := {
 	"wall": 12.0,      ## wall-delve (actively climbing a face; grip pauses rest)
 	"glide": 18.0,     ## glide (Section 22 — unchanged from GlideController)
 	"sprint": 8.0,     ## surface sprint (char_sprint)
+	"flight": 10.0,    ## §16.1 Freewing Mantle full flight (Level 100 reward)
 }
 
 ## Natural regen while NOT draining (Vigor units per second). Capped at the
@@ -94,6 +95,14 @@ func can_sprint() -> bool:
 
 
 func can_glide() -> bool:
+	return not is_depleted()
+
+
+## §16.1 Freewing Mantle flight: sustained flight is permitted whenever the
+## pool is not fully depleted (flight draws from the same shared Vigor as
+## glide/sprint). Unlike delving, flight is NOT blocked by the exhaustion lock
+## — an out-of-Vigor flyer simply descends, they are not grounded/locked.
+func can_fly() -> bool:
 	return not is_depleted()
 
 

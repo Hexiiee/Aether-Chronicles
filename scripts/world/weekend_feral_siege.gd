@@ -70,6 +70,11 @@ func _start_siege() -> void:
 		return
 	siege.siege_victory.connect(_on_siege_victory)
 	siege.siege_defeat.connect(_on_siege_defeat)
+	# §16.1 — flight is forbidden during a siege so the tower-defense mode stays
+	# grounded, even for a Level-100 player wearing the Freewing Mantle.
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method("set_freewing_restricted"):
+		gm.set_freewing_restricted(true)
 	_refresh_status()
 
 func _unlocked_hidden_count() -> int:
@@ -139,6 +144,10 @@ func _set_controls_enabled(enabled: bool) -> void:
 			btn.disabled = not enabled
 
 func _on_back_pressed() -> void:
+	# §16.1 — clear the siege flight restriction when leaving the mode.
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.has_method("set_freewing_restricted"):
+		gm.set_freewing_restricted(false)
 	if ResourceLoader.exists(MAIN_MENU_SCENE_PATH):
 		get_tree().change_scene_to_file(MAIN_MENU_SCENE_PATH)
 	else:

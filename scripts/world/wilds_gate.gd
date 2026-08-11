@@ -26,12 +26,22 @@ class_name WildsGate
 @export var spawn_point: Vector3 = Vector3.ZERO
 
 
+## Entry prompts per wilds region (the return gates — target "stonewarren" —
+## always say "Return to Stonewarren"; a zone's own return gate says "Cross
+## into the Hollow Wilds").
+const ENTRY_PROMPTS: Dictionary = {
+	"hollow_wilds": "[E] Cross into the Hollow Wilds",
+	"ash_reaches": "[E] Step into the scar's eye — The Ash Reaches",
+	"root_fen": "[E] Descend into the Root Fen",
+}
+
+
 func _ready() -> void:
 	add_to_group("interactable")
-	if target_region == "hollow_wilds":
-		prompt_text = "[E] Cross into the Hollow Wilds"
-	else:
+	if target_region == "stonewarren":
 		prompt_text = "[E] Return to Stonewarren"
+	else:
+		prompt_text = ENTRY_PROMPTS.get(target_region, "[E] Enter %s" % target_region)
 	interacted.connect(_on_interacted)
 
 

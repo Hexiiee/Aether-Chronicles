@@ -17,9 +17,12 @@ extends Control
 ## honest — the tier-2 region band is the real jump; in-scene it is enemy density
 ## and placement (1 fringe roamer → 2-3 deeper), never invented enemy stats.
 ##
-## Roamers (feral_roamer.gd) and the return gate (wilds_gate.gd) live in this
-## scene; the banded env is hollow_wilds_env.tscn (wilds_gradient.gd darkens
-## each band toward the scar).
+## Roamers (feral_roamer.gd) and the return gates (wilds_gate.gd, one per
+## fringe) live in this scene; the banded env is hollow_wilds_env.tscn
+## (wilds_gradient.gd darkens each band toward the central scar). The env also
+## carries the tainted watercourse (south-fringe spring → Mid stream → the
+## solid corrupted pool with its weave-through stepping-stone ford) and the
+## fallen-log / boulder collision — all band-tinted by the same gradient.
 ## =============================================================================
 
 const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"

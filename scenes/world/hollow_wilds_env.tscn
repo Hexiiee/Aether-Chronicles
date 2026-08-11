@@ -1,4 +1,4 @@
-[gd_scene load_steps=89 format=3]
+[gd_scene load_steps=98 format=3]
 
 [ext_resource type="PackedScene" uid="uid://dj7gwujsj102c" path="res://assets/stonewarren_kit/sw_ember_vent.glb" id="1_sw_ember_vent"]
 [ext_resource type="PackedScene" uid="uid://dnv44hce1kuvv" path="res://assets/stonewarren_kit/sw_flora_fallen_leaf.glb" id="2_sw_flora_fallen_leaf"]
@@ -165,6 +165,33 @@ size = Vector3(2.6, 9, 5.2)
 size = Vector3(2.6, 9, 5.2)
 [sub_resource type="BoxShape3D" id="BoxShape_ColWallW_75"]
 size = Vector3(2.6, 9, 5.2)
+[sub_resource type="BoxShape3D" id="BoxShape_Boulder"]
+size = Vector3(2.4, 1, 2.2)
+[sub_resource type="BoxShape3D" id="BoxShape_FallLog"]
+size = Vector3(2.2, 0.6, 2.2)
+[sub_resource type="BoxShape3D" id="BoxShape_FordStone"]
+size = Vector3(1, 0.5, 1)
+[sub_resource type="BoxShape3D" id="BoxShape_DPool"]
+size = Vector3(7, 0.4, 2.45)
+
+[sub_resource type="StandardMaterial3D" id="WaterMat_Clear"]
+albedo_color = Color(0.16, 0.24, 0.21, 1)
+roughness = 0.15
+[sub_resource type="StandardMaterial3D" id="WaterMat_Pool"]
+albedo_color = Color(0.1, 0.16, 0.13, 1)
+roughness = 0.15
+emission_enabled = true
+emission = Color(0.05, 0.11, 0.08, 1)
+emission_energy_multiplier = 0.6
+[sub_resource type="PlaneMesh" id="Plane_FSpring"]
+size = Vector2(13.4, 2.2)
+material = SubResource("WaterMat_Clear")
+[sub_resource type="PlaneMesh" id="Plane_MStream"]
+size = Vector2(24.4, 2.6)
+material = SubResource("WaterMat_Clear")
+[sub_resource type="PlaneMesh" id="Plane_DPool"]
+size = Vector2(7, 6.5)
+material = SubResource("WaterMat_Pool")
 
 [node name="HollowWildsEnv" type="Node3D"]
 script = ExtResource("wilds_gradient")
@@ -428,6 +455,9 @@ transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -6, 0, 5
 transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 6, 0, 45)
 [node name="FLeafS1" parent="FringeS" instance=ExtResource("2_sw_flora_fallen_leaf")]
 transform = Transform3D(0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, 0.9397, -10, 0, 46)
+[node name="FSpring" type="MeshInstance3D" parent="FringeS"]
+transform = Transform3D(0.8944, 0, -0.4473, 0, 1, 0, 0.4473, 0, 0.8944, -20, 0.02, 47)
+mesh = SubResource("Plane_FSpring")
 
 [node name="FringeE" type="Node3D" parent="."]
 [node name="Loam_20_0" parent="FringeE" instance=ExtResource("9_sw_terrain_loam_6x6")]
@@ -1058,6 +1088,23 @@ transform = Transform3D(-0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, -0.9659, -38, 0
 transform = Transform3D(0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, 0.9397, 0, 0, -34)
 [node name="MLeaf2" parent="Mid" instance=ExtResource("2_sw_flora_fallen_leaf")]
 transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, 34, 0, 0)
+[node name="MStream" type="MeshInstance3D" parent="Mid"]
+transform = Transform3D(0.8193, 0, -0.5734, 0, 1, 0, 0.5734, 0, 0.8193, -6, 0.02, 35)
+mesh = SubResource("Plane_MStream")
+[node name="FallLog1" type="StaticBody3D" parent="Mid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 24)
+[node name="Mesh" parent="Mid/FallLog1" instance=ExtResource("8_sw_root_weave_cluster")]
+transform = Transform3D(0.6156, -1.6914, 0, 0, 0, -1.8, 1.6914, 0.6156, 0, 0, 0, 0)
+[node name="Shape" type="CollisionShape3D" parent="Mid/FallLog1"]
+transform = Transform3D(0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, 0.342, 0, 0.3, 0)
+shape = SubResource("BoxShape_FallLog")
+[node name="Boulder2" type="StaticBody3D" parent="Mid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -27)
+[node name="Mesh" parent="Mid/Boulder2" instance=ExtResource("6_sw_rock_shale_cluster_b")]
+transform = Transform3D(-1.5975, 0, 0.5814, 0, 1.7, 0, -0.5814, 0, -1.5975, 0, 0, 0)
+[node name="Shape" type="CollisionShape3D" parent="Mid/Boulder2"]
+transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, 0, 0.4, 0)
+shape = SubResource("BoxShape_Boulder")
 
 [node name="Deep" type="Node3D" parent="."]
 [node name="Loam_6_5" parent="Deep" instance=ExtResource("9_sw_terrain_loam_6x6")]
@@ -1254,6 +1301,52 @@ transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -8, 0, 22)
 transform = Transform3D(0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, 0.766, 22, 0, 8)
 [node name="DLeaf2" parent="Deep" instance=ExtResource("2_sw_flora_fallen_leaf")]
 transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, -22, 0, -8)
+[node name="DPool" type="MeshInstance3D" parent="Deep"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0.02, 12)
+mesh = SubResource("Plane_DPool")
+[node name="FordStone1" type="StaticBody3D" parent="Deep"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.2, 0, 12)
+[node name="Mesh" parent="Deep/FordStone1" instance=ExtResource("5_sw_rock_shale_cluster_a")]
+transform = Transform3D(0.7727, 0, -0.2071, 0, 0.8, 0, 0.2071, 0, 0.7727, 0, 0, 0)
+[node name="Shape" type="CollisionShape3D" parent="Deep/FordStone1"]
+transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, 0, 0.45, 0)
+shape = SubResource("BoxShape_FordStone")
+[node name="FordStone2" type="StaticBody3D" parent="Deep"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.3, 0, 12)
+[node name="Mesh" parent="Deep/FordStone2" instance=ExtResource("5_sw_rock_shale_cluster_a")]
+transform = Transform3D(-0.601, 0, -0.601, 0, 0.85, 0, 0.601, 0, -0.601, 0, 0, 0)
+[node name="Shape" type="CollisionShape3D" parent="Deep/FordStone2"]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 0, 0.45, 0)
+shape = SubResource("BoxShape_FordStone")
+[node name="FordStone3" type="StaticBody3D" parent="Deep"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.4, 0, 12)
+[node name="Mesh" parent="Deep/FordStone3" instance=ExtResource("5_sw_rock_shale_cluster_a")]
+transform = Transform3D(-0.2071, 0, 0.7727, 0, 0.8, 0, -0.7727, 0, -0.2071, 0, 0, 0)
+[node name="Shape" type="CollisionShape3D" parent="Deep/FordStone3"]
+transform = Transform3D(-0.2588, 0, 0.9659, 0, 1, 0, -0.9659, 0, -0.2588, 0, 0.45, 0)
+shape = SubResource("BoxShape_FordStone")
+[node name="FallLog2" type="StaticBody3D" parent="Deep"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 14)
+[node name="Mesh" parent="Deep/FallLog2" instance=ExtResource("8_sw_root_weave_cluster")]
+transform = Transform3D(1.6914, -0.6156, 0, 0, 0, -1.8, 0.6156, 1.6914, 0, 0, 0, 0)
+[node name="Shape" type="CollisionShape3D" parent="Deep/FallLog2"]
+transform = Transform3D(0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, 0.9397, 0, 0.3, 0)
+shape = SubResource("BoxShape_FallLog")
+[node name="Boulder1" type="StaticBody3D" parent="Deep"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -24)
+[node name="Mesh" parent="Deep/Boulder1" instance=ExtResource("5_sw_rock_shale_cluster_a")]
+transform = Transform3D(1.8187, 0, -1.05, 0, 2.1, 0, 1.05, 0, 1.8187, 0, 0, 0)
+[node name="Shape" type="CollisionShape3D" parent="Deep/Boulder1"]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 0, 0.4, 0)
+shape = SubResource("BoxShape_Boulder")
+[node name="DPoolColN" type="StaticBody3D" parent="Deep"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0.1, 9.975)
+[node name="Shape" type="CollisionShape3D" parent="Deep/DPoolColN"]
+shape = SubResource("BoxShape_DPool")
+[node name="DPoolColS" type="StaticBody3D" parent="Deep"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0.1, 14.025)
+[node name="Shape" type="CollisionShape3D" parent="Deep/DPoolColS"]
+shape = SubResource("BoxShape_DPool")
 
 [node name="BreachScar" type="Node3D" parent="."]
 [node name="Loam_9_8" parent="BreachScar" instance=ExtResource("9_sw_terrain_loam_6x6")]

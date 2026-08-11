@@ -73,7 +73,8 @@ func _on_search_changed(_new_text: String) -> void:
 
 
 func _populate() -> void:
-	_all_unlocked = TutorialManager.get_unlocked_tips() if TutorialManager else []
+	var tm = get_node_or_null("/root/TutorialManager")
+	_all_unlocked = tm.get_unlocked_tips() if tm != null else []
 	var query := search_box.text.strip_edges().to_lower() if search_box else ""
 	# Clear list.
 	for child in list_vbox.get_children():

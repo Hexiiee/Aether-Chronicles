@@ -31,12 +31,12 @@ static var WAYPOINTS: Dictionary = {
 	"mirrorfen_dock": {
 		"display_name": "Mirrorfen Landing",
 		"region_id": "mirrorfen",
-		"position": Vector2(256, 128),
+		"position": Vector2(392, 404),
 	},
 	"stonewarren_gate": {
 		"display_name": "Stonewarren Gate",
 		"region_id": "stonewarren",
-		"position": Vector2(192, 256),
+		"position": Vector2(256, 300),
 	},
 	# --- Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): glide-gated waypoints (Metroidvania gates) -------------
 	# Both are only reachable once the glide ability is unlocked. Discovering or
@@ -44,13 +44,15 @@ static var WAYPOINTS: Dictionary = {
 	"hollow_wilds_sinkhole": {
 		"display_name": "Hollow Wilds Sinkhole",
 		"region_id": "hollow_wilds",
-		"position": Vector2(320, 480),
+		# Aligned with RegionData.MAP_POSITIONS (the authored world-map layout) so
+		# the sinkhole sits in the wilds' real position — north of Stonewarren.
+		"position": Vector2(256, 180),
 		"glide_required": true,
 	},
 	"kitehollow_perch": {
 		"display_name": "Kitehollow Cliff Perch",
 		"region_id": "kitehollow",
-		"position": Vector2(400, 120),
+		"position": Vector2(392, 196),
 		"glide_required": true,
 	},
 }

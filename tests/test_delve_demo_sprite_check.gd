@@ -48,8 +48,13 @@ func _inspect_demo(demo_node: Control, draw_shapes_setting: bool) -> void:
 	assert_true(protagonist != null, "Protagonist node found")
 	
 	if protagonist:
-		var rig = protagonist.rig
-		assert_true(rig != null, "Protagonist rig (Skeleton2D/MopletRig) found")
+		# The demo scene renders the TRUE-3D model (use_3d_model = true), so the
+		# Skeleton2D rig is intentionally absent; accept either live renderer.
+		if protagonist.use_3d_model:
+			assert_true(protagonist.model != null, "Protagonist 3D model (GLB) found")
+			assert_true(protagonist.model_player != null, "Protagonist model AnimationPlayer found")
+		else:
+			assert_true(protagonist.rig != null, "Protagonist rig (Skeleton2D/MopletRig) found")
 
 	demo_node.queue_free()
 	print("Passed: %d | Failed: %d" % [_passed, _failed])

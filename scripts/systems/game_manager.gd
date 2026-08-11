@@ -38,6 +38,14 @@ var world_spawn_override: Vector3 = Vector3.ZERO
 ## Per-zone climb progress: { zone_id: {"grip": int, "finished": bool } }.
 var world_climb_progress: Dictionary = {}
 
+## Phase 4 — DIVE-RUN STATE (§14.7 dive gate sync). The DiveGate owns
+## run_active; the protagonist mirrors depth + encounter-meter fill in. All
+## three ride the world envelope so an in-progress dive run (and its danger
+## gauge) survives a reload — see "dive" in _refresh_world_snapshot().
+var dive_run_active: bool = false
+var dive_depth: int = 0
+var encounter_meter_fill: float = 0.0
+
 var _world_snapshot: Dictionary = {}
 var _active_climb_zone: Node = null
 
@@ -125,6 +133,9 @@ func _ready() -> void:
 		return wallet.spend_shard(element, count)
 	progression.spend_umbral_callback = func() -> bool:
 		return wallet.spend_umbral_star_shard()
+	# §16.1 — grant the Freewing Mantle automatically once the Aetherling hits
+	# Level 100 (the endgame traversal capstone).
+	progression.aetherling_leveled.connect(_on_aetherling_leveled)
 
 	_load_team()
 
@@ -134,6 +145,8 @@ func _ready() -> void:
 	# blocks in _ready; explicit save_game()/load_game() calls drive restores.
 	if FileAccess.file_exists(WORLD_SAVE_PATH):
 		load_game()
+	# §16.1 — a returning Lv100+ save should already own the mantle.
+	unlock_freewing()
 
 func _on_element_discovered(element: ElementData.Element) -> void:
 	player_flags_updated.emit()
@@ -148,6 +161,12 @@ func _on_element_discovered(element: ElementData.Element) -> void:
 func _on_region_entered(region_id: String, _previous_region_id: String) -> void:
 	if quest_progression and quest_progression.has_method("on_location_visited"):
 		quest_progression.on_location_visited(region_id)
+
+
+## §16.1 — when the Aetherling levels up, grant the Freewing Mantle at Level 100.
+func _on_aetherling_leveled(new_level: int) -> void:
+	if new_level >= FREEWING_UNLOCK_LEVEL:
+		unlock_freewing()
 
 func _on_dungeon_cleared(dungeon_id: String) -> void:
 	if quest_progression and quest_progression.has_method("on_dungeon_cleared"):
@@ -311,6 +330,51 @@ func set_combat_active(value: bool) -> void:
 	combat_active = value
 	combat_state_changed.emit(combat_active)
 
+
+## §16.1 — FREEWING MANTLE (full flight, Level 100). The mantle is the endgame
+## traversal capstone granted once the Aetherling reaches FREEWING_UNLOCK_LEVEL.
+## Unlike glide, flight is true sustained multi-directional flight.
+const FREEWING_UNLOCK_LEVEL := 100
+
+## Runtime override used by the Weekend Feral Siege: while true, flight is
+## forbidden everywhere (the tower-defense mode must stay grounded), regardless
+## of the player flag or region. The siege scene sets this on enter/exit.
+var freewing_restricted: bool = false
+
+## Grant the Freewing Mantle if the Aetherling has reached the unlock level.
+## Returns true only on the call that actually flips the flag on; false if it
+## was already granted or the level requirement is unmet. Safe to call whenever
+## the Aetherling levels up (e.g. after grant_aetherling_exp).
+func unlock_freewing() -> bool:
+	if get_player_flag("unlocked_freewing", false):
+		return false
+	if progression == null or progression.aetherling_level < FREEWING_UNLOCK_LEVEL:
+		return false
+	set_player_flag("unlocked_freewing", true)
+	set_player_flag("first_freewing_unlocked", true)
+	return true
+
+## Whether the player currently owns the mantle (regardless of where they are).
+func has_freewing() -> bool:
+	return get_player_flag("unlocked_freewing", false)
+
+## Whether the player may fly RIGHT NOW in `region_id`. Combines the mantle
+## ownership flag, the runtime siege restriction, and the per-region flight
+## rule (RegionData.get_flight_restricted — siege zones are all-or-nothing).
+func can_freewing_in(region_id: String) -> bool:
+	if not has_freewing():
+		return false
+	if freewing_restricted:
+		return false
+	if RegionData.get_flight_restricted(region_id):
+		return false
+	return true
+
+## Toggle the runtime siege flight restriction (set by the Weekend Feral Siege
+## scene on enter/exit). Cleared on false so leaving the siege restores flight.
+func set_freewing_restricted(value: bool) -> void:
+	freewing_restricted = value
+
 ## Section 27.1 — a hero's current level (delegates to ProgressionManager;
 ## defaults to 1 before progression exists so old callers are unaffected).
 func get_hero_level(hero: HeroData) -> int:
@@ -432,6 +496,14 @@ func load_game() -> bool:
 		vigor.from_dict(vigor_save)
 		vigor_max_bonus = vigor.max_bonus
 
+	# Phase 4 — dive-run state restores (defaults keep old saves safe: no dive
+	# fields = no dive run). The DiveGate re-opens in-progress from
+	# dive_run_active; the protagonist resumes depth + fill from the rest.
+	var dive_save: Dictionary = ws.get("dive", {})
+	dive_run_active = bool(dive_save.get("run_active", false))
+	dive_depth = int(dive_save.get("depth", 0))
+	encounter_meter_fill = float(dive_save.get("encounter_fill", 0.0))
+
 	# 2. Subsystems.
 	for sys in _subsystem_registry():
 		if sys == null:
@@ -465,6 +537,13 @@ func _refresh_world_snapshot() -> void:
 			"vigor": {
 				"current": vigor.current if vigor != null else 0.0,
 				"max_bonus": vigor.max_bonus if vigor != null else vigor_max_bonus,
+			},
+			# Phase 4 — dive-run state rides the envelope so a save mid-run
+			# restores the gate, depth and danger gauge on reload.
+			"dive": {
+				"run_active": dive_run_active,
+				"depth": dive_depth,
+				"encounter_fill": encounter_meter_fill,
 			},
 		},
 		# A flat snapshot of player flags so a non-ElementDiscovery consumer

@@ -107,6 +107,21 @@ var _particle_proc_mat: ParticleProcessMaterial  ## process material (color ramp
 const EMBER_BASE_ORBIT_VELOCITY: float = 0.35
 const EMBER_BASE_ANGULAR_VELOCITY: float = 45.0
 
+## Phase 4 — low-Vigor dimming (§14.10 sync). Above LOW_VIGOR_THRESHOLD the
+## lantern burns at full skin brightness; below it the light and core emission
+## scale down to DIM_FLOOR × baseline at zero Vigor, so the flame visibly
+## gutter out as the shared pool empties (the same 25% band the pool's
+## breath reserve uses for natural regen). _apply_dim() re-asserts after skin
+## swaps and after the bloom tween so a dim lantern never snaps back to full.
+const LOW_VIGOR_THRESHOLD: float = 0.25
+const DIM_FLOOR: float = 0.35
+const CORE_EMISSION_BASE: float = 3.0
+const FALLBACK_FLAME_ENERGY: float = 1.8
+
+## Current dim factor 1.0 (full) .. DIM_FLOOR (empty). Written by
+## set_vigor_ratio(), read by tests and the play-through probe.
+var _dim_scale: float = 1.0
+
 
 func _ready() -> void:
 	_setup_3d_geometry()
@@ -518,6 +533,36 @@ func apply_skin(skin_data: ReliquaryLanternSkinData) -> void:
 	# would share identical white-blue embers regardless of rarity.
 	_apply_particle_appearance(skin_data)
 
+	# Phase 4 — a skin swap re-asserts the current low-Vigor dim (never resets
+	# it): the skin sets flame_energy above, _apply_dim() shrinks it back down
+	# by _dim_scale so a dim lantern stays dim through an equip change.
+	_apply_dim()
+
+
+## Phase 4 §14.10 — drive the lantern from the shared Vigor pool. `ratio` is
+## current / effective_max (0..1). Above the threshold the lantern is at full
+## brightness; beneath it the flame scales smoothly down to DIM_FLOOR.
+func set_vigor_ratio(ratio: float) -> void:
+	var r := clampf(ratio, 0.0, 1.0)
+	if r >= LOW_VIGOR_THRESHOLD:
+		_dim_scale = 1.0
+	else:
+		_dim_scale = lerpf(DIM_FLOOR, 1.0, r / maxf(LOW_VIGOR_THRESHOLD, 0.0001))
+	_apply_dim()
+
+
+## Push the dim factor into the live light + core shard. Safe to call any time:
+## both members are null-tolerant (tests build the lantern via the scene, but
+## headless runtimes may miss the authored-body paths).
+func _apply_dim() -> void:
+	var baseline := FALLBACK_FLAME_ENERGY
+	if current_skin_data != null:
+		baseline = current_skin_data.flame_energy
+	if light_node != null:
+		light_node.light_energy = baseline * _dim_scale
+	if _core_mat != null:
+		_core_mat.emission_energy_multiplier = CORE_EMISSION_BASE * _dim_scale
+
 
 ## Push the skin's particle_color and orbit_speed into the live ember system.
 ## Split out of apply_skin() so tests can assert the particle nodes specifically,
@@ -589,6 +634,9 @@ func summon_bloom() -> void:
 		tw.parallel().tween_property(light_node, "light_energy", orig_energy, 0.5).set_delay(0.6)
 
 	tw.chain().tween_callback(func():
+		# Phase 4 — the bloom burst passed; land back on the dimmed value (if
+		# the pool is low) instead of the skin's full-bright baseline.
+		_apply_dim()
 		is_blooming = false
 		bloom_finished.emit()
 	)

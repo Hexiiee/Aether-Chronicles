@@ -76,6 +76,12 @@ func run_all_tests() -> void:
 	print()
 	await test_spawn_override_flow()
 	print()
+	await test_water_gradient_monotonic()
+	print()
+	await test_obstacle_collision()
+	print()
+	await test_roamer_waypoint_clearance()
+	print()
 
 
 # -----------------------------------------------------------------------------
@@ -361,6 +367,124 @@ func test_spawn_override_flow() -> void:
 		assert_true(prot.global_position.is_equal_approx(Vector3(0, 0, -48)),
 			"no override -> default north-fringe spawn (got %s)" % str(prot.global_position))
 	wilds_inst.queue_free()
+	print("PASS")
+
+
+# -----------------------------------------------------------------------------
+# D. Environmental obstacles / hazards
+# -----------------------------------------------------------------------------
+
+## Albedo material of a named water body (FSpring / MStream / DPool) after the
+## gradient ran — get_active_material returns the per-instance override, so the
+## returned color already reflects the band's darken+desaturate.
+static func _sample_water_albedo(env: Node, water_name: String) -> BaseMaterial3D:
+	for band in ["FringeS", "Mid", "Deep"]:
+		var g: Node = env.get_node_or_null(band)
+		if g == null:
+			continue
+		var mi_node: Node = g.get_node_or_null(water_name)
+		if mi_node == null:
+			continue
+		var mi := mi_node as MeshInstance3D
+		if mi != null and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			var over := mi.get_active_material(0)
+			if over is BaseMaterial3D:
+				return over as BaseMaterial3D
+	return null
+
+
+func test_water_gradient_monotonic() -> void:
+	print("--- Test D1: water darkens band-to-band (spring > stream > pool luminance) ---")
+	var env = load("res://scenes/world/hollow_wilds_env.tscn").instantiate()
+	env.name = "WildsEnvWater"
+	_tree.root.add_child(env)
+	await _get_tree().process_frame
+	await _get_tree().process_frame
+	var spring: BaseMaterial3D = _sample_water_albedo(env, "FSpring")
+	var stream: BaseMaterial3D = _sample_water_albedo(env, "MStream")
+	var pool: BaseMaterial3D = _sample_water_albedo(env, "DPool")
+	assert_true(spring != null, "FringeS spring water material found")
+	assert_true(stream != null, "Mid stream water material found")
+	assert_true(pool != null, "Deep pool water material found")
+	if spring != null and stream != null and pool != null:
+		var sl: float = spring.albedo_color.get_luminance()
+		var ml: float = stream.albedo_color.get_luminance()
+		var dl: float = pool.albedo_color.get_luminance()
+		assert_true(sl > ml and ml > dl,
+			"water darkens toward the center: spring %.3f > stream %.3f > pool %.3f" % [sl, ml, dl])
+	env.queue_free()
+	print("PASS")
+
+
+func test_obstacle_collision() -> void:
+	print("--- Test D2: obstacles carry real StaticBody3D collision ---")
+	var env = load("res://scenes/world/hollow_wilds_env.tscn").instantiate()
+	env.name = "WildsEnvObstacles"
+	_tree.root.add_child(env)
+	await _get_tree().process_frame
+	await _get_tree().process_frame
+	var names := ["FordStone1", "FordStone2", "FordStone3", "FallLog1", "FallLog2",
+		"Boulder1", "Boulder2", "DPoolColN", "DPoolColS"]
+	var found := 0
+	for band in ["Mid", "Deep"]:
+		var g: Node = env.get_node_or_null(band)
+		if g == null:
+			continue
+		for n in names:
+			var body: Node = g.get_node_or_null(n)
+			if body == null:
+				continue
+			found += 1
+			assert_true(body is StaticBody3D, "%s is a StaticBody3D" % n)
+			var cshp := body.get_node_or_null("Shape") as CollisionShape3D
+			assert_true(cshp != null and cshp.shape != null, "%s has a CollisionShape3D with a shape" % n)
+	assert_equals(found, names.size(), "all %d collision bodies present (found %d)" % [names.size(), found])
+	env.queue_free()
+	print("PASS")
+
+
+func test_roamer_waypoint_clearance() -> void:
+	print("--- Test D3: every roamer patrol point clears every obstacle AABB ---")
+	var wilds = load("res://scenes/world/hollow_wilds.tscn").instantiate()
+	_tree.root.add_child(wilds)
+	await _get_tree().process_frame
+	await _get_tree().process_frame
+	var stage: Node = wilds.get_node_or_null("SubViewportContainer/SubViewport/World3DStage")
+	var env: Node = null
+	var roamers: Node = null
+	if stage != null:
+		env = stage.get_node_or_null("HollowWildsEnv")
+		roamers = stage.get_node_or_null("Roamers")
+	assert_true(env != null, "wilds scene embeds the env")
+	assert_true(roamers != null, "Roamers node present")
+	# Collect every obstacle AABB (StaticBody3D + BoxShape3D) under the bands.
+	var boxes: Array = []
+	for band in ["Mid", "Deep"]:
+		var g: Node = env.get_node_or_null(band)
+		if g == null:
+			continue
+		for c in g.get_children():
+			if c is StaticBody3D:
+				var cshp := c.get_node_or_null("Shape") as CollisionShape3D
+				if cshp != null and cshp.shape is BoxShape3D:
+					boxes.append([(c as Node3D).global_position, (cshp.shape as BoxShape3D).size])
+	assert_true(boxes.size() >= 9, "collected >= 9 obstacle boxes (got %d)" % boxes.size())
+	var checked := 0
+	var blocked := 0
+	for r in roamers.get_children():
+		var pts: Array = r.get("patrol_points")
+		for p in pts:
+			checked += 1
+			for b in boxes:
+				var c: Vector3 = b[0]
+				var sz: Vector3 = b[1]
+				if absf(p.x - c.x) < sz.x * 0.5 and absf(p.z - c.z) < sz.z * 0.5:
+					blocked += 1
+					push_error("WAYPOINT INSIDE OBSTACLE: %s at %s vs box at %s (size %s)" %
+						[r.name, str(p), str(c), str(sz)])
+	assert_true(checked >= 40, "checked all roamer waypoints (%d checked)" % checked)
+	assert_equals(blocked, 0, "no patrol point inside an obstacle AABB (%d blocked)" % blocked)
+	wilds.queue_free()
 	print("PASS")
 
 

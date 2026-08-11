@@ -48,6 +48,13 @@ const WILD_MIX: Dictionary = {
 	"BreachScar": 0.75,
 }
 
+## Per-zone overrides — an env scene can darken its bands without touching the
+## shared tables (the Ash Reaches, tier 3, is darker than the Hollow Wilds).
+## Empty = use the shared BAND_FACTOR / WILD_MIX defaults; the generator emits
+## these on the env root when a zone config supplies them.
+@export var band_factors: Dictionary = {}
+@export var wild_mix: Dictionary = {}
+
 ## True once the gradient has been applied (idempotence guard).
 var _applied: bool = false
 
@@ -62,12 +69,14 @@ func apply_gradient() -> void:
 	if _applied:
 		return
 	_applied = true
-	for band in BAND_FACTOR.keys():
+	var factors: Dictionary = band_factors if not band_factors.is_empty() else BAND_FACTOR
+	var mixes: Dictionary = wild_mix if not wild_mix.is_empty() else WILD_MIX
+	for band in factors.keys():
 		var group := get_node_or_null(band)
 		if group == null:
 			continue
-		var factor: float = float(BAND_FACTOR.get(band, 1.0))
-		var mix: float = float(WILD_MIX.get(band, 0.0))
+		var factor: float = float(factors.get(band, 1.0))
+		var mix: float = float(mixes.get(band, 0.0))
 		for node in group.find_children("*", "MeshInstance3D", true, false):
 			_darken_mesh(node as MeshInstance3D, factor, mix)
 

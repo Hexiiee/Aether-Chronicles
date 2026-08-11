@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://2h1euncj9q7m"]
+[gd_scene load_steps=8 format=3 uid="uid://2h1euncj9q7m"]
 
 [ext_resource type="Script" path="res://scripts/ui/aetherling_delve_demo.gd" id="1_demo"]
 
@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://scripts/world/ember_vent.gd" id="4_vent"]
 
 [ext_resource type="Script" path="res://scripts/ui/vigor_bar.gd" id="5_bar"]
+
+[ext_resource type="Script" path="res://scripts/world/dive_gate.gd" id="6_gate"]
 
 [node name="AetherlingDelveDemo" type="Control"]
 layout_mode = 3
@@ -36,10 +38,15 @@ render_target_update_mode = 4
 [node name="World3DStage" parent="SubViewportContainer/SubViewport" instance=ExtResource("2_stage")]
 
 [node name="AetherlingProtagonist25D" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("3_protagonist")]
+use_3d_model = true
 
 [node name="EmberVent" type="Area3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 script = ExtResource("4_vent")
 position = Vector3(5, 0, 5)
+
+[node name="DiveGate" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+script = ExtResource("6_gate")
+position = Vector3(3, 0, 3)
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
@@ -110,6 +117,10 @@ layout_mode = 2
 text = ""
 
 [node name="ContextLabel" type="Label" parent="HUD/EncounterPanel/VBox"]
+layout_mode = 2
+text = ""
+
+[node name="GateLabel" type="Label" parent="HUD/EncounterPanel/VBox"]
 layout_mode = 2
 text = ""
 

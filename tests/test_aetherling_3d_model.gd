@@ -1,0 +1,219 @@
+extends SceneTree
+
+## =============================================================================
+## AETHERLING TRUE-3D RENDERER TEST (Style B - run with --script)
+##
+## Guards the `use_3d_model` toggle on AetherlingProtagonist25D (default OFF):
+##   * default path keeps the 2D billboard/Skeleton2D rig fully intact,
+##   * the GLB (data/assets/aetherling/aetherling.glb) spawns under "Model3D"
+##     with its 4 clips (idle/walk/delve/scared) marked loopable,
+##   * facing is ROTATION-based (never negative scale),
+##   * set_part_modulate() -> Mat_Ae_* tint adapter tints the RIGHT zones and
+##     duplicates every zone material PER INSTANCE (no cross-instance bleed).
+##
+## Run:  godot --headless --path . --script res://tests/test_aetherling_3d_model.gd
+## =============================================================================
+
+const ProtagonistClass := preload("res://scripts/entities/aetherling_protagonist_25d.gd")
+const SCENE := preload("res://scenes/entities/aetherling_protagonist_25d.tscn")
+
+var _passed := 0
+var _failed := 0
+var _ran := false
+
+
+func _process(_delta: float) -> bool:
+	if _ran:
+		return true
+	_ran = true
+	_run_tests()
+	print("\nPassed: %d | Failed: %d" % [_passed, _failed])
+	quit(0 if _failed == 0 else 1)
+	return true
+
+
+func _assert(cond: bool, msg: String) -> void:
+	if cond:
+		_passed += 1
+		print("  PASS  %s" % msg)
+	else:
+		_failed += 1
+		print("  FAIL  %s" % msg)
+
+
+func _run_tests() -> void:
+	print("=== AETHERLING TRUE-3D RENDERER TEST ===")
+	_test_default_2d_path_intact()
+	_test_3d_model_spawns()
+	_test_3d_animations_loopable()
+	_test_3d_facing_is_rotation()
+	_test_tint_adapter_slot_mapping()
+	_test_material_duplication_per_instance()
+	_test_apply_part_color_routes()
+	print("=== SUMMARY ===")
+
+
+func _make_protagonist(use_3d: bool) -> Node:
+	var p := SCENE.instantiate()
+	p.use_3d_model = use_3d
+	root.add_child(p)
+	return p
+
+
+func _free(node: Node) -> void:
+	if is_instance_valid(node):
+		node.queue_free()
+
+
+func _test_default_2d_path_intact() -> void:
+	print("--- default path (use_3d_model = false) is untouched ---")
+	var p := _make_protagonist(false)
+	var sprite := p.get_node_or_null("Sprite")
+	var vp := p.get_node_or_null("RigViewport")
+	_assert(p.model == null, "no 3D model on the default path")
+	_assert(p.model_player == null, "no model AnimationPlayer on the default path")
+	_assert(sprite != null and (sprite as Node3D).visible, "2D Sprite billboard still visible")
+	_assert(vp is SubViewport and (vp as SubViewport).render_target_update_mode != SubViewport.UPDATE_DISABLED,
+		"RigViewport still rendering (rig path live)")
+	_assert(p.get("rig") != null, "Skeleton2D rig resolved by the default path")
+	_assert(p.play_animation(&"idle"), "2D path still plays idle through the rig")
+	_free(p)
+
+
+func _test_3d_model_spawns() -> void:
+	print("--- use_3d_model = true spawns the GLB ---")
+	var p := _make_protagonist(true)
+	_assert(p.model != null, "Model3D instantiated")
+	_assert(p.model_player != null, "model AnimationPlayer resolved")
+	var sprite := p.get_node_or_null("Sprite")
+	var vp := p.get_node_or_null("RigViewport")
+	_assert(sprite == null or not (sprite as Node3D).visible, "2D billboard hidden in 3D mode")
+	_assert(vp is SubViewport and (vp as SubViewport).render_target_update_mode == SubViewport.UPDATE_DISABLED,
+		"RigViewport rendering stopped in 3D mode")
+	if p.model_player != null:
+		for anim in [&"idle", &"walk", &"delve", &"scared"]:
+			_assert(p.model_player.has_animation(anim), "GLB clip '%s' present" % anim)
+	_assert(p.model != null and p.model.find_children("*", "MeshInstance3D", true, false).size() == 11,
+		"all 11 Mat_Ae_* zone meshes present")
+	_free(p)
+
+
+func _test_3d_animations_loopable() -> void:
+	print("--- 3D clips play and are marked loopable ---")
+	var p := _make_protagonist(true)
+	if p.model_player == null:
+		_assert(false, "model_player resolved (aborts animation checks)")
+		_free(p)
+		return
+	for anim in [&"idle", &"walk", &"delve", &"scared"]:
+		_assert(p.play_animation(anim), "play_animation(%s) succeeds" % anim)
+		_assert(p.model_player.current_animation == anim, "player switched to '%s'" % anim)
+		var clip: Animation = p.model_player.get_animation(anim)
+		_assert(clip.loop_mode == Animation.LOOP_LINEAR,
+			"'%s' loopable (glTF import defaults to LOOP_NONE)" % anim)
+	_assert(p.play_animation(&"bogus") == false, "unknown clip name falls back safely")
+	_free(p)
+
+
+func _test_3d_facing_is_rotation() -> void:
+	print("--- facing is rotation-based, never negative scale ---")
+	var p := _make_protagonist(true)
+	if p.model == null:
+		_assert(false, "model present (aborts facing checks)")
+		_free(p)
+		return
+	p.face_direction(1.0)
+	_assert(is_equal_approx(p.model.rotation.y, ProtagonistClass.MODEL_FACE_RIGHT),
+		"facing right = MODEL_FACE_RIGHT yaw")
+	p.face_direction(-1.0)
+	_assert(is_equal_approx(p.model.rotation.y, ProtagonistClass.MODEL_FACE_LEFT),
+		"facing left = MODEL_FACE_LEFT yaw (180 deg flip)")
+	_assert(not is_equal_approx(p.model.rotation.y, ProtagonistClass.MODEL_FACE_RIGHT),
+		"left/right facings differ (rotation flipped)")
+	_assert(p.model.scale.x >= 0.0 and p.model.scale.y >= 0.0 and p.model.scale.z >= 0.0,
+		"model scale never negative (no mirrored skin)")
+	p.face_direction(0.0)
+	_assert(is_equal_approx(p.model.rotation.y, ProtagonistClass.MODEL_FACE_LEFT),
+		"zero input keeps the current facing (no re-fire)")
+	_free(p)
+
+
+func _test_tint_adapter_slot_mapping() -> void:
+	print("--- set_part_modulate -> Mat_Ae_* slot mapping ---")
+	var p := _make_protagonist(true)
+	if p.model == null:
+		_assert(false, "model present (aborts tint checks)")
+		_free(p)
+		return
+	var body_mat := p._model_mats.get("Mat_Ae_Body") as StandardMaterial3D
+	var arm_mat := p._model_mats.get("Mat_Ae_Arm") as StandardMaterial3D
+	var tail_mat := p._model_mats.get("Mat_Ae_Tail") as StandardMaterial3D
+	var eye_mat := p._model_mats.get("Mat_Ae_Eyes") as StandardMaterial3D
+	var ear_mat := p._model_mats.get("Mat_Ae_Ear") as StandardMaterial3D
+	_assert(body_mat != null and arm_mat != null and tail_mat != null,
+		"body slot resolved Body+Arm+Tail zone materials")
+	var ear_before: Color = ear_mat.albedo_color
+	var green := Color(0.1, 0.8, 0.2)
+	var blue := Color(0.2, 0.3, 0.9)
+	p.set_part_modulate("body", green)
+	p.set_part_modulate("eye", blue)
+	_assert(body_mat != null and body_mat.albedo_color.is_equal_approx(green),
+		"Mat_Ae_Body tinted by 'body' slot")
+	_assert(arm_mat != null and arm_mat.albedo_color.is_equal_approx(green),
+		"Mat_Ae_Arm tinted by 'body' slot (body skin group)")
+	_assert(tail_mat != null and tail_mat.albedo_color.is_equal_approx(green),
+		"Mat_Ae_Tail tinted by 'body' slot (body skin group)")
+	_assert(eye_mat != null and eye_mat.albedo_color.is_equal_approx(blue),
+		"Mat_Ae_Eyes tinted by 'eye' slot")
+	_assert(ear_mat != null and ear_mat.albedo_color.is_equal_approx(ear_before),
+		"'eye'/'body' tints did not bleed into Mat_Ae_Ear")
+	_assert(p._model_mats.size() == 8, "all 8 Mat_Ae_* zones duplicated per instance")
+	_free(p)
+
+
+func _test_material_duplication_per_instance() -> void:
+	print("--- zone materials are duplicated PER INSTANCE (no cross-instance bleed) ---")
+	var a := _make_protagonist(true)
+	var b := _make_protagonist(true)
+	if a.model == null or b.model == null:
+		_assert(false, "both models present (aborts duplication checks)")
+		_free(a)
+		_free(b)
+		return
+	a.set_part_modulate("body", Color(1.0, 0.0, 0.0))
+	var a_body := a._model_mats.get("Mat_Ae_Body") as StandardMaterial3D
+	var b_body := b._model_mats.get("Mat_Ae_Body") as StandardMaterial3D
+	_assert(a_body != null and b_body != null, "both instances own a Mat_Ae_Body")
+	_assert(a_body != b_body, "instances do NOT share the Mat_Ae_Body material")
+	_assert(a_body != null and a_body.albedo_color.is_equal_approx(Color(1.0, 0.0, 0.0)),
+		"instance A tinted red")
+	_assert(b_body != null and not b_body.albedo_color.is_equal_approx(Color(1.0, 0.0, 0.0)),
+		"instance B did not inherit A's tint")
+	_free(a)
+	_free(b)
+
+
+func _test_apply_part_color_routes() -> void:
+	print("--- apply_part_color reaches the GLB zones through the adapter ---")
+	var p := _make_protagonist(true)
+	if p.model == null:
+		_assert(false, "model present (aborts wardrobe routing checks)")
+		_free(p)
+		return
+	var head := p._model_mats.get("Mat_Ae_Head") as StandardMaterial3D
+	var head_before: Color = head.albedo_color
+	p.apply_part_color("moplet_ear_color", Color(0.5, 0.1, 0.7))
+	var ear := p._model_mats.get("Mat_Ae_Ear") as StandardMaterial3D
+	_assert(ear != null and ear.albedo_color.is_equal_approx(Color(0.5, 0.1, 0.7)),
+		"ear colour reached Mat_Ae_Ear")
+	p.apply_part_color("moplet_sigil_color", Color(0.9, 0.9, 0.1))
+	var sigil := p._model_mats.get("Mat_Ae_Sigil") as StandardMaterial3D
+	_assert(sigil != null and sigil.albedo_color.is_equal_approx(Color(0.9, 0.9, 0.1)),
+		"sigil colour reached Mat_Ae_Sigil")
+	p.apply_part_color("moplet_blush_color", Color(1.0, 0.5, 0.6))
+	var blush := p._model_mats.get("Mat_Ae_Blush") as StandardMaterial3D
+	_assert(blush != null and blush.albedo_color.is_equal_approx(Color(1.0, 0.5, 0.6)),
+		"blush colour reached Mat_Ae_Blush")
+	_assert(head.albedo_color.is_equal_approx(head_before),
+		"head zone untouched by wardrobe slots (no wardrobe slot maps to it)")
+	_free(p)

@@ -30,6 +30,12 @@ const REGION_SCENES: Dictionary = {
 	# via the WildsGate interactable at Stonewarren's north root wall, the
 	# matching return gate in the wilds fringe, or the world-map hunt POI.
 	"hollow_wilds": "res://scenes/world/hollow_wilds.tscn",
+	# Ash Reaches (tier 3): entered through the Hollow Wilds' BreachScar
+	# (ScarGate) or the world-map hunt POI.
+	"ash_reaches": "res://scenes/world/ash_reaches.tscn",
+	# Root Fen (tier 2): entered through the Hollow Wilds' west fringe
+	# (FenGate) or the world-map hunt POI.
+	"root_fen": "res://scenes/world/root_fen.tscn",
 }
 
 var current_region_id: String = DEFAULT_REGION

@@ -136,6 +136,10 @@ static func _build() -> void:
 		"stamina_meter", "Stamina",
 		"Glide and dash draw from a stamina meter that drains and regenerates. Watch it before a long descent.",
 		"first_glide_unlocked", TipData.Category.PROGRESSION, "StaminaMeter")
+	TIPS["freewing_flight"] = _mk(
+		"freewing_flight", "Freewing Mantle (Flight)",
+		"At Aetherling Level 100 the Freewing Mantle grants true flight — full ascend and air control, drawn from the shared Vigor pool. Settlements keep a low ceiling so their layouts stay intact, and the Weekend Feral Siege forbids flight so tower defense stays grounded.",
+		"first_freewing_unlocked", TipData.Category.PROGRESSION, "FreewingFlight")
 	TIPS["fast_travel"] = _mk(
 		"fast_travel", "Fast Travel",
 		"Teleport between discovered waypoints from the map. Blocked while a battle or raid is in progress.",
@@ -238,7 +242,7 @@ static func _build() -> void:
 		"first_lantern_skin_equipped", TipData.Category.COSMETICS, "ReliquaryLanternSkinData")
 	TIPS["reliquary_lantern_3d"] = _mk(
 		"reliquary_lantern_3d", "The Reliquary Lantern",
-		"The lantern is how Aetherlings call hero cards into battle. Its 3D form and skins are part of your wardrobe.",
+		"The lantern is how Aetherlings call hero cards into battle. Its flame follows your Vigor — full above a quarter tank, guttering out as the pool runs dry — so a dimming light warns you to find an Ember Vent.",
 		"first_wardrobe_opened", TipData.Category.COSMETICS, "ReliquaryLantern3D")
 	TIPS["paperdoll_slot_3d"] = _mk(
 		"paperdoll_slot_3d", "Paperdoll Slots",
@@ -404,6 +408,22 @@ static func _build() -> void:
 		"aetherling_delve_demo", "Delve Demo",
 		"The delve prototype shows the Aetherling burrowing through terrain to generate encounters. It is a prototype of the stance.",
 		"first_delve_demo_opened", TipData.Category.PROGRESSION, "AetherlingDelveDemo")
+	TIPS["dive_gate"] = _mk(
+		"dive_gate", "The Dive Gate",
+		"A gate marks where a dive run begins. Press interact to dive: the run resets the Encounter Meter, and the gate stays in sync with it — a full meter erupts a Feral, its ambush grace locks the gate shut, and an exhausted Vigor pool refuses the dive entirely.",
+		"first_dive_gate_used", TipData.Category.PROGRESSION, "DiveGate")
+	TIPS["encounter_meter"] = _mk(
+		"encounter_meter", "Encounter Meter",
+		"Burrowing distance fills the Encounter Meter. Deeper, riskier terrain fills it faster; at 100% a Feral erupts and the meter enters a short ambush grace before it refills.",
+		"first_encounter_eruption", TipData.Category.COMBAT, "EncounterMeter")
+	TIPS["vigor_pool"] = _mk(
+		"vigor_pool", "Vigor",
+		"One shared pool feeds delving, wall-climbing, gliding and sprinting. At zero it locks — an exhausted Aetherling cannot dive again until an Ember Vent refills it.",
+		"first_vigor_exhausted", TipData.Category.PROGRESSION, "VigorPool")
+	TIPS["ember_vent"] = _mk(
+		"ember_vent", "Ember Vents",
+		"Ember Vents are the only way to clear the Vigor exhaustion lock. Stand in one to refill fast — and watch your lantern brighten as the pool returns.",
+		"first_ember_vent_refill", TipData.Category.PROGRESSION, "EmberVent")
 	TIPS["card_portrait_generator"] = _mk(
 		"card_portrait_generator", "Card Portraits",
 		"Hero portraits are generated procedurally from part data, keeping the 150-hero roster consistent without 150 art passes.",

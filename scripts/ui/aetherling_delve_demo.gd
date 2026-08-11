@@ -18,6 +18,7 @@ const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
 @onready var grace_label: Label = $HUD/EncounterPanel/VBox/GraceLabel
 @onready var context_label: Label = $HUD/EncounterPanel/VBox/ContextLabel
 @onready var depth_btn: Button = $HUD/ControlsPanel/HBoxContainer/DepthBtn
+@onready var vigor_bar: VigorBar = $HUD/VigorBar
 
 const COMBAT_ARENA_SCENE_PATH := "res://scenes/combat/combat_arena.tscn"
 
@@ -49,6 +50,21 @@ func _ready() -> void:
 		protagonist.eruption.connect(_on_eruption)
 		protagonist.encounter_meter_changed.connect(_on_meter_changed)
 		protagonist.delve_depth_changed.connect(_on_depth_changed)
+		# Phase 1 — Delve Vigor: exhaustion lock is vent-only, so clearly
+		# signpost it (and the vent itself) when the pool locks.
+		protagonist.vigor_exhausted.connect(func():
+			_grace_note("Vigor exhausted — run to the Ember Vent to delve again!"))
+		protagonist.vigor_refilled.connect(func():
+			_grace_note("Ember Vent refilled your Vigor — delve away!"))
+		protagonist.slipped_off_wall.connect(func():
+			_grace_note("Vigor ran dry mid-climb — you slipped off the wall!"))
+		protagonist.delve_blocked.connect(func():
+			_grace_note("Too exhausted to delve — find an Ember Vent first."))
+
+	# Bind the HUD Vigor bar to the protagonist's shared pool (resolved during
+	# the child's _ready, so it is available here).
+	if protagonist != null and protagonist.vigor != null and vigor_bar != null:
+		vigor_bar.bind_pool(protagonist.vigor)
 
 	update_status()
 	_on_meter_changed(0.0)
@@ -241,7 +257,13 @@ func update_status() -> void:
 		return
 	var g_str := "Female Moplet" if protagonist.current_gender == AetherlingProtagonist25D.Gender.FEMALE else "Male Moplet"
 	var s_str := "UNDERGROUND (Delve Stance)" if protagonist.is_delving else "SURFACE (Normal Walk)"
-	status_label.text = "Protagonist: %s  |  Stance: %s  |  Controls: WASD / Arrow Keys to Move, SPACEBAR to Delve" % [g_str, s_str]
+	var vigor_str := "n/a"
+	var pool := protagonist.vigor
+	if pool != null:
+		vigor_str = "%.0f/%.0f" % [pool.current, pool.effective_max()]
+		if pool.is_exhausted():
+			vigor_str += " (LOCKED)"
+	status_label.text = "Protagonist: %s  |  Stance: %s  |  Vigor: %s  |  Controls: WASD / Arrows to Move, SPACEBAR to Delve, SHIFT to Sprint, Q for Depth" % [g_str, s_str, vigor_str]
 
 func _process(delta: float) -> void:
 	if camera_3d and protagonist:

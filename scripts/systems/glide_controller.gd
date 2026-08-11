@@ -19,9 +19,18 @@ var unlocked: bool = false
 var state: int = State.GROUNDED
 var stamina := StaminaMeter.new()
 
+# Phase 1 — Delve Vigor: when a shared VigorPool is attached (the protagonist's
+# player pool), update() drains/regens the SHARED pool instead of the local
+# meter, so glide, burrow-delve, wall-delve and sprint all draw from one bar.
+# Standalone controllers (vigor == null) keep the original local-meter path.
+var vigor: VigorPool = null
+
 # delta: seconds. is_airborne / is_holding: physical button + off-ground state
 # driven by the (future) player controller.
 func update(delta: float, is_airborne: bool, is_holding: bool) -> void:
+	if vigor != null:
+		_update_shared(delta, is_airborne, is_holding)
+		return
 	if not is_airborne:
 		state = State.GROUNDED
 		stamina.regen(REGEN_PER_SEC * delta)
@@ -34,6 +43,23 @@ func update(delta: float, is_airborne: bool, is_holding: bool) -> void:
 	else:
 		state = State.AIRBORNE
 
+
+## Shared Vigor pool path (Phase 1). Regen follows the pool's breath-reserve
+## cap; mid-glide depletion cuts the glide off exactly like the local meter.
+func _update_shared(delta: float, is_airborne: bool, is_holding: bool) -> void:
+	if not is_airborne:
+		state = State.GROUNDED
+		vigor.tick(delta, [], true)
+		return
+	if unlocked and is_holding and vigor.can_glide():
+		state = State.GLIDING
+		vigor.tick(delta, ["glide"])
+		if vigor.is_exhausted():
+			state = State.AIRBORNE   # cutoff: ran out mid-glide
+	else:
+		state = State.AIRBORNE
+
+
 func is_gliding() -> bool:
 	return state == State.GLIDING
 
@@ -44,4 +70,6 @@ func get_horizontal_control() -> float:
 	return HORIZONTAL_CONTROL if state == State.GLIDING else 1.0
 
 func can_glide() -> bool:
+	if vigor != null:
+		return unlocked and vigor.can_glide()
 	return unlocked and not stamina.is_depleted()

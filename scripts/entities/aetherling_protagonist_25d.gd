@@ -20,11 +20,22 @@ signal climb_started(zone)                    ## Wall-Delve: latched onto a face
 signal grip_reached(index: int, y: float)     ## paused at a ledge / grip-knot
 signal climb_finished(zone)                   ## pulled over the lip onto the top (ClimbZoneScript)
 signal climb_aborted                          ## dropped off / climbed back down
+## Phase 1 — DELVE VIGOR forwards (the shared pool's own signals are echoed so
+## callers never need to poke the pool directly).
+signal vigor_changed(current: float, max_value: float)
+signal vigor_exhausted                        ## pool locked at 0 — cannot delve again
+signal vigor_refilled                         ## Ember Vent brought the pool back to full
+signal delve_blocked                          ## toggle_delve refused while the pool is locked
+signal slipped_off_wall                       ## wall-delve ran dry mid-climb
 
 const ENCOUNTER_MEDIUM := "loam"  ## §14.4: demo plays over baseline loam
 ## Wall-Delve climb faces. Preloaded (not class_name) so a fresh checkout compiles
 ## before Godot has regenerated the global class cache for climb_zone.gd.
 const ClimbZoneScript := preload("res://scripts/world/climb_zone.gd")
+## Phase 1 — Delve Vigor: pool + vent classes, same preload pattern for the same
+## fresh-checkout reason.
+const VigorPoolScript := preload("res://scripts/systems/vigor_pool.gd")
+const EmberVentScript := preload("res://scripts/world/ember_vent.gd")
 
 ## §14.3 depth-stance speed scaler (Skim fastest/loudest -> Deep slowest/quietest).
 ## Mirrors the §14.7 DEPTH_MODIFIER ordering so depth trades speed for silence.
@@ -69,6 +80,18 @@ var is_climbing: bool = false
 var _climb_zone: ClimbZoneScript = null
 var _climb_grip: int = -1
 var _climb_pause: float = 0.0
+
+## Phase 1 — DELVE VIGOR: the SHARED player pool. All traversal — burrow-delve,
+## wall-delve (climbing), glide (GlideController) and sprint — drains THIS pool
+## (drain rates on VigorPool). Set by _resolve_vigor() from the GameManager
+## autoload; null in unit tests where the protagonist is instanced bare.
+var vigor: VigorPoolScript = null
+
+## Surface sprint (new Phase 1 drain source): hold char_sprint on the surface
+## to move faster while drawing Vigor (8/s). Locked out while delving/climbing.
+@export var sprint_multiplier: float = 1.6
+var is_sprinting: bool = false
+const VIGOR_SPRINT_SOURCE := "sprint"
 
 ## §14.3 depth stance (player-controlled risk/reward dial). Drives the
 ## Encounter Meter's depth modifier and the delve movement speed.
@@ -226,6 +249,38 @@ func _ready() -> void:
 		if is_instance_valid(self):
 			encounter_meter_changed.emit(ratio))
 
+	_resolve_vigor()
+
+
+## Phase 1 — Delve Vigor: pull the SHARED player pool from the GameManager
+## autoload (the same object gameplay drains) and forward its signals so
+## callers only ever listen to the protagonist. A pool injected before _ready
+## (tests / deterministic suites) is respected and never overwritten.
+func _resolve_vigor() -> void:
+	if vigor != null:
+		return
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.get("vigor") is VigorPoolScript:
+		vigor = gm.vigor
+		if not vigor.is_connected("changed", _on_vigor_changed):
+			vigor.changed.connect(_on_vigor_changed)
+		if not vigor.is_connected("exhausted", _on_vigor_exhausted):
+			vigor.exhausted.connect(_on_vigor_exhausted)
+		if not vigor.is_connected("refilled", _on_vigor_refilled):
+			vigor.refilled.connect(_on_vigor_refilled)
+
+
+func _on_vigor_changed(current: float, max_value: float) -> void:
+	vigor_changed.emit(current, max_value)
+
+
+func _on_vigor_exhausted() -> void:
+	vigor_exhausted.emit()
+
+
+func _on_vigor_refilled() -> void:
+	vigor_refilled.emit()
+
 
 func _on_equipment_changed(slot: String, cosmetic_id: String) -> void:
 	if slot == "lantern" and reliquary_lantern != null:
@@ -296,6 +351,11 @@ func set_gender(gender: Gender) -> void:
 
 
 func toggle_delve() -> void:
+	# Phase 1 — exhaustion lock: an empty pool CANNOT re-enter the delve. The
+	# Vent (enforced in _physics_process) is the only unlock.
+	if not is_delving and vigor != null and not vigor.can_delve():
+		delve_blocked.emit()
+		return
 	is_delving = not is_delving
 	update_visuals()
 	emit_signal("stance_changed", is_delving)
@@ -383,6 +443,11 @@ func _physics_process(delta: float) -> void:
 	move_dir.x = Input.get_axis("char_left", "char_right")
 	move_dir.z = Input.get_axis("char_forward", "char_back")
 
+	# Phase 1 — Ember Vent refill runs every physics frame so the pool refills
+	# the instant the Aetherling steps into a vent (also clears the exhaustion
+	# lock, which only the vent may do).
+	_check_ember_vent_refill(delta)
+
 	# Wall-Delve: while burrowing, walk into a climbable face to latch on.
 	if is_delving and move_dir.length() > 0.2 and _try_start_climb(move_dir):
 		return
@@ -405,6 +470,16 @@ func _physics_process(delta: float) -> void:
 
 	move_dir = move_dir.normalized()
 	var current_speed := surface_speed
+
+	# Phase 1 — surface sprint: hold char_sprint while moving to spend Vigor
+	# (8/s) on speed. Locked out while delving (the pool is being spent
+	# underground) and while the pool is dry.
+	is_sprinting = false
+	if not is_delving and not is_climbing:
+		if Input.is_action_pressed("char_sprint") and move_dir.length() > 0.1 and _can_sprint():
+			is_sprinting = true
+			current_speed = surface_speed * sprint_multiplier
+
 	if is_delving:
 		# §14.3 — depth stance scales delve speed (Skim fastest, Deep slowest).
 		current_speed = delve_speed * float(DEPTH_SPEED_MULT.get(delve_depth, 1.0))
@@ -416,6 +491,22 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 
 	move_and_slide()
+
+	# Phase 1 — shared pool tick. Sources this frame: "delve" (burrowing),
+	# "sprint" (surface sprint), "wall" (climbing — handled in _physics_climb
+	# where the grip pauses pause the drain too). When nothing is drawn the
+	# pool takes natural regen (capped at the 25% breath reserve). Exhaustion
+	# mid-delve force-stands the Aetherling up.
+	var sources: Array = []
+	var moving := move_dir.length() > 0.1
+	if is_delving and moving:
+		sources.append("delve")
+	elif is_sprinting:
+		sources.append(VIGOR_SPRINT_SOURCE)
+	if vigor != null:
+		vigor.tick(delta, sources, sources.is_empty())
+		if is_delving and vigor.is_exhausted():
+			toggle_delve()  # forced out of the earth — find an Ember Vent
 
 	# Skeleton-rig path: walk/idle only, flip_h for left/right via the rig.
 	# Delve stays single-facing (its animation is authored that way).
@@ -453,7 +544,28 @@ func _physics_process(delta: float) -> void:
 # hand. Each real ledge / grip-knot in the kit geometry is a pause point; the
 # top of the face pulls the character over onto the landing. SPACE drops off.
 
+func _can_sprint() -> bool:
+	return vigor == null or vigor.can_sprint()
+
+
+## Phase 1 — standing inside an Ember Vent fast-refills the shared pool; the
+## vent (not natural regen) is the ONLY thing that clears the exhaustion lock.
+func _check_ember_vent_refill(delta: float) -> void:
+	if vigor == null:
+		return
+	for node in get_tree().get_nodes_in_group("ember_vents"):
+		var vent := node as EmberVentScript
+		if vent != null and vent.is_charging:
+			vigor.vent_refill(delta)
+			return
+
+
 func _try_start_climb(move_dir: Vector3) -> bool:
+	# Phase 1 — wall-delve draws the same pool as burrow-delve; a locked pool
+	# cannot start a climb.
+	if vigor != null and not vigor.can_delve():
+		delve_blocked.emit()
+		return false
 	if get_tree() == null:
 		return false
 	var best: ClimbZoneScript = null
@@ -500,9 +612,23 @@ func _physics_climb(delta: float) -> void:
 		return
 
 	var dir := Input.get_axis("char_back", "char_forward")  # S = -1 (down), W = +1 (up)
+	var moving := absf(dir) > 0.01
 	if _climb_pause > 0.0:
 		_climb_pause -= delta
 		dir = 0.0
+		moving = false
+
+	# Phase 1 — climbing grips drain the shared pool ("wall": 12/s); pausing at
+	# a real handhold lets the pool breathe (natural regen, capped at the 25%
+	# breath reserve). Run dry mid-climb -> slip off the wall.
+	if vigor != null:
+		if moving:
+			vigor.tick(delta, ["wall"])
+			if vigor.is_exhausted():
+				_slip_off_wall()
+				return
+		else:
+			vigor.tick(delta, [], true)
 
 	var y := global_position.y + dir * climb_speed * delta
 	if dir > 0.0:
@@ -547,6 +673,14 @@ func _abort_climb() -> void:
 	_climb_pause = 0.0
 	climb_aborted.emit()
 	update_visuals()
+
+
+## Phase 1 — the wall-delve pool ran dry mid-climb: the Aetherling slips off
+## the face (same landing as a manual drop) and the lock means only an Ember
+## Vent lets them delve again.
+func _slip_off_wall() -> void:
+	_abort_climb()
+	slipped_off_wall.emit()
 
 
 func spawn_dirt_trail_mound() -> void:

@@ -100,6 +100,17 @@ func _run() -> void:
 	_check(gm.world_climb_progress["TestCliffZone"].get("finished", false),
 		"climb progress stores the finished flag")
 
+	# --- Delve Vigor (Phase 1) rides the envelope as live pool state ---
+	var vpool: RefCounted = gm.get("vigor")
+	_check(vpool != null, "GameManager exposes the shared Vigor pool")
+	if vpool != null:
+		vpool.current = 37.5
+		gm.call("grant_vigor_max_bonus", 125.0)
+		_check(absf(float(vpool.max_bonus) - 125.0) < 0.001,
+			"grant_vigor_max_bonus grows the pool's max bonus")
+		_check(absf(float(vpool.effective_max()) - 225.0) < 0.001,
+			"max Vigor = base 100 + 125 offering bonus")
+
 	# --- A + E. One call persists the world envelope AND every subsystem ---
 	var saved_path: String = gm.save_game()
 	_check(saved_path == WORLD_SAVE, "save_game() returns the envelope path")
@@ -142,6 +153,20 @@ func _run() -> void:
 			and gm.world_climb_progress["TestCliffZone"].get("finished", false),
 		"D: climb progress survived save -> load (grip + finished flags)")
 
+	var vpool2: RefCounted = gm.get("vigor")
+	if vpool2 != null:
+		# Natural regen lives on the SAME pool: between load and this check the
+		# underground protagonist's idle regen may have nudged current toward
+		# the breath reserve (225 max -> 56.25 cap). The restored value must
+		# sit between the saved 37.5 and that reserve cap — never below the
+		# saved point, never past the cap.
+		_check(float(vpool2.current) >= 37.5 - 0.001 and float(vpool2.current) <= 56.26,
+			"E: Vigor current restored from the snapshot (37.5, drifting toward the 56.25 reserve; got %.2f)" % float(vpool2.current))
+		_check(absf(float(vpool2.max_bonus) - 125.0) < 0.001,
+			"E: Vigor max bonus restored from the snapshot")
+	else:
+		_fail("E: Vigor pool missing after load — envelope restore skipped")
+
 	# Leave the persisted snapshot clean so order-dependent suites that follow
 	# in the same user:// (e.g. the clay-excavation test) don't see a patch this
 	# run mined. This run already proved the round-trip above.
@@ -149,6 +174,9 @@ func _run() -> void:
 	gm.world_climb_progress = {}
 	gm.world_region_id = ""
 	gm.world_player_position = Vector3.ZERO
+	if vpool2 != null:
+		vpool2.set_max_bonus(0.0)
+		vpool2.current = 100.0
 	gm.save_game()
 
 	hub.queue_free()

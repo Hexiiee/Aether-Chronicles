@@ -52,6 +52,15 @@ var progression: ProgressionManager
 const QUEST_PROGRESSION_SCRIPT := preload("res://scripts/systems/quest_progression.gd")
 const DifficultyManager := preload("res://scripts/systems/difficulty_manager.gd")
 
+## Phase 1 — DELVE VIGOR: the SHARED player stamina pool. Burrow-delve, wall-
+## delve, glide and sprint all drain this one pool; natural regen is capped at
+## a 25% "breath reserve"; an Ember Vent fast-refills it (the only way to clear
+## the exhaustion lock). current/max travel in the unified save envelope, and
+## max grows later via Shard Beacon offerings (grant_vigor_max_bonus).
+var vigor: VigorPool = null
+var vigor_max_bonus: float = 0.0
+const VIGOR_BASE_MAX := 100.0
+
 # Section 24 — DIFFICULTY TIER. The tier the player has selected for the next
 # combat (drives CombatManager._create_unit's enemy-stat scaling). Defaults to
 # "Normal" (a 1.0x no-op) so behaviour is unchanged until a selector sets it.
@@ -61,6 +70,20 @@ var selected_difficulty: String = "Normal"
 var last_played_difficulty: String = "Normal"
 
 func _ready() -> void:
+	# Phase 1 — Delve Vigor: the shared pool exists before load_game() below so
+	# a saved Vigor state restores into the same pool gameplay drains.
+	vigor = VigorPool.new()
+	vigor.base_max = VIGOR_BASE_MAX
+	vigor.set_max_bonus(vigor_max_bonus)
+	# Guild tech-tree stamina_regen_stub is now LIVE: the pool asks the guild
+	# autoload at each regen tick, so a guild level-up applies with no other
+	# wiring (the stub used to be dead data — see GuildData header).
+	vigor.regen_bonus_provider = func() -> float:
+		var guild := _get_autoload_or_null("GuildManager")
+		if guild != null and guild.get("current") is GuildData:
+			return guild.current.get_stamina_regen_stub()
+		return 0.0
+
 	element_discovery = ElementDiscoveryManager.new()
 	element_discovery.name = "ElementDiscoveryManager"
 	add_child(element_discovery)
@@ -259,6 +282,22 @@ func get_flag(flag_name: String, default: bool = false) -> bool:
 func set_flag(flag_name: String, value: bool) -> void:
 	set_player_flag(flag_name, value)
 
+
+## Phase 1 — Delve Vigor: the shared player pool (also exposed on the autoload
+## as `vigor`).
+func get_vigor_pool() -> VigorPool:
+	return vigor
+
+
+## Phase 1 progression hook (canon): max Vigor grows via Shard Beacon offerings
+## later. Safe to call now — the bonus persists in the unified save envelope.
+func grant_vigor_max_bonus(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	vigor_max_bonus += amount
+	if vigor != null:
+		vigor.set_max_bonus(vigor_max_bonus)
+
 ## Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): toggle the in-combat gate used by FastTravel.
 func set_combat_active(value: bool) -> void:
 	if combat_active == value:
@@ -380,6 +419,13 @@ func load_game() -> bool:
 	world_region_id = ws.get("region_id", "")
 	world_climb_progress = ws.get("climb_progress", {})
 
+	# Phase 1 — Delve Vigor rides the envelope: current + max bonus restore
+	# into the shared pool (a save written at 0 restores the exhaustion lock).
+	var vigor_save: Dictionary = ws.get("vigor", {})
+	if vigor != null:
+		vigor.from_dict(vigor_save)
+		vigor_max_bonus = vigor.max_bonus
+
 	# 2. Subsystems.
 	for sys in _subsystem_registry():
 		if sys == null:
@@ -410,6 +456,10 @@ func _refresh_world_snapshot() -> void:
 			"player_facing": world_player_facing,
 			"region_id": world_region_id,
 			"climb_progress": world_climb_progress.duplicate(),
+			"vigor": {
+				"current": vigor.current if vigor != null else 0.0,
+				"max_bonus": vigor.max_bonus if vigor != null else vigor_max_bonus,
+			},
 		},
 		# A flat snapshot of player flags so a non-ElementDiscovery consumer
 		# (or a future single-file consolidation) can read them directly.
@@ -543,4 +593,3 @@ func _climb_zone_id(zone: Node) -> String:
 		return str(zone.name)
 	var gp: Vector3 = zone.global_position if zone.has_method("get_global_position") else Vector3.ZERO
 	return "zone@%.2f,%.2f,%.2f" % [gp.x, gp.y, gp.z]
-

@@ -1,0 +1,185 @@
+[gd_scene load_steps=17 format=3 uid="uid://b5w4ds2kf8h3x"]
+
+[ext_resource type="Script" path="res://scripts/world/hollow_wilds.gd" id="1_wilds"]
+[ext_resource type="PackedScene" path="res://scenes/world/hollow_wilds_env.tscn" id="2_env"]
+[ext_resource type="PackedScene" uid="uid://stts911u6iof" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
+[ext_resource type="Script" path="res://scripts/world/wilds_gate.gd" id="4_gate"]
+[ext_resource type="Script" path="res://scripts/world/feral_roamer.gd" id="5_roamer"]
+[ext_resource type="Resource" path="res://data/ferals/feral_stonewarren_crawler.tres" id="6_crawler"]
+[ext_resource type="Resource" path="res://data/ferals/feral_mire_stalker.tres" id="7_mire"]
+[ext_resource type="Resource" path="res://data/ferals/feral_spark_beetle.tres" id="8_beetle"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wildsground"]
+size = Vector3(72, 0.4, 66)
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_dusk"]
+sky_top_color = Color(0.16, 0.13, 0.2, 1)
+sky_horizon_color = Color(0.42, 0.3, 0.24, 1)
+ground_bottom_color = Color(0.08, 0.06, 0.05, 1)
+
+[sub_resource type="Sky" id="Sky_wilds"]
+sky_material = SubResource("ProceduralSkyMaterial_dusk")
+
+[sub_resource type="Environment" id="Environment_wilds"]
+background_mode = 2
+sky = SubResource("Sky_wilds")
+ambient_light_source = 3
+ambient_light_color = Color(0.3, 0.27, 0.26, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.15
+fog_enabled = true
+fog_light_color = Color(0.28, 0.24, 0.22, 1)
+fog_density = 0.012
+
+[node name="HollowWilds" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+offset_right = 1920.0
+offset_bottom = 1080.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_wilds")
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer"]
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="World3DStage" type="Node3D" parent="SubViewportContainer/SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewportContainer/SubViewport/World3DStage"]
+environment = SubResource("Environment_wilds")
+
+[node name="SunLight" type="DirectionalLight3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 10, 0)
+light_color = Color(1, 0.82, 0.66, 1)
+light_energy = 0.8
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 4.5, 9.5)
+fov = 55.0
+
+[node name="HollowWildsEnv" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("2_env")]
+
+[node name="WildsGround" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -6)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/WildsGround"]
+shape = SubResource("BoxShape3D_wildsground")
+
+[node name="AetherlingProtagonist25D" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("3_prot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
+
+[node name="WildsGate" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24.5)
+script = ExtResource("4_gate")
+target_region = "stonewarren"
+
+[node name="Roamers" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+
+[node name="FeralFringe" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 17)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("6_crawler")
+patrol_points = Array[Vector3]([Vector3(8, 0, 17), Vector3(11, 0, 19), Vector3(9, 0, 22), Vector3(5, 0, 20)])
+aggro_radius = 6.0
+
+[node name="FeralMid" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -1)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("7_mire")
+patrol_points = Array[Vector3]([Vector3(-13, 0, -1), Vector3(-16, 0, 1), Vector3(-18, 0, -3), Vector3(-14, 0, -5)])
+aggro_radius = 8.0
+
+[node name="FeralDeepA" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, -15)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("8_beetle")
+patrol_points = Array[Vector3]([Vector3(19, 0, -15), Vector3(22, 0, -18), Vector3(20, 0, -22), Vector3(16, 0, -19)])
+aggro_radius = 9.0
+
+[node name="FeralDeepB" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage/Roamers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, -25)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("6_crawler")
+patrol_points = Array[Vector3]([Vector3(-19, 0, -25), Vector3(-22, 0, -27), Vector3(-20, 0, -30), Vector3(-16, 0, -28)])
+aggro_radius = 9.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 1900.0
+offset_bottom = 80.0
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/TopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="BackButton" type="Button" parent="HUD/TopPanel/HBoxContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+size_flags_vertical = 4
+text = "← Back"
+
+[node name="RegionLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 4
+text = "The Hollow Wilds"
+
+[node name="StatusPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 1000.0
+offset_right = 1900.0
+offset_bottom = 1060.0
+
+[node name="StatusLabel" type="Label" parent="HUD/StatusPanel"]
+layout_mode = 2
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 1800.0
+offset_bottom = 50.0
+text = "Hollow Wilds — walk with WASD / Arrows. Ferals roam here: touch one to fight. The deeper north you go, the worse it gets. E = gates."
+
+[node name="InteractPrompt" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 760.0
+offset_top = 970.0
+offset_right = 1160.0
+offset_bottom = 1010.0
+text = "[E] Return to Stonewarren"
+horizontal_alignment = 1
+visible = false
+
+[node name="DialoguePanel" type="Panel" parent="HUD"]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 850.0
+offset_right = 1560.0
+offset_bottom = 1010.0
+visible = false
+
+[node name="DialogueLabel" type="Label" parent="HUD/DialoguePanel"]
+layout_mode = 1
+offset_left = 14.0
+offset_top = 10.0
+offset_right = 1186.0
+offset_bottom = 150.0
+autowrap_mode = 2
+text = ""

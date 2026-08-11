@@ -39,6 +39,14 @@ const HERO_LEVEL_CAP_RATIO := 5   # hero_cap = min(HERO_LEVEL_CAP_MAX, aetherlin
 const STAR_UP_SHARD_COSTS := [6, 18, 54, 162]
 const MAX_STAR := 5
 
+# --- Section 17.4 Shard & Fusion: initial unlock -------------------------
+# Fusing 3 matching element shards grants a NEW hero card at ★1 (the
+# "initial fusion" referenced by the §27.2 star-up cost table, which is a
+# one-time unlock distinct from the per-step star-up costs above). This is
+# the collection mechanic that turns the element-locked shard pool into an
+# owned hero; star_up() then raises that owned hero from ★1 upward.
+const FUSION_SHARD_COST := 3
+
 # --- Aetherling content-gate milestones ------------------------------------
 const FREEWING_MANTLE_LEVEL := 100   # unchanged (Section 16.1)
 # 200 (Section 27.1a) — literal (GDScript forbids cross-script const in a const
@@ -51,6 +59,14 @@ const MAX_HERO_CAP_LEVEL := 200
 # `equipped_gear` is a GearItem tier string (e.g. "SSS+") or "" when unequipped.
 # Gear stats/passives are merged into combat by CombatManager._create_unit().
 var hero_records: Dictionary = {}
+
+# --- Section 17.4 Shard & Fusion: owned-hero collection ------------------
+# Heroes are acquired by fusing element shards (see fuse_hero). Keyed by
+# hero_id; value = true once fused. Persisted so ownership survives reloads.
+# NOTE: this is additive metadata — the full 150-hero roster is still
+# loadable/previewable; `owned_heroes` tracks which heroes the player has
+# actually collected via fusion.
+var owned_heroes: Dictionary = {}
 
 # --- Aetherling (Protagonist) progression -----------------------------------
 var aetherling_level: int = 1
@@ -222,6 +238,54 @@ func star_up_with_umbral(hero_id: String) -> bool:
 	return true
 
 
+# ---------------------------------------------------------------------------
+# SHARD & FUSION (Section 17.4)
+#
+# The collection mechanic: 3 matching element shards -> 1 new hero card at
+# ★1. Distinct from star_up() (which only raises an ALREADY-OWNED hero).
+# Consumes shards through the same spend_shards_callback used by star_up, so
+# GameManager's wiring to PlayerWallet applies here too. No partial deduction
+# on failure (the callback only fires on success).
+# ---------------------------------------------------------------------------
+
+## Shards required to fuse one new hero of an element.
+func fusion_cost() -> int:
+	return FUSION_SHARD_COST
+
+
+## Whether `hero_id` has been acquired via fusion.
+func is_hero_owned(hero_id: String) -> bool:
+	return owned_heroes.get(hero_id, false)
+
+
+## All hero_ids the player has fused/collected.
+func get_owned_heroes() -> Array:
+	var out: Array = []
+	for hid in owned_heroes.keys():
+		if owned_heroes[hid]:
+			out.append(hid)
+	return out
+
+
+## Attempt to fuse a new hero card.
+## `element` is the hero's primary element (shards are element-locked).
+## Requires: hero not already owned, a valid spend callback, and >=
+## FUSION_SHARD_COST element shards. On success marks the hero owned,
+## ensures a ★1 progression record exists, and consumes the shards.
+## Returns true on success; false if already owned, underfunded, or the
+## callback is unwired.
+func fuse_hero(hero_id: String, element: int) -> bool:
+	if owned_heroes.get(hero_id, false):
+		return false
+	if not spend_shards_callback.is_valid():
+		return false
+	if not spend_shards_callback.call(element, FUSION_SHARD_COST):
+		return false
+	owned_heroes[hero_id] = true
+	_ready_hero(hero_id)  # creates the ★1 record if absent
+	return true
+
+
 ## ---------------------------------------------------------------------------
 ## GEAR EQUIPMENT (Section 27.3) — one stat-bearing gear slot per hero.
 ## `tier` is a GearItem tier string ("F".."SSS+") or "" for none. Stored in
@@ -263,7 +327,8 @@ func save_progress() -> void:
 		"aetherling_level": aetherling_level,
 		"aetherling_exp": aetherling_exp,
 		"player_gear_tier": player_gear_tier,
-		"hero_records": hero_records
+		"hero_records": hero_records,
+		"owned_heroes": owned_heroes
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -283,11 +348,13 @@ func load_progress() -> void:
 			aetherling_exp = int(data.get("aetherling_exp", 0))
 			player_gear_tier = str(data.get("player_gear_tier", ""))
 			hero_records = data.get("hero_records", {})
+			owned_heroes = data.get("owned_heroes", {})
 
 
 func reset_progress() -> void:
 	aetherling_level = 1
 	aetherling_exp = 0
 	hero_records = {}
+	owned_heroes = {}
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(SAVE_PATH)

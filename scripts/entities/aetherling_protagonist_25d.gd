@@ -10,6 +10,27 @@ extends Character25DSkeleton
 ## SpriteFrames, and billboarding / pixel_size / alpha-cut / shader all come from
 ## the base class. Input now goes through the Input Map (deliverable 7) and the
 ## delve-toggle bug is fixed (deliverable 8).
+##
+## 3D model (true-3D renderer swap target): `data/assets/aetherling/aetherling.glb`
+## is the sculpt-derived protagonist build — one base model replacing the
+## billboard and the male/female concept split. It is 1.10 m (the design's
+## Aetherling height), feet on Y = 0 so it sits on the Stonewarren loam tiles,
+## rigged with the game's cutout bone names (body/head/eyes/ear_l+r/arm_l+r/
+## leg_l+r/foot_l+r/tail), split into the 2D rig's wardrobe-piece zones (body,
+## head, ear_l/r, arm_l/r, eyes, tail, sigil, blush) — one `Mat_Ae_*` material
+## slot per zone. Built by `build_aetherling.py` in the Blender workspace.
+##
+## `use_3d_model` (default OFF) swaps the RENDERER at runtime, leaving every
+## gameplay path (movement, delve, climb, vigor, wardrobe) untouched:
+##   * the GLB is instantiated under "Model3D" and its AnimationPlayer drives
+##     the SAME idle / walk / delve / scared clip names as the 2D path,
+##   * left/right facing is a ROTATION (yaw) on the model — never negative
+##     scale — so the glTF skin/lighting stay well-formed,
+##   * wardrobe colours route through set_part_modulate() -> the GLB's Mat_Ae_*
+##     materials. Every zone material is duplicated PER INSTANCE before the
+##     first tint (glTF zones share one resource across meshes), so one
+##     Aetherling's colours can never bleed into another's.
+## The 2D billboard/Skeleton2D path stays the default and is fully intact.
 
 signal stance_changed(is_delving: bool)
 signal gender_changed(is_female: bool)
@@ -53,6 +74,45 @@ enum MoveState { IDLE, WALK, RUN, INTERACT, SCARED }
 
 const MALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet_male_frames.tres")
 const FEMALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet_female_frames.tres")
+
+## The sculpt-derived true-3D protagonist (1.10 m, feet on Y = 0, skinned,
+## 4 loopable clips: idle/walk/delve/scared, Mat_Ae_* zone materials).
+const MODEL3D_SCENE: PackedScene = preload("res://data/assets/aetherling/aetherling.glb")
+
+## RENDERER SWAP TOGGLE (default OFF). When ON, the 2D billboard / Skeleton2D
+## rig is hidden and the real 3D model is driven instead. The 2D path remains
+## the default and the fallback: set this to false (or leave it false) and
+## nothing about the billboard pipeline changes.
+@export var use_3d_model: bool = false
+
+## Live instance of MODEL3D_SCENE (null while use_3d_model is off).
+var model: Node3D = null
+## The GLB's AnimationPlayer (idle / walk / delve / scared).
+var model_player: AnimationPlayer = null
+## Per-instance duplicated Mat_Ae_* materials, keyed by material name, so
+## tinting one Aetherling can never mutate the shared glTF materials (or any
+## other instance). Built once in _setup_3d_model().
+var _model_mats: Dictionary = {}
+
+## GlTF bone rest uses the artist front (+Y in Blender -> -Z in Godot), so the
+## side-view model must be yawed to face along the walk axis. Moving right
+## (+X) faces +X; moving left (-X) faces -X. The two facings differ by 180° —
+## facing is rotation only, never negative scale.
+const MODEL_FACE_RIGHT := -PI / 2.0
+const MODEL_FACE_LEFT := PI / 2.0
+
+## Tint adapter: 2D rig part-modulate slots -> GLB zone materials. The GLB
+## groups its wardrobe zones under the 2D rig's flat-role names; arms + tail
+## share the body-skin colour in the authored model, so the "body" slot
+## re-tints all three. Slots are the ones the wardrobe writes through
+## set_part_modulate() / MOPLET_COLOR_SLOTS.
+const SLOT_TO_AE_MAT := {
+	"body": ["Mat_Ae_Body", "Mat_Ae_Arm", "Mat_Ae_Tail"],
+	"ear": ["Mat_Ae_Ear"],
+	"eye": ["Mat_Ae_Eyes"],
+	"blush": ["Mat_Ae_Blush"],
+	"sigil": ["Mat_Ae_Sigil"],
+}
 
 ## The protagonist ships with the authored Moplet art (MALE_FRAMES/FEMALE_FRAMES),
 ## which is a single fixed facing driven by walk/idle + flip_h for left/right.
@@ -152,9 +212,14 @@ func _ready() -> void:
 		"delve": 0.85,
 	}
 	reference_animation = &"idle"
-	configure_character25d()
 
-	apply_gender_frames()
+	if use_3d_model:
+		# True-3D renderer: the GLB replaces the billboard/rig. The 2D nodes are
+		# hidden (not freed) so the toggle stays reversible.
+		_setup_3d_model()
+	else:
+		configure_character25d()
+		apply_gender_frames()
 
 	_parent = get_parent()
 

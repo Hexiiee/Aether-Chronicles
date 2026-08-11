@@ -124,6 +124,17 @@ func _on_poi_clicked(poi: Dictionary) -> void:
 				queue_free()
 			else:
 				_detail.text = "Cannot travel there yet."
+		"enter_hunt":
+			# Hunting grounds are real walkable scenes (the Hollow Wilds is the
+			# first) — enter via WorldManager so region state + scene swap happen
+			# together, the same path the WildsGate interactable uses.
+			var gm := get_node_or_null("/root/GameManager")
+			if gm != null and gm.world_manager != null:
+				_detail.text = "Entering %s…" % poi.get("display_name", "Hunting Ground")
+				queue_free()
+				gm.world_manager.enter_region(result.get("region_id", "hollow_wilds"))
+			else:
+				_detail.text = "Cannot enter that hunting ground yet."
 		"enter_siege":
 			_detail.text = "Entering Feral Siege…"
 		"locked":

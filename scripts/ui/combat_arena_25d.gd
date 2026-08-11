@@ -32,6 +32,7 @@ func _ready() -> void:
 		combat_manager.evasion_occurred.connect(_on_evasion_occurred)
 		combat_manager.cadence_feedback.connect(_on_cadence_feedback)
 		combat_manager.attack_started.connect(_on_attack_started)
+		combat_manager.combat_ended.connect(_on_combat_ended)
 
 	# Host scenes drive a real battle; opening the scene directly keeps the demo.
 	if configured_team.size() > 0:
@@ -248,3 +249,29 @@ func _on_attack_started(attacker_dict: Dictionary, target_dict: Dictionary) -> v
 func append_log(msg: String) -> void:
 	if log_label:
 		log_label.text = msg
+
+
+# ── Post-battle result screen ──────────────────────────────────────────────────
+# CombatManager emits combat_ended("victory" | "defeat") when the battle resolves.
+# Show a Victory/Defeat overlay; its button frees this arena (revealing the main
+# menu that spawned it).
+
+const CombatResultScreenClass := preload("res://scripts/ui/combat_result_screen.gd")
+
+func _on_combat_ended(result: String) -> void:
+	if has_node("CombatResultScreen"):
+		return  # already shown (combat_ended can fire once, but guard anyway)
+	var screen: CombatResultScreen = CombatResultScreenClass.new()
+	screen.name = "CombatResultScreen"
+	add_child(screen)
+	var subtitle := "Enemy defeated — rewards granted." if result == "victory" \
+		else "Your team was overwhelmed."
+	screen.setup(result, subtitle)
+	screen.return_requested.connect(_on_return_to_menu)
+	append_log("Battle ended: %s." % result)
+
+
+func _on_return_to_menu() -> void:
+	# This arena was added on top of the main menu (current_scene); freeing it
+	# returns the player to that menu.
+	queue_free()

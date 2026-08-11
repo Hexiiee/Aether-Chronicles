@@ -51,6 +51,12 @@ var focused_hero: HeroData = null
 var focused_level: int = 1
 var active_detail_tab: int = 0   # 0=Stats 1=Gear 2=Skills 3=Star-Up
 
+# --- Section 17.4 Shard & Fusion UI (Star-Up tab, additive) ---
+# Built at runtime into the Star-Up panel; null until _setup_detail_view runs
+# inside the tree (headless tests skip it safely).
+var _fuse_button: Button = null
+var _fuse_status_label: Label = null
+
 signal team_confirmed(team: Array[HeroData])
 
 func _ready() -> void:
@@ -170,6 +176,18 @@ func _setup_detail_view() -> void:
 		level_down_button.pressed.connect(_on_level_down)
 	if star_up_button:
 		star_up_button.pressed.connect(_on_star_up_pressed)
+	# Section 17.4 — Shard & Fusion: a "Fuse Hero" control on the Star-Up tab.
+	if starup_panel != null:
+		_fuse_status_label = Label.new()
+		_fuse_status_label.name = "FuseStatus"
+		_fuse_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+		starup_panel.add_child(_fuse_status_label)
+		_fuse_button = Button.new()
+		_fuse_button.name = "FuseButton"
+		_fuse_button.text = "Fuse Hero (3 shards)"
+		_fuse_button.focus_mode = Control.FOCUS_NONE
+		_fuse_button.pressed.connect(_on_fuse_pressed)
+		starup_panel.add_child(_fuse_button)
 	# Default rests on the focused hero (first owned hero) if any are present,
 	# otherwise it simply shows an empty panel until the player picks one.
 	if all_heroes.size() > 0:
@@ -272,7 +290,7 @@ func _on_level_down() -> void:
 func _refresh_star_up() -> void:
 	if focused_hero == null or not is_inside_tree():
 		return
-	var pm = get_node_or_null("/root/ProgressionManager")
+	var pm = _get_pm()
 	var star: int = 1
 	var cost: int = -1
 	if pm != null and pm.has_method("get_hero_star"):
@@ -288,15 +306,77 @@ func _refresh_star_up() -> void:
 			shard_progress_label.text = "Next star (★%d) costs %d element shards." % [star + 1, cost]
 	if star_up_button:
 		star_up_button.disabled = (cost < 0)
+	_refresh_fuse()
 
 func _on_star_up_pressed() -> void:
 	if focused_hero == null:
 		return
-	var pm = get_node_or_null("/root/ProgressionManager")
+	var pm = _get_pm()
 	if pm != null and pm.has_method("star_up"):
 		pm.star_up(focused_hero.id, int(focused_hero.primary_element))
 	_refresh_star_up()      # live update the instant the star changes
 	_refresh_live_stats()   # star scaling re-reads get_total_stats
+
+# -----------------------------------------------------------------------------
+# SECTION 17.4 — SHARD & FUSION UI
+#
+# A "Fuse Hero (3 shards)" button lives on the Star-Up tab. Fusing grants the
+# focused hero as an owned ★1 card (ProgressionManager.fuse_hero), drawing from
+# the live PlayerWallet shard pool via GameManager's wired callback. The button
+# is disabled when the hero is already owned or the player lacks 3 element
+# shards. ProgressionManager / PlayerWallet live on the GameManager autoload
+# (not as their own nodes), so they are read through /root/GameManager.
+# -----------------------------------------------------------------------------
+
+func _refresh_fuse() -> void:
+	if focused_hero == null:
+		return
+	var pm = _get_pm()
+	var wallet = _get_wallet()
+	var elem: int = int(focused_hero.primary_element)
+	var owned: bool = pm != null and pm.has_method("is_hero_owned") and pm.is_hero_owned(focused_hero.id)
+	var have: int = wallet.get_shard(elem) if wallet != null else 0
+	var need: int = ProgressionManager.FUSION_SHARD_COST if (pm != null and pm.has_method("fusion_cost")) else 3
+	if _fuse_status_label != null:
+		if owned:
+			_fuse_status_label.text = "Already owned (fused)."
+		elif wallet != null:
+			if have >= need:
+				_fuse_status_label.text = "Fusable: %d / %d %s shards." % [have, need, _element_name(elem)]
+			else:
+				_fuse_status_label.text = "Need %d more %s shards (%d / %d)." % [need - have, _element_name(elem), have, need]
+		else:
+			_fuse_status_label.text = "Fuse with 3 %s shards." % _element_name(elem)
+	if _fuse_button != null:
+		_fuse_button.disabled = owned or have < need
+
+func _on_fuse_pressed() -> void:
+	if focused_hero == null:
+		return
+	var pm = _get_pm()
+	if pm != null and pm.has_method("fuse_hero"):
+		pm.fuse_hero(focused_hero.id, int(focused_hero.primary_element))
+	_refresh_fuse()
+	_refresh_star_up()      # fused hero now exists at ★1; reflect it live
+	_refresh_live_stats()
+
+## ProgressionManager is a property of the GameManager autoload (not a node),
+## so reach it through /root/GameManager rather than /root/ProgressionManager.
+func _get_pm():
+	var gm = get_node_or_null("/root/GameManager")
+	if gm != null and gm.get("progression") != null:
+		return gm.progression
+	return null
+
+## PlayerWallet is likewise a GameManager property.
+func _get_wallet():
+	var gm = get_node_or_null("/root/GameManager")
+	if gm != null and gm.get("wallet") != null:
+		return gm.wallet
+	return null
+
+func _element_name(element: int) -> String:
+	return ElementData.get_element_name(element)
 
 ## Reuse the F->SSS+ rarity ladder already defined for lantern skins, mapping a
 ## hero's card_frame_tier (1..4) onto an accent colour. No new palette invented.

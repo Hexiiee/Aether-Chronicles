@@ -175,6 +175,11 @@ func click_poi(poi: Dictionary) -> Dictionary:
 			return {"action": "fast_travel", "region_id": poi.get("region_id", "")}
 		PoiType.PEDDLER:
 			return {"action": "info_ping"}   # directional ping only, no teleport
+		PoiType.HUNTING_GROUND:
+			# Open-world hunting grounds are walkable scenes now (the Hollow
+			# Wilds is the first) — clicking the POI enters the region like a
+			# beacon, but via WorldManager (scene + region state together).
+			return {"action": "enter_hunt", "region_id": poi.get("region_id", "")}
 		PoiType.FERAL_SIEGE:
 			if not poi.get("interactive", false):
 				return {"action": "locked"}   # Mon-Fri

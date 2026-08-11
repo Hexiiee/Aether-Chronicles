@@ -26,6 +26,10 @@ const DEFAULT_REGION: String = "hollow_wilds"
 const REGION_SCENES: Dictionary = {
 	"stonewarren": "res://scenes/world/stonewarren_hub.tscn",
 	"voltspire": "res://scenes/world/voltspire_hub.tscn",
+	# Hollow Wilds: the first walkable HUNTING_GROUND (danger_tier 2). Entered
+	# via the WildsGate interactable at Stonewarren's north root wall, the
+	# matching return gate in the wilds fringe, or the world-map hunt POI.
+	"hollow_wilds": "res://scenes/world/hollow_wilds.tscn",
 }
 
 var current_region_id: String = DEFAULT_REGION

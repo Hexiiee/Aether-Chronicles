@@ -19,7 +19,19 @@ static var _passed: int = 0
 static var _failed: int = 0
 
 func _init() -> void:
-	run_all_tests()
+	_run_tests()
+
+# set_hero() is an async coroutine (await ready), so the whole suite must run
+# as a coroutine and await it — otherwise assertions run before the card is
+# populated, which makes the first element (node not yet ready) fail.
+func _run_tests() -> void:
+	_passed = 0
+	_failed = 0
+	print("=== RUNNING HERO CARD SYSTEM TESTS ===")
+	await test_card_design_data()
+	await test_card_portrait_generator()
+	await test_hero_resources_card_metadata()
+	await test_hero_card_view_instantiation()
 	print()
 	print("=== TEST SUMMARY ===")
 	print("Passed: %d | Failed: %d" % [_passed, _failed])
@@ -27,15 +39,6 @@ func _init() -> void:
 		quit(1)
 	else:
 		quit(0)
-
-static func run_all_tests() -> void:
-	_passed = 0
-	_failed = 0
-	print("=== RUNNING HERO CARD SYSTEM TESTS ===")
-	test_card_design_data()
-	test_card_portrait_generator()
-	test_hero_resources_card_metadata()
-	test_hero_card_view_instantiation()
 
 static func assert_true(cond: bool, msg: String) -> void:
 	if cond:
@@ -134,7 +137,7 @@ static func test_hero_resources_card_metadata() -> void:
 	print("  -> Tiers Breakdown: Tier1 (Standard)=%d, Tier2 (Rare)=%d, Tier3 (Holo)=%d, Tier4 (Mythic)=%d" % [tier1_count, tier2_count, tier3_count, tier4_count])
 
 
-static func test_hero_card_view_instantiation() -> void:
+func test_hero_card_view_instantiation() -> void:
 	print("\n-- Testing HeroCardView Scene Instantiation & Rendering --")
 	var scene := load("res://scenes/ui/hero_card_view.tscn") as PackedScene
 	assert_true(scene != null, "hero_card_view.tscn scene file loads successfully")
@@ -142,12 +145,18 @@ static func test_hero_card_view_instantiation() -> void:
 		return
 
 	var card_view: Node = scene.instantiate()
-	card_view.set_script(HeroCardViewClass)
 	assert_true(card_view != null, "hero_card_view.tscn instantiates cleanly")
 
-	var tree := (Engine.get_main_loop() as SceneTree)
+	# This test script IS the SceneTree, so `self` is the tree (Engine.get_main_loop()
+	# returns null under --script). Use self.root to attach the card for real.
+	var tree := self as SceneTree
 	if tree and tree.root:
 		tree.root.add_child(card_view)
+	# set_hero() awaits `ready` before populating. Yield a frame so the card enters
+	# the tree and becomes ready, then the synchronous set_hero call populates it.
+	if not card_view.is_node_ready():
+		await tree.process_frame
+		await tree.process_frame
 
 	# Test setup with sample heroes across elements
 	var sample_elements := [

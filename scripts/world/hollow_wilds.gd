@@ -1,0 +1,138 @@
+extends Control
+
+## =============================================================================
+## HOLLOW WILDS — the first walkable "Hunting Ground" (MapSystem PoiType.HUNTING_GROUND)
+##
+## A hostile region just past Stonewarren's north root wall — the wilds the
+## Guild doc's "monster breach" fear points at (GAME_DESIGN_SUMMARY §13.4: land
+## touched by the Hollow Gate's breath comes back hollowed, feral, hungry). The
+## region is pre-existing RegionData "hollow_wilds" (Kind.WILDS, safe_zone false,
+## danger_tier 2 — enemy band max 250 vs Stonewarren's 100, "ash" delve medium
+## so the Encounter Meter fills faster here).
+##
+## The scene structure mirrors stonewarren_hub.tscn (Control → SubViewportContainer
+## → SubViewport → World3DStage with the env + protagonist + camera, plus a HUD),
+## but there is no ceremony/beacon/elder: entry is via the WildsGate interactable
+## (or the world-map hunt POI) and WorldManager.enter_region. Danger escalation is
+## honest — the tier-2 region band is the real jump; in-scene it is enemy density
+## and placement (1 fringe roamer → 2-3 deeper), never invented enemy stats.
+##
+## Roamers (feral_roamer.gd) and the return gate (wilds_gate.gd) live in this
+## scene; the banded env is hollow_wilds_env.tscn (wilds_gradient.gd darkens
+## each band toward the scar).
+## =============================================================================
+
+const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
+
+@onready var camera_3d: Camera3D = $SubViewportContainer/SubViewport/World3DStage/Camera3D
+@onready var protagonist: AetherlingProtagonist25D = $SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D
+@onready var back_btn: Button = $HUD/TopPanel/HBoxContainer/BackButton
+@onready var region_label: Label = $HUD/TopPanel/HBoxContainer/RegionLabel
+@onready var interact_prompt: Label = $HUD/InteractPrompt
+@onready var dialogue_panel: Panel = $HUD/DialoguePanel
+@onready var dialogue_label: Label = $HUD/DialoguePanel/DialogueLabel
+
+var _dialogue_timer: float = 0.0
+var _pending_interactable: Node = null
+var _camera_follow_enabled: bool = true
+
+
+func _ready() -> void:
+	if back_btn != null:
+		back_btn.focus_mode = Control.FOCUS_NONE
+		back_btn.pressed.connect(_on_back_pressed)
+
+	_update_region_label()
+
+	# Feed the protagonist transform into the unified save so a reload drops the
+	# player back where they stood (mirrors the hub).
+	var gm := _get_gm()
+	if gm != null and gm.has_method("register_world_state_node") and protagonist != null:
+		gm.register_world_state_node(protagonist)
+
+	# South→north gradient welcome, so the first step reads the danger direction.
+	_show_dialogue("The Hollow Wilds — past this wall, Stonewarren's loam turns to ash. The deeper you go, the hungrier it gets. Return gate is south.")
+
+
+func _get_gm() -> Node:
+	return get_node_or_null("/root/GameManager")
+
+
+func _update_region_label() -> void:
+	if region_label == null:
+		return
+	var wm = _get_gm().world_manager if _get_gm() != null else null
+	if wm != null:
+		region_label.text = "🜂 %s   (Hunting Ground — Tier %d)" % [wm.get_current_region_name(), wm.get_danger_tier()]
+
+
+func _on_back_pressed() -> void:
+	if ResourceLoader.exists(MAIN_MENU_SCENE_PATH):
+		get_tree().change_scene_to_file(MAIN_MENU_SCENE_PATH)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_back_pressed()
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	# Camera follow identical to the hub: keep the protagonist in frame from a
+	# fixed +Y/+Z offset, re-aimed every frame.
+	if camera_3d != null and protagonist != null and _camera_follow_enabled:
+		var target := protagonist.global_position + Vector3(0, 4.0, 7.5)
+		camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
+		camera_3d.look_at(protagonist.global_position + Vector3(0, 0.9, 0), Vector3(0, 1, 0))
+
+	_check_interactions()
+
+	if _dialogue_timer > 0.0:
+		_dialogue_timer -= delta
+		if _dialogue_timer <= 0.0 and dialogue_panel != null:
+			dialogue_panel.visible = false
+
+	var gm := _get_gm()
+	if gm != null and protagonist != null and gm.has_method("register_world_state_node"):
+		gm.world_player_position = protagonist.global_position
+		if protagonist.has_method("get_rotation"):
+			gm.world_player_facing = protagonist.rotation.y
+		gm.world_region_id = gm.get_current_region_id() if gm.has_method("get_current_region_id") else ""
+
+
+## Reusable Interactable group poll — the return WildsGate is the only
+## interactable here; the same poll the hub uses.
+func _check_interactions() -> void:
+	if protagonist == null:
+		return
+	var ppos := protagonist.global_position
+	var prompt_text := ""
+	var best: Interactable = null
+	var best_dist := INF
+	for node in get_tree().get_nodes_in_group("interactable"):
+		var it := node as Interactable
+		if it == null or not it.is_active():
+			continue
+		var d: float = it.distance_to(ppos)
+		if d <= it.interact_radius and d < best_dist:
+			best = it
+			best_dist = d
+	if best != null:
+		prompt_text = best.prompt_text
+		_pending_interactable = best
+
+	if interact_prompt != null:
+		interact_prompt.visible = not prompt_text.is_empty()
+		interact_prompt.text = prompt_text
+
+	if _pending_interactable != null and _pending_interactable.is_active() and Input.is_action_just_pressed("char_interact"):
+		_pending_interactable.try_interact()
+	_pending_interactable = null
+
+
+func _show_dialogue(text: String) -> void:
+	if dialogue_panel == null or dialogue_label == null:
+		return
+	dialogue_label.text = text
+	dialogue_panel.visible = true
+	_dialogue_timer = 6.0

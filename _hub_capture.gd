@@ -30,6 +30,7 @@ const SHOTS := [
 	{"name": "10_lamp_glow", "pos": Vector3(-6.5, 0, 1), "delve": false},
 	{"name": "11_sky_sun", "pos": Vector3(0, 0, 4), "delve": false},
 	{"name": "12_hut_close", "pos": Vector3(2, 0, -8), "delve": false},
+	{"name": "13_hall_scale", "pos": Vector3(8.5, 0, -13.2), "delve": false},
 ]
 
 ## Wall-Delve climb shots: the harness burrows the protagonist at the zone's

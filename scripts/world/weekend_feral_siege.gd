@@ -63,19 +63,39 @@ func _start_siege() -> void:
 	# so the loop is exercisable any day (mirrors other systems' dev override).
 	siege.force_active = true
 	var hidden := _unlocked_hidden_count()
-	if not siege.start_siege(hidden, 20260810):
-		result_label.text = "The Hollow Gate is dormant — sieges open on Saturdays and Sundays."
+	var region := _current_region()
+	var courage := _courage_ready()
+	if not siege.start_siege(hidden, 20260810, region, courage):
+		result_label.text = "The Hollow Gate is dormant, or you lack the courage to face the Tide. Sieges open on Saturdays and Sundays."
 		_set_controls_enabled(false)
 		_refresh_status()
 		return
 	siege.siege_victory.connect(_on_siege_victory)
 	siege.siege_defeat.connect(_on_siege_defeat)
-	# §16.1 — flight is forbidden during a siege so the tower-defense mode stays
-	# grounded, even for a Level-100 player wearing the Freewing Mantle.
+	# Section 16.1 - flight is forbidden during a siege so the tower-defense mode
+	# stays grounded, even for a Level-100 player wearing the Freewing Mantle.
 	var gm := get_node_or_null("/root/GameManager")
 	if gm != null and gm.has_method("set_freewing_restricted"):
 		gm.set_freewing_restricted(true)
 	_refresh_status()
+
+func _current_region() -> String:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.get("world_manager") != null:
+		var rid = gm.world_manager.current_region_id
+		if rid != null and rid != "":
+			return str(rid)
+	return "emberhold"
+
+func _courage_ready() -> bool:
+	# Section 15.2 - entering the Tide requires Brave Walk (courage). Read the
+	# CourageMeter from GameManager when present; default to ready off-window.
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.get("courage_meter") != null:
+		var cm = gm.courage_meter
+		if cm != null and cm.has_method("is_brave_walk_unlocked"):
+			return cm.is_brave_walk_unlocked()
+	return true
 
 func _unlocked_hidden_count() -> int:
 	var dm := get_node_or_null("/root/DungeonManager")
@@ -120,8 +140,20 @@ func _on_resolve_pressed() -> void:
 	_refresh_status()
 
 func _on_siege_victory(_waves: int, rewards: Dictionary) -> void:
-	result_label.text = "SIEGE WON! Cleared %d waves — +%d coins, +%d Forge Dust." % [
-		rewards.get("waves_cleared", 0), rewards.get("coins", 0), rewards.get("forge_dust", 0)]
+	var gm := get_node_or_null("/root/GameManager")
+	var coins := int(rewards.get("coins", 0))
+	var dust := int(rewards.get("forge_dust", 0))
+	var applied := {"hero_shards": 0, "boss_hero_granted": false}
+	if gm != null:
+		applied = siege.apply_rewards_full(gm.get("wallet"), gm.get("progression"), rewards)
+	var shards := int(applied.get("hero_shards", 0))
+	var boss_line := ""
+	if applied.get("boss_hero_granted", false):
+		boss_line = "; NEW hero card: " + str(rewards.get("boss_hero_id", ""))
+	elif not str(rewards.get("boss_hero_id", "")).is_empty():
+		boss_line = "; boss card dupe -> shards"
+	result_label.text = "SIEGE WON! Cleared %d waves — +%d coins, +%d Forge Dust, +%d shards%s" % [
+		rewards.get("waves_cleared", 0), coins, dust, shards, boss_line]
 	_set_controls_enabled(false)
 
 func _on_siege_defeat(wave: int) -> void:
@@ -162,3 +194,13 @@ func _process(delta: float) -> void:
 	if camera_3d != null:
 		# Gentle orbit so the stage feels alive during the siege.
 		camera_3d.global_rotation_degrees.y += 4.0 * delta
+	# Section 15.1/15.2 - the Tide plays out over ~25 minutes: auto-resolve waves
+	# on the cadence so the siege is a real-time defense, not click-through.
+	if siege != null and siege.get_state() == WeekendFeralSiegeLogic.State.ACTIVE:
+		var res := siege.advance_time(delta)
+		if not res.is_empty():
+			if res.get("player_won", false):
+				result_label.text = "Wave %d cleared by the Tide!" % res["wave"]
+			else:
+				result_label.text = "Wave %d lost — the Tide broke through." % res["wave"]
+		_refresh_status()

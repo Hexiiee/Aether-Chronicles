@@ -36,6 +36,8 @@ signal wave_started(wave_index: int, feral_elements: Array)
 signal wave_resolved(wave_index: int, player_won: bool, ferals_remaining: int)
 signal siege_victory(waves_cleared: int, rewards: Dictionary)
 signal siege_defeat(wave_reached: int)
+## Emitted when the real-time cadence auto-resolves a wave (see advance_time).
+signal wave_auto_resolved(wave_index: int, player_won: bool, ferals_remaining: int)
 
 # --- configuration ------------------------------------------------------------
 
@@ -52,6 +54,20 @@ const DUST_REWARD_PER_WAVE := 20
 const VICTORY_BONUS_COINS := 150
 const VICTORY_BONUS_DUST := 40
 
+## §15.8 — full reward ladder. On victory the siege also yields element-aligned
+## hero shards (feeding Shard & Fusion, §17.4) and ONE complete hero card dropped
+## by the siege's themed boss (grant_boss_hero_card, the §17.4 boss bypass).
+const HERO_SHARDS_PER_WAVE := 3
+
+## Real-calendar event length: the Tide lasts ~25 minutes of real play (§15.1/§15.2).
+## Waves auto-resolve on a cadence so the siege spans this window instead of being
+## click-through. Overridable (shorter) for tests.
+const DEFAULT_SIEGE_DURATION_SECONDS := 1500.0
+
+## §15.2 — entering the Tide takes courage: the player must be in (or have unlocked)
+## Brave Walk to deploy into the siege. Set false to bypass (dev/tests).
+const REQUIRE_COURAGE := true
+
 ## When true, is_siege_active() ignores the real-calendar Saturday/Sunday check.
 ## Off by default so production behaviour matches the design doc.
 var force_active: bool = false
@@ -66,6 +82,19 @@ var _wave_index: int = 0   # 1-based, 0 before start
 var _tower_slots: int = DEFAULT_TOWER_SLOTS
 ## Deployed towers: array of {"element":int, "level":int}. Index = slot.
 var _towers: Array = []
+
+## Real-time cadence (§15.1/§15.2): the siege spans ~25 minutes, waves auto-resolving
+## on an interval. While ACTIVE, advance_time(delta) accumulates _elapsed and resolves
+## the next wave when the interval passes (mirroring resolve_next_wave).
+var siege_duration_seconds: float = DEFAULT_SIEGE_DURATION_SECONDS
+var _elapsed: float = 0.0
+var _wave_interval: float = 0.0
+var _next_wave_at: float = 0.0
+var _auto_seed: int = 0
+
+## Region the siege is fought in (drives the themed boss hero-card drop, §17.4).
+var _siege_region: String = "emberhold"
+var _siege_element: int = -1
 
 ## Injected by GameManager. Falls back to a fresh DungeonManager for headless tests.
 var dungeon_manager: DungeonManager = null
@@ -95,13 +124,18 @@ func is_siege_active(now: Dictionary = {}) -> bool:
 
 ## Begin a siege. Builds the wave plan and tower budget. Does NOT resolve combat.
 ## `unlocked_hidden_count` scales the tower budget via the same escalation
-## hidden-element unlocks give dungeons (DungeonManager hazard intensity:
-## 1.0 + 0.15 per unlocked hidden element). Pass -1 to let the manager read the
+## hidden-element unlocks give dungeons (DungeonManager hazard intensity):
+## 1.0 + 0.15 per unlocked hidden element. Pass -1 to let the manager read the
 ## count from its injected DungeonManager (the in-game path); any explicit value
-## is used directly (the test/path).
-## Returns false if the calendar gate is closed and force_active is false.
-func start_siege(unlocked_hidden_count: int = 0, seed: int = 0) -> bool:
+## is used directly (the test/path). `region_id` themed the boss hero-card drop
+## (Section 17.4) and the reward shards (the region's native element).
+## `courage_ready` gates entry on Brave Walk (Section 15.2) when REQUIRE_COURAGE.
+## Returns false if the calendar gate is closed and force_active is false, or the
+## courage gate is unmet.
+func start_siege(unlocked_hidden_count: int = 0, seed: int = 0, region_id: String = "emberhold", courage_ready: bool = true) -> bool:
 	if not is_siege_active():
+		return false
+	if REQUIRE_COURAGE and not courage_ready:
 		return false
 	if unlocked_hidden_count < 0:
 		if dungeon_manager == null:
@@ -115,6 +149,13 @@ func start_siege(unlocked_hidden_count: int = 0, seed: int = 0) -> bool:
 	_waves_total = maxi(BASE_WAVES, _waves_total)
 	_wave_index = 0
 	_towers = []
+	_auto_seed = seed
+	_siege_region = region_id
+	_siege_element = RegionData.get_native_element(region_id)
+	# Real-time cadence: spread the waves across the full event window.
+	_elapsed = 0.0
+	_wave_interval = siege_duration_seconds / maxi(1, _waves_total)
+	_next_wave_at = _wave_interval
 	state = State.ACTIVE
 	siege_started.emit(_waves_total, _tower_slots)
 	return true
@@ -279,14 +320,27 @@ func run_full_siege(seed: int = 0) -> Dictionary:
 # REWARDS
 # -----------------------------------------------------------------------------
 
-## Reward = per-wave coins/dust (waves cleared) + victory bonus. The count of
+## Reward = per-wave coins/dust (waves cleared) + victory bonus, PLUS the
+## Section 15.8 full ladder: element-aligned hero shards and ONE complete hero
+## card from the siege's themed boss (Section 17.4 boss bypass). The count of
 ## cleared waves is the number of waves attempted that were won.
 func _build_rewards() -> Dictionary:
 	# waves cleared before victory == _waves_total
 	var cleared := _waves_total
 	var coins := cleared * COIN_REWARD_PER_WAVE + VICTORY_BONUS_COINS
 	var dust := cleared * DUST_REWARD_PER_WAVE + VICTORY_BONUS_DUST
-	return {"waves_cleared": cleared, "coins": coins, "forge_dust": dust}
+	var hero_shards: Dictionary = {}
+	if _siege_element >= 0:
+		hero_shards[_siege_element] = cleared * HERO_SHARDS_PER_WAVE
+	var boss: Dictionary = RewardManager.get_boss_drop(_siege_region)
+	return {
+		"waves_cleared": cleared,
+		"coins": coins,
+		"forge_dust": dust,
+		"hero_shards": hero_shards,
+		"boss_hero_id": boss.get("hero_id", ""),
+		"boss_hero_element": int(boss.get("element", -1))
+	}
 
 
 ## Apply siege rewards to a PlayerWallet (coins + forge dust only — no
@@ -308,6 +362,54 @@ func apply_rewards(wallet: RefCounted, rewards: Dictionary) -> Dictionary:
 # -----------------------------------------------------------------------------
 # RESET
 # -----------------------------------------------------------------------------
+
+## Apply the Section 15.8 FULL reward ladder to a wallet + progression:
+## coins + Forge Dust (via apply_rewards) + element-aligned hero shards, and the
+## siege boss's complete hero card (Section 17.4 boss bypass, dupe -> shards).
+## Returns a summary of what was applied. `progression` may be null (shards only).
+func apply_rewards_full(wallet: RefCounted, progression: RefCounted, rewards: Dictionary) -> Dictionary:
+	var applied := apply_rewards(wallet, rewards)
+	var shards_total := 0
+	var hero_shards: Dictionary = rewards.get("hero_shards", {})
+	for elem in hero_shards.keys():
+		var n: int = int(hero_shards[elem])
+		if wallet != null and wallet.has_method("apply_drop"):
+			wallet.apply_drop({"shard_element": int(elem), "shard_count": n})
+		shards_total += n
+	applied["hero_shards"] = shards_total
+	var boss_id: String = rewards.get("boss_hero_id", "")
+	if boss_id != "" and progression != null and progression.has_method("grant_boss_hero_card"):
+		var boss_elem: int = int(rewards.get("boss_hero_element", -1))
+		var res: Dictionary = progression.grant_boss_hero_card(boss_id, boss_elem)
+		applied["boss_hero_granted"] = res.get("newly_owned", false)
+		if not res.get("newly_owned", false):
+			if boss_elem >= 0 and progression.has_method("fusion_cost"):
+				var dc: int = int(progression.fusion_cost())
+				if wallet != null and wallet.has_method("apply_drop"):
+					wallet.apply_drop({"shard_element": boss_elem, "shard_count": dc})
+				applied["boss_hero_dupe_shards"] = dc
+	return applied
+
+
+## Real-time cadence driver (Section 15.1/15.2): accumulate `delta` seconds while
+## ACTIVE and auto-resolve the next wave whenever the interval elapses. Mirrors
+## resolve_next_wave exactly; emits the same signals. Returns the resolved wave's
+## result dict (or {} if no wave resolved this tick / siege not active). The siege
+## scene calls this from _process(delta) so the Tide plays out over ~25 minutes.
+func advance_time(delta: float) -> Dictionary:
+	if state != State.ACTIVE:
+		return {}
+	_elapsed += delta
+	if _elapsed < _next_wave_at:
+		return {}
+	_next_wave_at += _wave_interval
+	if _wave_index >= _waves_total:
+		return {}
+	var res := resolve_next_wave(_auto_seed)
+	if not res.is_empty() and res.has("wave"):
+		wave_auto_resolved.emit(int(res["wave"]), bool(res.get("player_won", false)), int(res.get("ferals_remaining", 0)))
+	return res
+
 
 func reset() -> void:
 	state = State.IDLE

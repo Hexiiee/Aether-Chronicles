@@ -46,6 +46,7 @@ const TERRAIN_MEDIUM_BY_REGION: Dictionary = {
 	"shadow_abyss": "root_weave", "frozen_peaks": "snow", "sona_valley": "loam",
 	"aether_gateway": "stone", "hollow_wilds": "ash", "ash_reaches": "ash",
 	"root_fen": "root_weave",
+	"wardens_hold_interior": "stone",
 	# Dungeons.
 	"gate_verge_warrens": "loam", "whispering_catacombs": "stone",
 	"frozen_summit": "snow", "symphony_of_spires": "stone",
@@ -193,6 +194,22 @@ static var REGIONS: Dictionary = {
 		"base_hazards": []
 	},
 
+	# Warden's Hold Interior: enclosed great hall inside the Stone Stronghold.
+	# SAFE_ZONE interior region entered via the stronghold door Interactable
+	# (StrongholdGate -> enter_region). Reuses the wilds-zone enter_region /
+	# spawn-override pattern. No feral roamers; Warden Cinder (StonewarrenElder)
+	# lives here as the quest hub.
+	"wardens_hold_interior": {
+		"display_name": "The Warden's Hold",
+		"kind": Kind.DUNGEON,
+		"native_element": NONE_ELEMENT,
+		"safe_zone": true,
+		"danger_tier": 1,
+		"hidden_dungeon": false,
+		"calamity_dungeon": false,
+		"base_hazards": []
+	},
+
 	# --- Ordinary dungeon (no hidden-element scaling) ---------------------
 	"gate_verge_warrens": {
 		"display_name": "Gate-Verge Warrens",
@@ -289,6 +306,7 @@ const MAP_POSITIONS: Dictionary = {
 	"frozen_peaks": Vector2(548, 96),
 	"sona_valley": Vector2(24, 40),
 	"aether_gateway": Vector2(640, 300),
+	"wardens_hold_interior": Vector2(256, 360),
 	# Dungeons sit near their region.
 	"gate_verge_warrens": Vector2(256, 420),
 	"whispering_catacombs": Vector2(64, 560),
@@ -304,6 +322,7 @@ const ENTRY_SPAWNS: Dictionary = {
 	"hollow_wilds": Vector3(0, 0, -48),  # from the hub's north gate
 	"ash_reaches": Vector3(0, 0, 48),    # from the wilds' scar (south fringe)
 	"root_fen": Vector3(48, 0, 0),       # from the wilds' west wall (east fringe)
+	"wardens_hold_interior": Vector3(0, 0, 4),
 }
 
 ## World-map coordinates for a region (authored layout; Vector2.ZERO when

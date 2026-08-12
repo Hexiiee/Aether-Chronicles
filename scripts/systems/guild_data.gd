@@ -75,6 +75,11 @@ var treasury: int = 0                   # pooled guild currency (PlayerWallet.gu
 # activity, so the pool lives on GuildData and merges across the P2P mesh like
 # treasury (higher wins on merge — each peer holds a full balance copy).
 var resources: Dictionary = {}
+## Commission completion ledger: resource_key -> unix timestamp of the FIRST
+## mesh-wide completion. Rides the P2P merge envelope (max per key, like
+## treasury) so two members completing the same commission cannot both collect
+## the reward — the second sees the ledger entry and skips payment.
+var commission_log: Dictionary = {}
 
 
 # -----------------------------------------------------------------------------
@@ -112,6 +117,7 @@ func to_dict() -> Dictionary:
 		"guild_xp": guild_xp,
 		"treasury": treasury,
 		"resources": resources.duplicate(),
+		"commission_log": commission_log.duplicate(),
 		"members": m,
 	}
 
@@ -126,6 +132,9 @@ func from_dict(d: Dictionary) -> void:
 	resources = {}
 	for rkey in d.get("resources", {}).keys():
 		resources[rkey] = int(d["resources"][rkey])
+	commission_log = {}
+	for ckey in d.get("commission_log", {}).keys():
+		commission_log[ckey] = float(d["commission_log"][ckey])
 	members = {}
 	for pid in d.get("members", {}).keys():
 		var src: Dictionary = d["members"][pid]
@@ -284,6 +293,13 @@ func merge_from(other: GuildData) -> bool:
 		var oc: int = int(other.resources[rkey])
 		if oc > get_resource(rkey):
 			resources[rkey] = oc
+			changed = true
+	# Commission ledger: first-completion wins — keep the EARLIEST timestamp per
+	# key so a later peer's duplicate completion cannot overwrite the claim.
+	for ckey in other.commission_log.keys():
+		var ot: float = float(other.commission_log[ckey])
+		if not commission_log.has(ckey) or ot < float(commission_log[ckey]):
+			commission_log[ckey] = ot
 			changed = true
 	if name.is_empty() and not other.name.is_empty():
 		name = other.name

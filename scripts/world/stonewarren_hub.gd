@@ -99,6 +99,12 @@ func _ready() -> void:
 	if save_gm != null and save_gm.has_method("register_world_state_node") and protagonist != null:
 		save_gm.register_world_state_node(protagonist)
 
+	# Region gate feedback: a delve attempt in the safe nation (or any other
+	# non-wilds, non-guild land) is refused — tell the player why.
+	if protagonist != null and protagonist.has_signal("delve_region_denied"):
+		protagonist.delve_region_denied.connect(func():
+			_show_dialogue("Stonewarren is safe land — the earth here will not open. Seek the Guild world or the hostile wilds to delve."))
+
 	# Threshold fade-in: a wilds return-gate crossing shows its banner while
 	# fading up from the dark (skipped headless).
 	if save_gm != null and save_gm.get("crossing_banner") != "":

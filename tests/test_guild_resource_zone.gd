@@ -46,6 +46,7 @@ static func run_all_tests() -> void:
 	_test_plot_expansion_tiers()
 	_test_node_respawn()
 	_test_commission_board()
+	_test_commission_concurrency()
 	_test_scene_wiring()
 	_cleanup()
 	print()
@@ -512,6 +513,64 @@ static func _test_commission_board() -> void:
 	g_mgr.current = null
 	# Clean the commission save so later suites start fresh.
 	var cpath := "user://guild_commission_%s.save" % gid
+	if FileAccess.file_exists(cpath):
+		DirAccess.remove_absolute(cpath)
+
+
+# -----------------------------------------------------------------------------
+# 9. Commission board P2P concurrency: two members, one reward
+# -----------------------------------------------------------------------------
+static func _test_commission_concurrency() -> void:
+	print("--- T9 commission board P2P concurrency ---")
+	var root: Node = Engine.get_main_loop().root
+	var g_mgr: Node = root.get_node_or_null("GuildManager")
+	_assert(g_mgr != null, "GuildManager autoload present")
+	if g_mgr == null:
+		return
+	var gid := make_guild_id("rz_conc", "Concurrent Guild")
+	var g := GuildDataScript.new()
+	g.guild_id = gid
+	g.name = "Concurrent Guild"
+	g_mgr.current = g
+	var cpath := "user://guild_commission_%s.save" % gid
+
+	# Member A takes the commission, funds the stockpile, completes it.
+	var board_a := GuildCommissionBoard.new()
+	board_a.name = "BoardA"
+	root.add_child(board_a)
+	board_a._on_interacted(board_a)
+	var active := GuildCommissionBoard.get_active_commission(gid)
+	var key: String = active.get("resource_key", "")
+	_assert(key != "", "A takes a commission")
+	var target: int = active.get("target", 0)
+	g_mgr.add_resource(key, target)
+	var treasury_before: int = g_mgr.current.treasury
+	board_a._on_interacted(board_a)
+	_assert(g_mgr.current.treasury == treasury_before + int(GuildCommissionBoard.COMMISSIONS[key]["reward"]),
+		"A completes and collects the reward once")
+	_assert(g_mgr.is_commission_completed(key), "completion lands in the shared ledger")
+	board_a.queue_free()
+
+	# Member B (separate peer view) still has the SAME commission active in
+	# their local save — but the ledger has already claimed it.
+	var g_peer := GuildDataScript.new()
+	g_peer.guild_id = gid
+	g_peer.name = "Concurrent Guild"
+	g_peer.from_dict(g_mgr.current.to_dict())
+	g_mgr.current = g_peer
+	var board_b := GuildCommissionBoard.new()
+	board_b.name = "BoardB"
+	root.add_child(board_b)
+	# B's local state is stale-active (as if the merge had not reached B yet).
+	GuildCommissionBoard._save_state(gid, {"active": true, "resource_key": key, "target": target, "last_key": key})
+	var treasury_b2: int = g_mgr.current.treasury
+	board_b._on_interacted(board_b)
+	_assert(g_mgr.current.treasury == treasury_b2, "B's duplicate completion pays nothing (ledger claim)")
+	_assert(GuildCommissionBoard.get_active_commission(gid).is_empty(),
+		"B's stale commission clears without double-paying")
+	board_b.queue_free()
+
+	g_mgr.current = null
 	if FileAccess.file_exists(cpath):
 		DirAccess.remove_absolute(cpath)
 

@@ -47,6 +47,9 @@ signal vigor_changed(current: float, max_value: float)
 signal vigor_exhausted                        ## pool locked at 0 — cannot delve again
 signal vigor_refilled                         ## Ember Vent brought the pool back to full
 signal delve_blocked                          ## toggle_delve refused while the pool is locked
+## toggle_delve refused because the current region is a safe nation — delving
+## is only allowed in the Guild world and the hostile wilds (see _delve_region_allowed).
+signal delve_region_denied
 signal slipped_off_wall                       ## wall-delve ran dry mid-climb
 ## Phase 1 — Dig gauge (resource gathering). Fills by distance delved; on a full
 ## gauge the harvest action (E) converts it into a Brick via the PlayerWallet.
@@ -813,6 +816,13 @@ func set_gender(gender: Gender) -> void:
 
 
 func toggle_delve() -> void:
+	# Region gate: delving is only for the Guild world and the hostile wilds —
+	# never in a safe nation. Scene-path allowlist covers the guild scenes (which
+	# are not WorldManager regions); the three wilds pass on region id; and when
+	# there is no GameManager (headless unit contexts) the gate stays open.
+	if not is_delving and not _delve_region_allowed():
+		delve_region_denied.emit()
+		return
 	# Phase 1 — exhaustion lock: an empty pool CANNOT re-enter the delve. The
 	# Vent (enforced in _physics_process) is the only unlock.
 	if not is_delving and vigor != null and not vigor.can_delve():
@@ -830,6 +840,26 @@ func toggle_delve() -> void:
 	is_delving = not is_delving
 	update_visuals()
 	emit_signal("stance_changed", is_delving)
+
+
+## Region gate for delving. The Guild world (guild house / resource zone /
+## district) and the delve demo are always delve-legal (scene-based, since they
+## are not WorldManager regions); the three wilds zones pass by region id.
+## Safe nations and any other region refuse. With no GameManager/WorldManager
+## (headless unit tests) the gate stays open so standalone rig tests still pass.
+func _delve_region_allowed() -> bool:
+	var scene := get_tree().current_scene
+	if scene != null:
+		var p := scene.scene_file_path
+		if p.ends_with("guild_house.tscn") or p.ends_with("guild_resource_zone.tscn") \
+				or p.ends_with("guild_district_world.tscn") or p.ends_with("aetherling_delve_demo.tscn") \
+				or p.ends_with("delve_grassland.tscn") or p.ends_with("delve_snow.tscn"):
+			return true
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null or gm.world_manager == null:
+		return true
+	var region: String = gm.world_manager.current_region_id
+	return region in ["hollow_wilds", "ash_reaches", "root_fen"]
 
 
 ## §14.2 — toggle Brave Walk: force upright walking outside a safe zone. Burns
@@ -1287,12 +1317,18 @@ func _update_ear_spring(delta: float, move_dir: Vector3) -> void:
 			world_yaw = model.rotation.y
 		# Local travel direction (rotate world velocity by -facing).
 		var local := hv.rotated(-world_yaw)
-		# Trail behind: ears lag toward the -local.x side -> negative yaw.
-		target_lean = clampf(-local.x * 0.5, -0.6, 0.6)
-		target_pitch = clampf(-local.y * 0.35 - 0.15, -0.5, 0.2)
+		# Trail behind: ears lag toward the -local.x side -> negative yaw. While
+		# delving the ears flop harder (the head is free above the earth), so the
+		# target lean/pitch are pushed a bit further before the looser spring.
+		var lag := 0.62 if is_delving else 0.5
+		var flop := 0.5 if is_delving else 0.35
+		target_lean = clampf(-local.x * lag, -0.75, 0.75)
+		target_pitch = clampf(-local.y * flop - 0.2, -0.62, 0.3)
 	# Critically-ish damped spring toward the target (snappy but with overshoot).
-	var k := 26.0
-	var c := 7.0
+	# While DELVING the ears get floppier — the head pokes up alone, so the ears
+	# trail with looser, bouncier physics (lower stiffness, more overshoot).
+	var k := 20.0 if is_delving else 26.0
+	var c := 4.5 if is_delving else 7.0
 	var accel_lean := k * (target_lean - _ear_lean) - c * _ear_vel_lean
 	var accel_pitch := k * (target_pitch - _ear_pitch) - c * _ear_vel_pitch
 	_ear_vel_lean += accel_lean * delta

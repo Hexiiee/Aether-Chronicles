@@ -75,6 +75,14 @@ func _on_interacted(_interactable: Interactable) -> void:
 	var current: int = gm.get_resource(key2)
 	commission_updated.emit(key2, target, current)
 	if current >= target:
+		# P2P guard: the commission ledger rides the merged guild envelope, so a
+		# second member completing the same commission sees the first claim and
+		# does NOT collect a duplicate reward (the ledger is first-wins).
+		if gm.is_commission_completed(key2):
+			_save_state(_guild_id, {"active": false, "last_key": key2})
+			_show_dialogue("A guildmate already completed this commission — the reward was paid. The board pins a new one.")
+			return
+		gm.mark_commission_completed(key2)
 		gm.contribute_treasury(reward)
 		_save_state(_guild_id, {"active": false, "last_key": key2})
 		_show_dialogue("Commission complete! +%d treasury to the guild. The board pins a new one." % reward)
@@ -130,7 +138,8 @@ static func get_active_commission(guild_id: String) -> Dictionary:
 
 
 ## Static: complete the active commission for a guild (used by tests). Returns
-## the reward paid, or 0 if there was no active commission.
+## the reward paid, or 0 if there was no active commission or it was already
+## claimed mesh-wide.
 static func complete_commission(guild_id: String) -> int:
 	var state := _load_state(guild_id)
 	if not state.active:
@@ -140,6 +149,12 @@ static func complete_commission(guild_id: String) -> int:
 	var gm: Node = null
 	if Engine.get_main_loop() is SceneTree:
 		gm = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("/root/GuildManager")
+	var key: String = state.resource_key
+	if gm != null and gm.has_method("is_commission_completed") and gm.call("is_commission_completed", key):
+		_save_state(guild_id, {"active": false, "last_key": key})
+		return 0
+	if gm != null and gm.has_method("mark_commission_completed"):
+		gm.call("mark_commission_completed", key)
 	if gm != null and gm.has_method("contribute_treasury"):
 		gm.call("contribute_treasury", reward)
 	_save_state(guild_id, {"active": false, "last_key": state.resource_key})

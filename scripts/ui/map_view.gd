@@ -52,6 +52,7 @@ const REGION_TINTS: Dictionary = {
 	"sona_valley": Color("#DA70D6"),
 	"aether_gateway": Color("#9400D3"),
 	# Dungeons.
+	"wardens_hold_interior": Color("#6E5A45"),  # safe stone stronghold hall (Warden's Hold)
 	"gate_verge_warrens": Color("#3A2A1C"),
 	"whispering_catacombs": Color("#3A2A1C"),
 	"frozen_summit": Color("#E0FFFF"),

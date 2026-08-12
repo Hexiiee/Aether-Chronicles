@@ -1,0 +1,127 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/delve_biome.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://scenes/world/delve_grassland_env.tscn" id="2_env"]
+[ext_resource type="PackedScene" uid="uid://stts911u6iof" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
+[ext_resource type="Script" path="res://scripts/world/delve_surface_gate.gd" id="4_gate"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_grassland"]
+sky_top_color = Color(0.35, 0.42, 0.55, 1)
+sky_horizon_color = Color(0.62, 0.66, 0.55, 1)
+ground_bottom_color = Color(0.12, 0.12, 0.14, 1)
+[sub_resource type="Sky" id="Sky_grassland"]
+sky_material = SubResource("SkyMat_grassland")
+[sub_resource type="Environment" id="Env_grassland"]
+background_mode = 2
+sky = SubResource("Sky_grassland")
+ambient_light_source = 3
+ambient_light_color = Color(0.55, 0.58, 0.5, 1)
+ambient_light_energy = 0.85
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.4
+glow_bloom = 0.12
+fog_enabled = true
+fog_light_color = Color(0.5, 0.55, 0.45, 1)
+fog_density = 0.008
+
+[node name="DelveGrassland" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+offset_right = 1920.0
+offset_bottom = 1080.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_ctrl")
+biome_name = "Grassland Delve"
+return_scene = "res://scenes/world/aetherling_delve_demo.tscn"
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer"]
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="World3DStage" type="Node3D" parent="SubViewportContainer/SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewportContainer/SubViewport/World3DStage"]
+environment = SubResource("Env_grassland")
+
+[node name="SunLight" type="DirectionalLight3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 10, 0)
+light_color = Color(1, 0.95, 0.8, 1)
+light_energy = 1.0
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 0.98, 0.199, 0, -0.199, 0.98, 0, 0.62, 1.35)
+fov = 55.0
+
+[node name="DelveGrasslandEnv" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("2_env")]
+
+[node name="AetherlingProtagonist25D" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("3_prot")]
+use_3d_model = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
+
+[node name="SurfaceGate" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+script = ExtResource("4_gate")
+return_scene = "res://scenes/world/aetherling_delve_demo.tscn"
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 1900.0
+offset_bottom = 80.0
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/TopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="BackButton" type="Button" parent="HUD/TopPanel/HBoxContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+size_flags_vertical = 4
+text = "← Back"
+
+[node name="RegionLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 4
+text = "Grassland Delve"
+
+[node name="StatusPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 1000.0
+offset_right = 1900.0
+offset_bottom = 1060.0
+
+[node name="StatusLabel" type="Label" parent="HUD/StatusPanel"]
+layout_mode = 2
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 1800.0
+offset_bottom = 50.0
+text = "Grassland Delve — walk with WASD / Arrows. Your head pokes above the earth; the ring surfaces you."
+
+[node name="InteractPrompt" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 760.0
+offset_top = 970.0
+offset_right = 1160.0
+offset_bottom = 1010.0
+text = "[E] Surface"
+horizontal_alignment = 1
+visible = false
+

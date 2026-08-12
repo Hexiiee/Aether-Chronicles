@@ -36,6 +36,7 @@ const ENTRY_PROMPTS: Dictionary = {
 	"hollow_wilds": "[E] Cross into the Hollow Wilds",
 	"ash_reaches": "[E] Step into the scar's eye — The Ash Reaches",
 	"root_fen": "[E] Descend into the Root Fen",
+	"wardens_hold_interior": "[E] Enter the Warden's Hold",
 }
 
 

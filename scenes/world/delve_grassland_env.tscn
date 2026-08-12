@@ -1,0 +1,210 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" uid="uid://dj7gwujsj102c" path="res://assets/stonewarren_kit/sw_ember_vent.glb" id="biome_sw_ember_vent"]
+[ext_resource type="PackedScene" uid="uid://dnv44hce1kuvv" path="res://assets/stonewarren_kit/sw_flora_fallen_leaf.glb" id="biome_sw_flora_fallen_leaf"]
+[ext_resource type="PackedScene" uid="uid://b2wfwkhv7ng2c" path="res://assets/stonewarren_kit/sw_flora_grass_tuft.glb" id="biome_sw_flora_grass_tuft"]
+[ext_resource type="PackedScene" uid="uid://b1icjn7ouu2iv" path="res://assets/stonewarren_kit/sw_flora_mushroom_cluster.glb" id="biome_sw_flora_mushroom_cluster"]
+[ext_resource type="PackedScene" uid="uid://dyii41b1e8ate" path="res://assets/stonewarren_kit/sw_rock_shale_cluster_a.glb" id="biome_sw_rock_shale_cluster_a"]
+[ext_resource type="PackedScene" uid="uid://bioau6iwfxswn" path="res://assets/stonewarren_kit/sw_rock_shale_cluster_b.glb" id="biome_sw_rock_shale_cluster_b"]
+[ext_resource type="PackedScene" uid="uid://d0buxplqdhje8" path="res://assets/stonewarren_kit/sw_terrain_loam_6x6.glb" id="biome_sw_terrain_loam_6x6"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_biome_grassland"]
+albedo_color = Color(0.52, 0.6, 0.36, 1)
+roughness = 0.95
+[sub_resource type="BoxShape3D" id="BoxShape_biome_ground"]
+size = Vector3(54, 0.4, 36)
+
+[node name="DelveGrasslandEnv" type="Node3D"]
+
+[node name="Loam_0_0" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, -15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_1_0" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -18, 0, -15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_2_0" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -12, 0, -15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_3_0" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -6, 0, -15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_4_0" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_5_0" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 6, 0, -15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_6_0" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 12, 0, -15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_7_0" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18, 0, -15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_8_0" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, -15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_0_1" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -24, 0, -9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_1_1" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, -9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_2_1" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12, 0, -9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_3_1" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6, 0, -9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_4_1" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, -9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_5_1" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_6_1" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12, 0, -9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_7_1" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 18, 0, -9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_8_1" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 24, 0, -9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_0_2" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -24, 0, -3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_1_2" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18, 0, -3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_2_2" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_3_2" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6, 0, -3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_4_2" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_5_2" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6, 0, -3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_6_2" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_7_2" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 18, 0, -3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_8_2" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 24, 0, -3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_0_3" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -24, 0, 3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_1_3" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -18, 0, 3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_2_3" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -12, 0, 3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_3_3" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_4_3" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_5_3" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 6, 0, 3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_6_3" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12, 0, 3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_7_3" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, 3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_8_3" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 24, 0, 3)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_0_4" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_1_4" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -18, 0, 9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_2_4" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -12, 0, 9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_3_4" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -6, 0, 9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_4_4" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_5_4" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 6, 0, 9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_6_4" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 12, 0, 9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_7_4" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18, 0, 9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_8_4" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 9)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_0_5" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -24, 0, 15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_1_5" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_2_5" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12, 0, 15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_3_5" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6, 0, 15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_4_5" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0, 0, 15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_5_5" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_6_5" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 12, 0, 15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_7_5" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 18, 0, 15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="Loam_8_5" parent="." instance=ExtResource("biome_sw_terrain_loam_6x6")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 24, 0, 15)
+surface_material_override/0 = SubResource("Mat_biome_grassland")
+[node name="GroundCollision" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+[node name="Shape" type="CollisionShape3D" parent="GroundCollision"]
+shape = SubResource("BoxShape_biome_ground")
+
+[node name="TuftA" parent="." instance=ExtResource("biome_sw_flora_grass_tuft")]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, -18, 0, -8)
+[node name="TuftB" parent="." instance=ExtResource("biome_sw_flora_grass_tuft")]
+transform = Transform3D(-0.5, 0, -0.866, 0, 1, 0, 0.866, 0, -0.5, -4, 0, -12)
+[node name="TuftC" parent="." instance=ExtResource("biome_sw_flora_grass_tuft")]
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 12, 0, -6)
+[node name="TuftD" parent="." instance=ExtResource("biome_sw_flora_grass_tuft")]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 20, 0, 10)
+[node name="TuftE" parent="." instance=ExtResource("biome_sw_flora_grass_tuft")]
+transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, -22, 0, 12)
+[node name="ShroomA" parent="." instance=ExtResource("biome_sw_flora_mushroom_cluster")]
+transform = Transform3D(0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, 0.1736, -12, 0, 4)
+[node name="ShroomB" parent="." instance=ExtResource("biome_sw_flora_mushroom_cluster")]
+transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, 8, 0, 14)
+[node name="LeafA" parent="." instance=ExtResource("biome_sw_flora_fallen_leaf")]
+transform = Transform3D(-0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, -0.766, 4, 0, -10)
+[node name="LeafB" parent="." instance=ExtResource("biome_sw_flora_fallen_leaf")]
+transform = Transform3D(-0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, -0.342, -16, 0, -2)
+[node name="RockA" parent="." instance=ExtResource("biome_sw_rock_shale_cluster_a")]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, 22, 0, -12)
+[node name="RockB" parent="." instance=ExtResource("biome_sw_rock_shale_cluster_b")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -24, 0, -14)
+[node name="EmberVent" parent="." instance=ExtResource("biome_sw_ember_vent")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+

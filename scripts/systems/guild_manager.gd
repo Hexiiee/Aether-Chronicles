@@ -215,6 +215,13 @@ func _fold_membership_and_metadata(inc: GuildData) -> bool:
 		if oc > current.get_resource(rkey):
 			current.resources[rkey] = oc
 			changed = true
+	# Commission ledger: first-completion wins — keep the earliest timestamp per
+	# key so a duplicate completion from another peer cannot double-claim.
+	for ckey in inc.commission_log.keys():
+		var ot: float = float(inc.commission_log[ckey])
+		if not current.commission_log.has(ckey) or ot < float(current.commission_log[ckey]):
+			current.commission_log[ckey] = ot
+			changed = true
 	if current.name.is_empty() and not inc.name.is_empty():
 		current.name = inc.name
 		changed = true
@@ -383,6 +390,25 @@ func add_resource(key: String, amount: int) -> int:
 	_emit_updated()
 	_maybe_push()
 	return added
+
+
+## Commission ledger: record that a commission for `key` was completed mesh-wide
+## (first completion wins; later duplicates are ignored for the reward). Persists
+## + broadcasts like the stockpile.
+func mark_commission_completed(key: String) -> void:
+	if current == null or key == "":
+		return
+	if not current.commission_log.has(key):
+		current.commission_log[key] = Time.get_unix_time_from_system()
+		_save_if_enabled()
+		_emit_updated()
+		_maybe_push()
+
+
+## True if this commission was already completed by ANY member (the ledger rides
+## the P2P merge envelope, so a later peer sees it and skips the duplicate reward).
+func is_commission_completed(key: String) -> bool:
+	return current != null and current.commission_log.has(key)
 
 
 ## Spend `amount` of a resource from the shared pool (guild build costs).

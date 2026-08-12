@@ -40,6 +40,16 @@ var _brave_btn: Button = null
 # Delve visual layer: earthy screen-edge vignette (fades in while burrowing).
 var _delve_vignette: ColorRect = null
 
+# Dive-destination chooser: cycles the DiveGate's destination_scene between the
+# two generated delve biomes (none -> grassland -> snow). Defaults to NONE so
+# the dive stays in-world (the pre-biome contract); picking a destination sends
+# the run into that biome scene (sink-in entrance there).
+const DIVE_DEST_GRASSLAND := "res://scenes/world/delve_grassland.tscn"
+const DIVE_DEST_SNOW := "res://scenes/world/delve_snow.tscn"
+var _dest_btn: Button = null
+var _dest_label: Label = null
+var _dest_index: int = 0
+
 func _ready() -> void:
 	# Buttons live under layout containers in the demo scene. Make them
 	# non-focusable so pressing SPACE (the delve key) while one is focused does
@@ -75,6 +85,8 @@ func _ready() -> void:
 			_grace_note("Vigor ran dry mid-climb — you slipped off the wall!"))
 		protagonist.delve_blocked.connect(func():
 			_grace_note("Too exhausted to delve — find an Ember Vent first."))
+		protagonist.delve_region_denied.connect(func():
+			_grace_note("This is a safe land — delve only in the Guild world or the hostile wilds."))
 		# §14.2 — Courage + Brave Walk HUD wiring.
 		protagonist.courage_changed.connect(_on_courage_changed)
 		protagonist.brave_walk_changed.connect(_on_brave_walk_changed)
@@ -109,9 +121,62 @@ func _ready() -> void:
 	# and live Brick / Floor-piece counts from the PlayerWallet.
 	_build_dig_hud()
 
+	# Delve-biome destination chooser: bottom-centre cycle button.
+	_build_destination_hud()
+
 	update_status()
 	_on_meter_changed(0.0)
 	_update_context_label()
+
+## Cycle the DiveGate's destination (none -> grassland -> snow -> none). The
+## chooser is purely opt-in: default stays none so the dive remains in-world
+## until the player picks a biome.
+func _cycle_dive_destination() -> void:
+	_dest_index = (_dest_index + 1) % 3
+	var dest := ""
+	var name_str := "None (in-world dive)"
+	match _dest_index:
+		1:
+			dest = DIVE_DEST_GRASSLAND
+			name_str = "Grassland Delve"
+		2:
+			dest = DIVE_DEST_SNOW
+			name_str = "Snow Delve"
+	if dive_gate != null:
+		dive_gate.destination_scene = dest
+	if _dest_label != null:
+		_dest_label.text = "Dive Destination: %s" % name_str
+	update_status()
+
+
+## Runtime destination-chooser HUD (same runtime pattern as the dig/courage
+## panels; no .tscn edit).
+func _build_destination_hud() -> void:
+	var panel := VBoxContainer.new()
+	panel.name = "DestinationPanel"
+	panel.anchors_preset = Control.PRESET_CENTER_BOTTOM
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	panel.offset_top = -120
+	panel.offset_bottom = -70
+	panel.alignment = BoxContainer.ALIGNMENT_CENTER
+
+	_dest_label = Label.new()
+	_dest_label.name = "DestLabel"
+	_dest_label.text = "Dive Destination: None (in-world dive)"
+	_dest_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(_dest_label)
+
+	_dest_btn = Button.new()
+	_dest_btn.name = "DestBtn"
+	_dest_btn.text = "Cycle Dive Destination (T)"
+	_dest_btn.focus_mode = Control.FOCUS_NONE
+	_dest_btn.pressed.connect(_cycle_dive_destination)
+	panel.add_child(_dest_btn)
+
+	if has_node("HUD"):
+		get_node("HUD").add_child(panel)
+
 
 func _on_back_pressed() -> void:
 	if ResourceLoader.exists(MAIN_MENU_SCENE_PATH):
@@ -122,6 +187,10 @@ func _on_back_pressed() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_on_back_pressed()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo \
+			and event.physical_keycode == KEY_T:
+		_cycle_dive_destination()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("char_interact") and dive_gate != null \
 			and dive_gate.protagonist_in_range():

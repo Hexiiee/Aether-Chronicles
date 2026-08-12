@@ -20,6 +20,7 @@ extends Node3D
 signal run_started
 signal run_ended
 signal prompt_changed(text: String)
+signal dive_entering(destination: String)
 
 const DEFAULT_RADIUS := 4.0
 
@@ -33,6 +34,12 @@ const POLE_RADIUS := 0.18
 const POLE_HEIGHT := 0.9
 
 @export var gate_radius: float = DEFAULT_RADIUS
+## Optional delve-destination scene (e.g. a generated delve biome like
+## res://scenes/world/delve_grassland.tscn). When set, starting a dive run
+## enters that scene after a short sink delay instead of staying in-world;
+## when empty (the demo default), the run stays in the current world. Kept
+## optional so the sync contract and existing demo behavior are untouched.
+@export var destination_scene: String = ""
 @export var prompt_text := "[E] Dive into the earth"
 @export var prompt_run_active := "[E] Surface — dive run in progress (danger %d%%)"
 @export var prompt_run_resume := "Dive run in progress — danger %d%%"
@@ -114,6 +121,15 @@ func _start_run() -> bool:
 	_notify_codex("first_dive_gate_used")
 	run_started.emit()
 	_refresh_prompt()
+	# Optional destination: a configured delve biome takes over from the
+	# in-world run — the destination scene plays the sink-into-the-earth
+	# entrance (delve_biome.gd), so this is just the scene handoff.
+	if not destination_scene.is_empty() and ResourceLoader.exists(destination_scene):
+		dive_entering.emit(destination_scene)
+		# Short beat lets the emitted run_started + prompt land, then swap.
+		get_tree().create_timer(0.12).timeout.connect(func():
+			if is_instance_valid(self) and not destination_scene.is_empty():
+				get_tree().change_scene_to_file(destination_scene))
 	return true
 
 

@@ -36,6 +36,10 @@ const REGION_SCENES: Dictionary = {
 	# Root Fen (tier 2): entered through the Hollow Wilds' west fringe
 	# (FenGate) or the world-map hunt POI.
 	"root_fen": "res://scenes/world/root_fen.tscn",
+	# Warden's Hold Interior: enclosed great hall inside the Stone Stronghold, entered
+	# via the stronghold door (StrongholdGate -> enter_region). Safe-zone interior,
+	# reuse of the exact wilds-zone region pattern (spawn-override handoff).
+	"wardens_hold_interior": "res://scenes/world/wardens_hold_interior.tscn",
 }
 
 var current_region_id: String = DEFAULT_REGION

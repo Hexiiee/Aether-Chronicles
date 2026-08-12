@@ -45,6 +45,16 @@ const DISTRICT_SHOTS := [
 	{"name": "d2_district_tier2", "tier": 2, "pos": Vector3(40, 0, 8)},
 ]
 
+# Delve biome shots: entry framing for both biomes, the sink mid-tween, and
+# the head-only delve view. The controller follows the protagonist, so parking
+# the protagonist frames each biome; the sink shot parks it mid-tween.
+const DELVE_SHOTS := [
+	{"name": "v1_grassland_entry", "biome": "res://scenes/world/delve_grassland.tscn", "pos": Vector3(0, 0, 2), "mid_sink": false},
+	{"name": "v2_snow_entry", "biome": "res://scenes/world/delve_snow.tscn", "pos": Vector3(0, 0, 2), "mid_sink": false},
+	{"name": "v3_grassland_sink", "biome": "res://scenes/world/delve_grassland.tscn", "pos": Vector3(0, 0, 2), "mid_sink": true},
+	{"name": "v4_head_only_delve", "biome": "res://scenes/world/delve_grassland.tscn", "pos": Vector3(4, 0, -3), "mid_sink": false},
+]
+
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -65,6 +75,8 @@ func _call() -> void:
 		_capture_zone()
 	elif _mode == "district":
 		_capture_district()
+	elif _mode == "delve":
+		_capture_delve()
 	else:
 		print("GUILD_CAPTURE: unknown mode " + _mode)
 		get_tree().quit(1)
@@ -180,6 +192,52 @@ func _capture_district() -> void:
 	var plot_path := "user://guild_plot_%s.save" % _scratch_gid
 	if FileAccess.file_exists(plot_path):
 		DirAccess.remove_absolute(plot_path)
+	get_tree().quit(0)
+
+
+## Delve biome capture: load each biome scene, park the protagonist, and grab
+## the entry frame; the sink shot pauses mid-tween (scale ~0.55, y below ground).
+func _capture_delve() -> void:
+	for shot in DELVE_SHOTS:
+		var scene: PackedScene = load(shot["biome"])
+		var biome: Node = scene.instantiate()
+		biome.name = "DelveLive"
+		get_tree().root.add_child(biome)
+		for i in 90:
+			await get_tree().process_frame
+
+		if DisplayServer.get_name() == "headless":
+			print("GUILD_CAPTURE: headless — skipping frame capture")
+			get_tree().quit(0)
+			return
+		var prot: Node3D = biome.get_node_or_null(
+			"SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D") as Node3D
+		var ctrl: Node = biome.get_node_or_null(".")
+		if prot == null:
+			print("GUILD_CAPTURE: delve protagonist missing")
+			get_tree().quit(1)
+			return
+		prot.global_position = shot["pos"]
+		prot.set_physics_process(false)
+		# Re-run the sink entrance so the tween is live when we grab the frame;
+		# pause it mid-flight for the sink shot, let it finish for the entries.
+		if ctrl != null and ctrl.has_method("_play_sink_in"):
+			ctrl._play_sink_in()
+		if shot["mid_sink"]:
+			await get_tree().create_timer(0.18).timeout
+		else:
+			await get_tree().create_timer(1.2).timeout
+		await RenderingServer.frame_post_draw
+		var img: Image = get_tree().root.get_texture().get_image()
+		if img.is_empty():
+			print("GUILD_CAPTURE: empty frame for " + str(shot["name"]))
+			continue
+		var path := _outdir + "/" + str(shot["name"]) + ".png"
+		img.save_png(path)
+		print("GUILD_CAPTURE: saved " + path + "  " + str(img.get_size()))
+		get_tree().root.remove_child(biome)
+		biome.free()
+
 	get_tree().quit(0)
 
 

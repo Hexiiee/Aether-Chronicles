@@ -91,7 +91,7 @@ var difficulty_tier: String = "Normal"
 
 const DifficultyManager := preload("res://scripts/systems/difficulty_manager.gd")
 
-func start_combat(player_heroes: Array, enemy_heroes: Array, level: int = 1, region_id: String = "", difficulty: String = "Normal", enemy_level: int = -1) -> void:
+func start_combat(player_heroes: Array, enemy_heroes: Array, level: int = 1, region_id: String = "", difficulty: String = "Normal", enemy_level: int = -1, boss_indices: Array = []) -> void:
 	combat_region_id = region_id
 	difficulty_tier = difficulty if DifficultyManager.TIERS.has(difficulty) else "Normal"
 	# enemy_level defaults to the shared `level` for backward compatibility with
@@ -114,6 +114,10 @@ func start_combat(player_heroes: Array, enemy_heroes: Array, level: int = 1, reg
 	for i in range(enemy_heroes.size()):
 		var hero_data = enemy_heroes[i]
 		var unit = _create_unit(hero_data, Team.ENEMY, i, resolved_enemy_level)
+		# A designated boss (e.g. the final feral of a siege) is flagged so the
+		# reward pass treats it as a boss kill (starlight, doubled mats, and the
+		# §17.4 complete-hero-card drop).
+		unit["is_boss"] = boss_indices.has(i)
 		enemy_team.append(unit)
 		if unit.node != null:
 			enemy_units.append(unit.node)
@@ -780,10 +784,23 @@ func _grant_rewards(result: String) -> void:
 				if h is HeroData:
 					active_ids.append(h.id)
 		var is_boss: bool = bool(enemy.get("is_boss", false))
+		# §17.4 — resolve the region's boss hero-card prize (deterministic per
+		# region) so a boss kill can drop a complete hero card, bypassing fusion.
+		var boss_drop: Dictionary = RewardManager.get_boss_drop(region_id if region_id != "" else "emberhold")
 		var drop = RewardManager.roll_kill_drop(
 			region_id if region_id != "" else "emberhold",
-			is_boss, 1.0, [enemy.get("lck", 50)], rng, pity)
+			is_boss, 1.0, [enemy.get("lck", 50)], rng, pity,
+			boss_drop.get("hero_id", ""), int(boss_drop.get("element", -1)))
 		wallet.apply_drop(drop)
+		# Grant the boss-dropped complete hero card (bypasses fusion). On a dupe
+		# the prize converts to shards ("no dead loot", doc §23 policy).
+		if gm.progression != null and not drop.get("hero_card_id", "").is_empty():
+			var granted: Dictionary = gm.progression.grant_boss_hero_card(
+				drop["hero_card_id"], int(drop.get("hero_card_element", -1)))
+			if not granted.get("newly_owned", false):
+				var elem: int = int(drop.get("hero_card_element", -1))
+				if elem >= 0:
+					wallet.apply_drop({"shard_element": elem, "shard_count": gm.progression.fusion_cost()})
 		if gm.progression != null:
 			var kill_type := "normal"
 			if is_boss:

@@ -272,6 +272,21 @@ func get_owned_heroes() -> Array:
 	return out
 
 
+## SECTION 17.4 — BOSS → COMPLETE HERO CARD (bypass fusion).
+## A boss kill can drop a complete hero card directly (see RewardManager
+## get_boss_drop / roll_kill_drop boss fields). This grants that hero WITHOUT
+## consuming shards — it is the fusion bypass the doc's drop table promises.
+## Returns a summary: {newly_owned, element, hero_id}. On a dupe (hero already
+## owned) `newly_owned` is false so the caller can convert the drop to shards
+## ("no dead loot", matching the cosmetic-already-owned policy).
+func grant_boss_hero_card(hero_id: String, element: int) -> Dictionary:
+	if owned_heroes.get(hero_id, false):
+		return {"newly_owned": false, "element": element, "hero_id": hero_id}
+	owned_heroes[hero_id] = true
+	_ready_hero(hero_id)  # creates the ★1 record if absent
+	return {"newly_owned": true, "element": element, "hero_id": hero_id}
+
+
 ## Attempt to fuse a new hero card.
 ## `element` is the hero's primary element (shards are element-locked).
 ## Requires: hero not already owned, a valid spend callback, and >=

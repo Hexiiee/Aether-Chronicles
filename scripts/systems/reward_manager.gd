@@ -68,6 +68,80 @@ static var MATERIALS: Dictionary = {
 	RegionData.NONE_ELEMENT: "Wild Sigil"
 }
 
+# --- Section 17.4: Boss monster -> complete hero card (bypass fusion) -------
+# A boss kill CAN drop a complete hero card directly (no 3-shard fusion needed).
+# The drop is deterministic per region (a "targeted hunt", doc §17.3/§17.4) and
+# element-aligned: each region's boss drops a specific hero of that region's
+# native element. Chanced so it stays a rare, rewarding event, not a slot machine.
+const BOSS_HERO_DROP_CHANCE := 0.25
+
+## Element -> the themed "lord" hero a boss of that element drops. These are the
+## named, non-numbered hero cards (hero_ignis, hero_marina, ...) — the collectible
+## champions of each element, the natural boss prizes.
+static var ELEMENT_BOSS_HERO: Dictionary = {
+	ElementData.Element.PYRE: "hero_ignis",
+	ElementData.Element.AQUA: "hero_marina",
+	ElementData.Element.TERRA: "hero_stone",
+	ElementData.Element.VENTUS: "hero_zephyr",
+	ElementData.Element.FULMEN: "hero_volt",
+	ElementData.Element.LUX: "hero_dawn",
+	ElementData.Element.UMBRA: "hero_shade",
+	ElementData.Element.GLACIES: "hero_frost",
+	ElementData.Element.SONA: "hero_harmonist",
+	ElementData.Element.AETHER: "hero_void"
+}
+
+## Per-region boss drop table (region_id -> {hero_id, element}). Element-less
+## regions (wilds/dungeons with NONE_ELEMENT) map to a thematic hero so the hunt
+## still resolves. This is the explicit "targeted hunt" drop table the doc calls
+## for — overriding ELEMENT_BOSS_HERO where a region wants a specific prize.
+static var BOSS_HERO_DROPS: Dictionary = {
+	# Nations (native-element lords).
+	"emberhold": {"hero_id": "hero_ignis", "element": ElementData.Element.PYRE},
+	"mirrorfen": {"hero_id": "hero_marina", "element": ElementData.Element.AQUA},
+	"stonewarren": {"hero_id": "hero_stone", "element": ElementData.Element.TERRA},
+	"kitehollow": {"hero_id": "hero_zephyr", "element": ElementData.Element.VENTUS},
+	"voltspire": {"hero_id": "hero_volt", "element": ElementData.Element.FULMEN},
+	"dawnvault": {"hero_id": "hero_dawn", "element": ElementData.Element.LUX},
+	# Wilds (themed lords).
+	"shadow_abyss": {"hero_id": "hero_shade", "element": ElementData.Element.UMBRA},
+	"frozen_peaks": {"hero_id": "hero_frost", "element": ElementData.Element.GLACIES},
+	"sona_valley": {"hero_id": "hero_harmonist", "element": ElementData.Element.SONA},
+	"aether_gateway": {"hero_id": "hero_void", "element": ElementData.Element.AETHER},
+	"hollow_wilds": {"hero_id": "hero_boulderheart", "element": ElementData.Element.TERRA},
+	"ash_reaches": {"hero_id": "hero_ember", "element": ElementData.Element.PYRE},
+	"root_fen": {"hero_id": "hero_coral", "element": ElementData.Element.AQUA},
+	"gate_verge_warrens": {"hero_id": "hero_gale", "element": ElementData.Element.VENTUS},
+	# Dungeons (thematic to their sealed element).
+	"whispering_catacombs": {"hero_id": "hero_shade", "element": ElementData.Element.UMBRA},
+	"frozen_summit": {"hero_id": "hero_frost", "element": ElementData.Element.GLACIES},
+	"symphony_of_spires": {"hero_id": "hero_harmonist", "element": ElementData.Element.SONA},
+	"aether_rift": {"hero_id": "hero_void", "element": ElementData.Element.AETHER},
+	"philippines_typhoon": {"hero_id": "hero_marina", "element": ElementData.Element.AQUA}
+}
+
+## Resolve the boss hero-card drop for a region. Returns {hero_id, element}, or
+## {} when the region has no known boss prize. Prefers the explicit per-region
+## table, then falls back to the element-aligned lord for the region's element.
+static func get_boss_drop(region_id: String) -> Dictionary:
+	if BOSS_HERO_DROPS.has(region_id):
+		return BOSS_HERO_DROPS[region_id]
+	var elem: int = RegionData.get_native_element(region_id)
+	if ELEMENT_BOSS_HERO.has(elem):
+		return {"hero_id": ELEMENT_BOSS_HERO[elem], "element": elem}
+	return {}
+
+## Convenience: just the hero_id, or "" when none.
+static func get_boss_drop_hero(region_id: String) -> String:
+	var d: Dictionary = get_boss_drop(region_id)
+	return d.get("hero_id", "")
+
+## Convenience: just the element, or -1 when none.
+static func get_boss_drop_element(region_id: String) -> int:
+	var d: Dictionary = get_boss_drop(region_id)
+	return int(d.get("element", -1))
+
+
 ## Element -> direct-unlock cosmetic (predetermined by theme, NOT gacha).
 static var COSMETICS: Dictionary = {
 	ElementData.Element.PYRE: {"id": "ember_circlet", "name": "Emberforge Circlet", "slot": "Head"},
@@ -114,7 +188,9 @@ static func roll_kill_drop(
 	difficulty_reward_mult: float,
 	party_lck: Array,
 	rng,
-	pity_state: Dictionary
+	pity_state: Dictionary,
+	boss_drop_hero_id: String = "",
+	boss_drop_element: int = -1
 ) -> Dictionary:
 	var danger_tier: int = RegionData.get_danger_tier(dungeon_id)
 	var element: int = RegionData.get_native_element(dungeon_id)
@@ -137,7 +213,10 @@ static func roll_kill_drop(
 		"cosmetic_slot": "",
 		"forge_dust": 0,
 		"starlight": 0,
-		"pity_triggered": false
+		"pity_triggered": false,
+		# Section 17.4 — boss monsters CAN drop a complete hero card (bypass fusion).
+		"hero_card_id": "",
+		"hero_card_element": -1
 	}
 
 	# Hero shard — 100% (Section 17.4 generous pacing preserved).
@@ -218,5 +297,13 @@ static func roll_kill_drop(
 			result["pity_triggered"] = true
 		else:
 			pity_state["counter"] = counter
+
+	# Section 17.4 — boss monster CAN drop a complete hero card, bypassing the
+	# 3-shard fusion. Deterministic per region (the boss hero is resolved by the
+	# caller from RewardManager.get_boss_drop and passed in). Same caller `rng` so
+	# tests can force the roll deterministically.
+	if is_boss and boss_drop_hero_id != "" and rng.randf() < BOSS_HERO_DROP_CHANCE:
+		result["hero_card_id"] = boss_drop_hero_id
+		result["hero_card_element"] = boss_drop_element
 
 	return result

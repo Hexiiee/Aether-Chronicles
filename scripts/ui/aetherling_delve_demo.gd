@@ -37,6 +37,9 @@ var _courage_bar: ProgressBar = null
 var _courage_label: Label = null
 var _brave_btn: Button = null
 
+# Delve visual layer: earthy screen-edge vignette (fades in while burrowing).
+var _delve_vignette: ColorRect = null
+
 func _ready() -> void:
 	# Buttons live under layout containers in the demo scene. Make them
 	# non-focusable so pressing SPACE (the delve key) while one is focused does
@@ -85,6 +88,11 @@ func _ready() -> void:
 
 	# §14.2 — Courage HUD bar + Brave Walk button (runtime, no .tscn edit).
 	_build_courage_hud()
+
+	# Delve visual layer: an earthy screen-edge vignette (shader) that fades in
+	# while burrowing, reinforcing "underground" instead of normal-space travel.
+	# Built at runtime so no .tscn edit is required.
+	_build_delve_vignette()
 
 	# Phase 4 — Dive Gate sync: hand the gate the protagonist (it drives the
 	# Aetherling through the public API only) and mirror its live prompt into
@@ -438,8 +446,55 @@ func update_status() -> void:
 
 func _process(delta: float) -> void:
 	if camera_3d and protagonist:
-		# Smooth 3D camera tracking behind Moplet
-		var target_cam_pos := protagonist.global_position + Vector3(0, 4.0, 7.5)
-		camera_3d.global_position = camera_3d.global_position.lerp(target_cam_pos, 5.0 * delta)
+		# Smooth 3D camera tracking behind Moplet. While delving, drop the
+		# camera lower and closer to sell "below the surface", easing back to
+		# the surface framing when surfaced.
+		var surf := protagonist.global_position + Vector3(0, 4.0, 7.5)
+		var sub := protagonist.global_position + Vector3(0, 2.2, 5.6)
+		var target_cam_pos := sub if protagonist.is_delving else surf
+		camera_3d.global_position = camera_3d.global_position.lerp(target_cam_pos, 4.0 * delta)
+	# Delve vignette: fade the earthy edge tint in/out with the stance.
+	if _delve_vignette != null:
+		var target_alpha := 0.85 if (protagonist != null and protagonist.is_delving) else 0.0
+		var cur: float = _delve_vignette.material.get_shader_parameter("alpha")
+		var na := lerpf(cur, target_alpha, minf(1.0, 6.0 * delta))
+		_delve_vignette.material.set_shader_parameter("alpha", na)
 	_refresh_resource_counts()
+
+
+## Build the underground vignette: a full-rect ColorRect with a radial alpha
+## shader (dark earthy edges, clear centre) that fades in while delving. Sits
+## above the 3D viewport but below the HUD text so controls stay readable.
+func _build_delve_vignette() -> void:
+	var rect := ColorRect.new()
+	rect.name = "DelveVignette"
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.material = _vignette_shader()
+	rect.material.set_shader_parameter("alpha", 0.0)
+	rect.material.set_shader_parameter("edge_color", Color(0.18, 0.10, 0.05))
+	rect.material.set_shader_parameter("edge_softness", 0.55)
+	# Negative z_index keeps the tint below the HUD text/controls (which are
+	# z_index 0) while still overlaying the 3D viewport beneath it.
+	rect.z_index = -1
+	add_child(rect)
+	_delve_vignette = rect
+
+
+func _vignette_shader() -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = Shader.new()
+	sm.shader.code = """
+shader_type canvas_item;
+uniform float alpha : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 edge_color : source_color = vec4(0.18, 0.10, 0.05, 1.0);
+uniform float edge_softness : hint_range(0.0, 1.0) = 0.55;
+void fragment() {
+	vec2 uv = UV - 0.5;
+	float d = length(uv) * 2.0;          // 0 centre -> ~1.41 corners
+	float v = smoothstep(1.0 - edge_softness, 1.0, d);
+	COLOR = vec4(edge_color.rgb, v * alpha);
+}
+"""
+	return sm
 

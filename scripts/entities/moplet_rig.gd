@@ -231,6 +231,19 @@ func _set_mod(name: String, color: Color) -> void:
 		sp.modulate = color
 
 
+## Ear secondary motion (diven from AetherlingProtagonist25D._update_ear_spring).
+## The walk/idle animations already rotate the ear bones; this adds a trailing
+## lag (lean about Z, the 2D ear pivot axis) on top so the ears physically trail
+## behind the travel direction rather than rigidly following the body. Called
+## every frame from _process after the AnimationPlayer has posed the bones, so
+## it does not accumulate.
+func apply_ear_lag(lean: float, _pitch: float) -> void:
+	for bname in ["ear_l_bone", "ear_r_bone"]:
+		var bone: Node2D = find_child(bname, true, false)
+		if bone != null:
+			bone.rotation += lean
+
+
 # ── Procedural animations ─────────────────────────────────────────────────────
 
 func build_animations() -> void:

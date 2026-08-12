@@ -231,6 +231,22 @@ var blush_color: Color = Color(1.0, 0.62, 0.66)
 ## left/right via flip_h.
 var _current_state: MoveState = MoveState.IDLE
 
+# Ear secondary motion (3D + 2D): a damped-spring offset layered on top of the
+# authored ear tracks so the ears TRAIL behind the travel direction instead of
+# rigidly following the body. Smoothed lean (yaw) + pitch, re-applied every
+# frame after the AnimationPlayer poses the bones (no compounding: the anim
+# resets the pose from scratch each frame, we just add the lag on top).
+var _ear_lean: float = 0.0
+var _ear_pitch: float = 0.0
+var _ear_l_bone: Node3D = null
+var _ear_r_bone: Node3D = null
+var _skel3d: Skeleton3D = null
+var _last_delve_dir: Vector2 = Vector2.ZERO
+## Last resolved horizontal move direction, for ear secondary motion (applied
+## in _process after the AnimationPlayer poses the bones so it can't be
+## overwritten by the mixer).
+var _last_move_dir: Vector3 = Vector3.ZERO
+
 
 func _ready() -> void:
 	world_height = 1.1
@@ -415,11 +431,139 @@ func _setup_3d_model() -> void:
 	add_child(model)
 	# glTF import nests the AnimationPlayer directly under the scene root.
 	model_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_skel3d = model.find_child("Skeleton3D", true, false) as Skeleton3D
+	_ear_l_bone = model.find_child("ear_l_bone", true, false) as Node3D
+	_ear_r_bone = model.find_child("ear_r_bone", true, false) as Node3D
+
+	# The glTF export of aetherling.glb silently dropped every bone track
+	# except body(pos) + arm_l/r(rot) — so the legs/feet/head/ears/tail never
+	# moved and the character read as gliding. Rebuild the missing tracks
+	# directly from each bone's rest pose (same keyframe math as
+	# build_aetherling.py) so the exported clips are complete. (No Blender
+	# rebuild needed; this runs on load.)
+	_rebuild_glb_clips()
 
 	_duplicate_ae_materials()
 	# Wardrobe colours stored before the model existed must reach the zones.
 	_apply_stored_tints()
 	play_animation(&"idle")
+
+
+## Rebuild the GLB animation clips so they drive EVERY rig bone. The original
+## glTF export only carried body(pos) + arm_l/r(rot) tracks; leg/foot/head/ear/
+## tail tracks were dropped, so the walk/delve clips animated nothing below the
+## arms and the model read as gliding. We re-author those tracks here from the
+## bone rest poses (identical keyframe math to build_aetherling.py), appending
+## to a parallel "__rebuilt" AnimationLibrary and remapping the idle/walk/
+## delve/scared clips to it. The 2D path is untouched.
+func _rebuild_glb_clips() -> void:
+	if model_player == null or _skel3d == null:
+		return
+	# Augment the EXISTING clips in the default library (keeping their names so
+	# play_animation(&"walk") still resolves by the plain name). The glTF export
+	# only carried body(pos)+arm_l/r(rot) tracks; we append the dropped
+	# leg/foot/head/ear/tail tracks from each bone's rest pose, and mark the
+	# clip loopable (the export defaulted every clip to LOOP_NONE).
+	var spec := {
+		"idle": {"len": 2.583, "frames": 63},
+		"walk": {"len": 0.583, "frames": 15},
+		"delve": {"len": 1.0, "frames": 25},
+		"scared": {"len": 0.5, "frames": 13},
+	}
+	for clip in spec.keys():
+		var s: Dictionary = spec[clip]
+		var anim := model_player.get_animation(clip)
+		if anim == null:
+			continue
+		anim.loop_mode = Animation.LOOP_LINEAR
+		var data: Dictionary = _clip_curve(clip, 0.0)
+		var n: int = s.frames
+		for bname in data.keys():
+			var track_path := "AetherlingRig/Skeleton3D:%s" % bname
+			var exists := false
+			for ti in anim.get_track_count():
+				if anim.track_get_path(ti) == NodePath(track_path):
+					exists = true
+					break
+			if exists:
+				continue
+			var d: Dictionary = data[bname]
+			if d.has("rot"):
+				var ti := anim.add_track(Animation.TYPE_ROTATION_3D)
+				anim.track_set_path(ti, track_path)
+				for f in n:
+					var t := float(f) / float(n - 1)
+					var dd: Dictionary = _clip_curve(clip, t)[bname]
+					var ax: Vector3 = dd["rot"][0]
+					var ang: float = dd["rot"][1]
+					anim.track_insert_key(ti, t * s.len, _q_world_skel(bname, ax, ang))
+			if d.has("pos"):
+				var ti := anim.add_track(Animation.TYPE_POSITION_3D)
+				anim.track_set_path(ti, track_path)
+				for f in n:
+					var t := float(f) / float(n - 1)
+					var dd: Dictionary = _clip_curve(clip, t)[bname]
+					anim.track_insert_key(ti, t * s.len, Vector3(0, 0, dd["pos"]))
+
+
+## Keyframe curves for the rebuilt GLB clips (same math as build_aetherling.py).
+## Returns { bone_name: {"rot":[axis,angle], "pos":z} } at normalized t in [0,1].
+static func _clip_curve(clip: String, t: float) -> Dictionary:
+	var w := 2 * PI * t
+	var w2 := 4 * PI * t
+	match clip:
+		"idle":
+			return {
+				"body_bone": {"pos": 0.012 * sin(2 * w), "rot": [Vector3(0, 1, 0), 0.015 * sin(w)]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), 0.012 * sin(w + 0.5)]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.05 * sin(w)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.05 * sin(w)]},
+				"arm_l_bone": {"rot": [Vector3(0, 1, 0), 0.03 * sin(w + 1.0)]},
+				"arm_r_bone": {"rot": [Vector3(0, 1, 0), -0.03 * sin(w + 1.0)]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.10 * sin(w + 1.2)]},
+			}
+		"walk":
+			return {
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), 0.35 * sin(w)]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), -0.35 * sin(w)]},
+				"leg_l_bone": {"rot": [Vector3(1, 0, 0), -0.40 * sin(w)]},
+				"leg_r_bone": {"rot": [Vector3(1, 0, 0), 0.40 * sin(w)]},
+				"foot_l_bone": {"rot": [Vector3(1, 0, 0), -0.12 * sin(w)]},
+				"foot_r_bone": {"rot": [Vector3(1, 0, 0), 0.12 * sin(w)]},
+				"body_bone": {"pos": 0.032 * abs(sin(w2)) - 0.018, "rot": [Vector3(0, 1, 0), 0.05 * sin(w)]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), -0.03 * sin(w)]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.12 * sin(w)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.12 * sin(w)]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.18 * sin(w2)]},
+			}
+		"delve":
+			var s := sin(w / 2)
+			return {
+				"body_bone": {"pos": -0.13 * s * s, "rot": [Vector3(0, 1, 0), 0.06 * sin(w)]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), 0.05 * s]},
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), 0.5 * s]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), -0.5 * s]},
+				"ear_l_bone": {"rot": [Vector3(1, 0, 0), 0.25 * s]},
+				"ear_r_bone": {"rot": [Vector3(1, 0, 0), 0.25 * s]},
+			}
+		"scared":
+			return {
+				"body_bone": {"pos": 0.13 * abs(sin(w))},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.30 * sin(w)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.30 * sin(w)]},
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), 0.4 * sin(w)]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), -0.4 * sin(w)]},
+			}
+	return {}
+
+
+## Local-quaternion for a rotation track given the bone's glTF rest pose, so the
+## clip rotates the bone relative to its authored rest (matches build_aetherling).
+func _q_world_skel(bone_name: String, axis: Vector3, angle: float) -> Quaternion:
+	var bi := _skel3d.find_bone(bone_name)
+	var rest := _skel3d.get_bone_rest(bi)
+	var rest_q := rest.basis.get_rotation_quaternion()
+	return rest_q.inverse() * Quaternion(axis, angle)
 
 
 func _duplicate_ae_materials() -> void:
@@ -479,11 +623,7 @@ func play_animation(anim: StringName, restart: bool = false) -> bool:
 			if model_player.has_animation(reference_animation):
 				model_player.play(reference_animation)
 			return false
-		# The glTF import leaves every clip LOOP_NONE; the authored Aetherling
-		# clips are all loopable, so mark them LINEAR on first use.
-		var clip := model_player.get_animation(anim)
-		if clip.loop_mode == Animation.LOOP_NONE:
-			clip.loop_mode = Animation.LOOP_LINEAR
+		# Clips are rebuilt complete + loopable in _rebuild_glb_clips(); play.
 		if restart or model_player.current_animation != anim:
 			model_player.play(anim)
 		elif not model_player.is_playing():
@@ -924,6 +1064,10 @@ func _physics_process(delta: float) -> void:
 			_trail_timer = 0.0
 			spawn_dirt_trail_mound()
 
+	# Ear secondary motion is applied in _process (after the AnimationPlayer
+	# poses the bones) so the spring offset isn't immediately overwritten.
+	_last_move_dir = move_dir
+
 	# §14.7 — every meter delved fills the Encounter Meter. Only horizontal
 	# travel counts (burrowing forward, not bobbing in place); surface walking
 	# never fills it.
@@ -1105,3 +1249,73 @@ func spawn_dirt_trail_mound() -> void:
 	tw.tween_interval(1.8)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.7)
 	tw.tween_callback(mound.queue_free)
+
+
+## Ear secondary motion. A damped spring tracks the travel velocity into a yaw
+## lean (ears trail behind horizontal motion) and a pitch (dip when moving). It
+## is layered on top of the authored ear animation every frame — the
+## AnimationPlayer resets the bone pose from scratch each frame, so we only ADD
+## the lag, never accumulate. Works on the 3D Skeleton3D ears and the 2D
+## MopletRig Bone2D ears. Tuned to read as loose, physical ears, not a rigid
+## follow. (§ — secondary motion, both renderers.)
+func _update_ear_spring(delta: float, move_dir: Vector3) -> void:
+	# Horizontal speed 0..~1.6 (sprint). Normalize the lean by it.
+	var hv := Vector2(move_dir.x, move_dir.z)
+	var speed := hv.length()
+	var target_lean := 0.0
+	var target_pitch := 0.0
+	if speed > 0.05:
+		# Ears trail OPPOSITE the travel direction: moving +X swings ears toward
+		# -X (and the model faces +X, so "behind" = negative yaw on the ears).
+		# Use the model's facing to map world travel into local ear yaw.
+		var world_yaw := 0.0
+		if use_3d_model and model != null:
+			world_yaw = model.rotation.y
+		# Local travel direction (rotate world velocity by -facing).
+		var local := hv.rotated(-world_yaw)
+		# Trail behind: ears lag toward the -local.x side -> negative yaw.
+		target_lean = clampf(-local.x * 0.5, -0.6, 0.6)
+		target_pitch = clampf(-local.y * 0.35 - 0.15, -0.5, 0.2)
+	# Critically-ish damped spring toward the target (snappy but with overshoot).
+	var k := 26.0
+	var c := 7.0
+	var accel_lean := k * (target_lean - _ear_lean) - c * _ear_vel_lean
+	var accel_pitch := k * (target_pitch - _ear_pitch) - c * _ear_vel_pitch
+	_ear_vel_lean += accel_lean * delta
+	_ear_vel_pitch += accel_pitch * delta
+	_ear_lean += _ear_vel_lean * delta
+	_ear_pitch += _ear_vel_pitch * delta
+
+	if use_3d_model:
+		_apply_ear_spring_3d()
+	else:
+		_apply_ear_spring_2d()
+
+
+var _ear_vel_lean: float = 0.0
+var _ear_vel_pitch: float = 0.0
+
+
+func _apply_ear_spring_3d() -> void:
+	if _skel3d == null:
+		return
+	for b in [_ear_l_bone, _ear_r_bone]:
+		if b == null:
+			continue
+		var bi := _skel3d.find_bone(b.name)
+		# Authoring has ears along -Y; lean about local Y, pitch about local X.
+		var q := Quaternion(Vector3(0, 1, 0), _ear_lean) * Quaternion(Vector3(1, 0, 0), _ear_pitch)
+		_skel3d.set_bone_pose_rotation(bi, _skel3d.get_bone_pose_rotation(bi) * q)
+
+
+func _apply_ear_spring_2d() -> void:
+	if rig == null or not rig.has_method("apply_ear_lag"):
+		return
+	rig.call("apply_ear_lag", _ear_lean, _ear_pitch)
+
+
+func _process(delta: float) -> void:
+	# Apply ear secondary motion AFTER the AnimationPlayer blends the bones this
+	# frame. Order matters: the mixer writes the authored pose, then we layer
+	# the trailing spring offset on top. (Idle/walk/delve all benefit.)
+	_update_ear_spring(delta, _last_move_dir)

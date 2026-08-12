@@ -23,10 +23,14 @@ const HOUSE_SHOTS := [
 ]
 
 const ZONE_SHOTS := [
-	{"name": "z1_stone_nodes", "pos": Vector3(-14, 0, 14)},
-	{"name": "z2_ore_veins", "pos": Vector3(18, 0, 14)},
-	{"name": "z3_dig_gauge", "pos": Vector3(0, 0, 4)},
-	{"name": "z4_cloth_ruins", "pos": Vector3(8, 0, -12)},
+	# New layout: stone nodes sit in the quarry by the excavated face.
+	{"name": "z1_stone_nodes", "pos": Vector3(30, 0, -4)},
+	# Ore veins + the mine-shaft opening (tunnel + arch + ember vent).
+	{"name": "z2_ore_veins", "pos": Vector3(14, 0, 4)},
+	# General field view with the Ore dig gauge HUD.
+	{"name": "z3_dig_gauge", "pos": Vector3(-6, 0, -2)},
+	# Cloth ruins by the quarry tailings.
+	{"name": "z4_cloth_ruins", "pos": Vector3(30, 0, -16)},
 ]
 
 # District shots: tier 0 (before) and tier 2 (after). The camera follows the

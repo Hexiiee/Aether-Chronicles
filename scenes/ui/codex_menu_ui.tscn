@@ -45,15 +45,15 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Panel/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "ðŸ“– Aetherwalker's Codex"
+text = "📖 Aetherwalker's Codex"
 
 [node name="Close" type="Button" parent="Panel/VBox/Header"]
 layout_mode = 2
-text = "âœ• Close"
+text = "✕ Close"
 
 [node name="Search" type="LineEdit" parent="Panel/VBox"]
 layout_mode = 2
-placeholder_text = "Search unlocked tipsâ€¦"
+placeholder_text = "Search unlocked tips…"
 
 [node name="Categories" type="HBoxContainer" parent="Panel/VBox"]
 layout_mode = 2
@@ -69,5 +69,5 @@ theme_override_constants/separation = 8
 
 [node name="EmptyHint" type="Label" parent="Panel/VBox"]
 layout_mode = 2
-text = "No unlocked tips match. Keep playing â€” tips unlock as you explore."
+text = "No unlocked tips match. Keep playing — tips unlock as you explore."
 visible = false

@@ -46,12 +46,12 @@ theme_override_constants/separation = 15
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 size_flags_vertical = 4
-text = "â† Back"
+text = "← Back"
 
 [node name="TitleLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 4
-text = "Weekend Feral Siege â€” the Hollow Gate's Tide"
+text = "Weekend Feral Siege — the Hollow Gate's Tide"
 
 [node name="StatusPanel" type="PanelContainer" parent="HUD"]
 layout_mode = 0

@@ -70,12 +70,12 @@ theme_override_constants/separation = 15
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 size_flags_vertical = 4
-text = "â† Back"
+text = "← Back"
 
 [node name="TitleLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 4
-text = "Aetherling Protagonist (Moplet) â€” 2.5D Delve Burrowing Demo"
+text = "Aetherling Protagonist (Moplet) — 2.5D Delve Burrowing Demo"
 
 [node name="StatusPanel" type="PanelContainer" parent="HUD"]
 layout_mode = 0

@@ -24,7 +24,7 @@ static var _failed: int = 0
 ## IMPORTANT: under `--script`, Engine.get_main_loop() returns NULL because this
 ## suite's own SceneTree is the main loop and is still constructing during
 ## _init(). Every tree-dependent test here previously guarded with
-## `if tree and tree.root:` and therefore SILENTLY SKIPPED â€” printing its header
+## `if tree and tree.root:` and therefore SILENTLY SKIPPED — printing its header
 ## but running zero assertions. _init() now publishes `self` here so those tests
 ## actually execute under both harnesses (--script and the scene runner).
 static var _tree: SceneTree = null
@@ -148,7 +148,7 @@ static func test_particle_color_reaches_particle_nodes() -> void:
 
 
 ## REGRESSION GUARD (item 2): orbit_speed must drive real particle motion.
-## Also pins IDEMPOTENCE â€” re-applying the same skin must not compound speed.
+## Also pins IDEMPOTENCE — re-applying the same skin must not compound speed.
 static func test_orbit_speed_reaches_particle_nodes() -> void:
 	print("\n--- Test 12: orbit_speed Reaches Live Particle Nodes ---")
 	var lantern := Lantern3DClass.new() as ReliquaryLantern3D
@@ -271,7 +271,7 @@ static func test_lantern_skins_ui_tab() -> void:
 
 
 ## Item 4 guard: the primitive body must remain a documented, swappable
-## placeholder â€” never a hardcoded assumption. Assigning body_model_scene is
+## placeholder — never a hardcoded assumption. Assigning body_model_scene is
 ## the ENTIRE swap, so assert that seam exists and that the primitive path is
 ## only the fallback.
 static func test_model_swap_point_is_clean() -> void:

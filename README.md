@@ -1,93 +1,84 @@
-# Aetherial Chronicles - Element System Implementation
+# Aetherial Chronicles — Element System
 
-## Overview
-This project contains the complete implementation of the 10-element system for *Aetherial Chronicles*, a hybrid open-world card-combat game.
+*Aetherial Chronicles* is a hybrid open-world card-combat game built in **Godot 4.7+**.
+You play an **Aetherling** — a tiny, soft, chibi creature who cannot fight directly and
+survives by burrowing through the earth (the *Delve*). Through the **Reliquary Lantern**
+you call hero cards into battle against the **Hollow Gate**, a breach that spawns feral
+hordes. The core loop is:
+**Delve → Encounter → Collect → Fuse → Prepare → Combat → Defend → Reward → Empower**.
 
-## Quick Start
-1. Open the project in Godot 4.7+
-2. Run `Main.tscn` to see the element grid showcase
-3. All element logic is data-driven via `scripts/systems/`
+## What's in the box
 
-## Folder Structure
+- **10-element combat system** — 6 core (Pyre, Aqua, Terra, Ventus, Fulmen, Lux) + 4
+  hidden (Umbra, Glacies, Sona, Aether), with a symmetric 10×10 interaction matrix,
+  elemental reactions, and a balanced stat framework.
+- **150-hero roster** with two signature skills each, level 1–500 soft-capped growth,
+  and an F→SSS+ cosmetic tier ladder (zero-stat cosmetics).
+- **Protagonist & Delve** — a 2.5D billboarded Aetherling (1.10 m) with Delve stance,
+  burrow offset, climb/wall-delve, shared Delve Vigor stamina, and an Encounter Meter.
+- **Open world** — element-themed regions (the 6 nations + 4 WILDS zones + Hollow Wilds),
+  Stonewarren hub, Voltspire hub, fast travel, and the Weekend Feral Siege.
+- **Social & multiplayer (Phase 6/§21)** — host-authoritative ENet networking: co-op
+  Aether Warden raids, Resonance Squads, Guilds, and Bonds (lobby/meta state proven
+  across two real processes; full synced client-input combat is deferred by design).
+- **Accessibility** — colorblind modes, text-size scaling, simplified controls, high
+  contrast; persisted to `user://accessibility.cfg`.
+
+## Project layout
+
 ```
-├── project.godot                 # Engine config
-├── GAME_DESIGN_SUMMARY.md        # Full design document
-├── icon.svg                      # Placeholder icon
-├── scenes/
-│   ├── main.tscn                 # Entry point / element showcase
-│   └── ui/
-│       ├── element_card.tscn     # Individual element card UI
-│       └── element_discovery_notification.tscn  # Popup for hidden element unlock
-├── scripts/
-│   ├── systems/
-│   │   ├── element_data.gd       # Element definitions, colors, stats, unlock conditions
-│   │   ├── element_matrix.gd     # 10x10 interaction matrix with validation
-│   │   ├── battle_calculator.gd  # Damage formulas, crit, synergy
-│   │   ├── hero_data.gd          # Hero data structure with elemental stats
-│   │   ├── skill_data.gd         # Skill data structure
-│   │   ├── game_manager.gd       # Autoload: team management, flags, discovery
-│   │   └── element_discovery_manager.gd  # Persistence & unlock gating
-│   └── ui/
-│       ├── element_grid.gd       # Renders all 10 elements in a grid
-│       └── element_card.gd       # Single element card display
-```
-
-## Element Balance at a Glance
-
-### Core Elements (Known from Start)
-| ID | Name | Peak Stat | Nadir Stat | Advantages | Disadvantages |
-|----|------|-----------|------------|------------|---------------|
-| C1 | Pyre | ATK 110 | EVA 75 | Terra, Umbra | Aqua, Aether |
-| C2 | Aqua | HP 100 | ATK 80 | Pyre, Glacies | Terra, Fulmen |
-| C3 | Terra | DEF 110 | EVA 50 | Aqua, Lux | Pyre, Ventus |
-| C4 | Ventus | SPD 120 | DEF 65 | Terra, Sona | Fulmen, Lux |
-| C5 | Fulmen | CRT 120 | HP 75 | Ventus, Glacies | Terra, Aqua |
-| C6 | Lux | LCK 110 | ATK 75 | Terra, Fulmen | Ventus, Umbra |
-
-### Hidden Elements (Discovered Through Progression)
-| ID | Name | Unlock Condition | Peak Stat | Nadir Stat | Advantages | Disadvantages |
-|----|------|------------------|-----------|------------|------------|---------------|
-| H1 | Umbra | Whispering Catacombs | CRT 110 | DEF 60 | Aqua, Lux | Pyre, Sona |
-| H2 | Glacies | Umbra + Frozen Summit | CRT 105 | HP 85 | Pyre, Fulmen | Aqua, Aether |
-| H3 | Sona | 10 diverse-element battles | LCK 120 | HP 95 | Ventus, Aether | Terra, Umbra |
-| H4 | Aether | Philippines Typhoon Dungeon | SPD 110 | HP 80 | Pyre, Glacies | Aqua, Sona |
-
-## Interaction Rules
-- Every element has **exactly 2 advantages** and **2 disadvantages**
-- Matrix is fully symmetric: `matrix[A][B] == 1 / matrix[B][A]`
-- Neutral matchups = 1.0x
-- Advantage range = 1.1x to 1.3x
-- Disadvantage range = 0.7x to 0.9x
-
-## Damage Formula
-```
-FinalDamage = BaseDamage * ElementMultiplier * (1 + CritChance * CritDamage) * (1 + SynergyBonus) - Defense
+project.godot                 # Engine config + autoloads + Input Map
+GAME_DESIGN_SUMMARY.md        # Full design doc (elements, balance, status of every system)
+ARCHITECTURE_25D.md           # 2.5D character/rendering architecture
+scenes/                       # .tscn scenes (ui, combat, world, entities)
+scripts/
+  systems/                    # Combat math, progression, economy, networking, world systems
+  ui/                         # Scene controllers
+  entities/                   # Character25D base + Aetherling/Unit/NPC
+  tools/                      # Generators + live verification harnesses
+tests/                        # ~97 test_*.gd suites + 5 P2P acceptance gates
+data/                         # Hero/skill/cosmetic .tres resources
+shaders/character_25d.gdshader
 ```
 
-## Synergy System
-| Team Composition | Bonus |
-|------------------|-------|
-| 2 matching elements | +15% Elemental Damage, +10% HP |
-| 3 matching elements | +30% Elemental Damage, +20% HP, +1 Skill Charge |
-| 4+ matching elements | +50% Elemental Damage, +35% HP, +2 Skill Charges |
-| Core + Hidden dual aspect | +25% All Stats + Unison Skill |
+## Running the game
 
-## Hidden Element Unlock Progression
-1. **Umbra** → Clear Whispering Catacombs (story Ch. 4)
-2. **Glacies** → Capture Umbra hero + visit Frozen Summit
-3. **Sona** → Win 10 battles with 3+ elements in team
-4. **Aether** → Defeat Philippines Typhoon Dungeon
+Open the project in **Godot 4.7+** and run `scenes/main.tscn` (main menu → Delve World,
+Build Team, Wardrobe & Boutique, Settings, Weekend Siege).
 
-## Balance Validation
-Run `ElementMatrix.validate_symmetry()` and `ElementMatrix.validate_advantages()` to verify the matrix. All tests should return `true`.
+## Tests & verification
 
-## Next Implementation Steps
-1. Create hero database `.tres` files for all 100 heroes
-2. Build combat scene with tactical grid
-3. Implement elemental reaction system (Burn, Freeze, Magnetize, Echo, Void Crush, Shadow Veil)
-4. Create elemental nation maps with environmental buffs
-5. Build dungeon generator with calamity mechanics
+The project is verified by an extensive GDScript suite. Run from the project root:
+
+```powershell
+# All non-P2P suites (classifies each suite and dispatches scene vs --script automatically)
+powershell -ExecutionPolicy Bypass -File run_all_tests.ps1
+
+# The five two-process peer-to-peer acceptance gates
+powershell -ExecutionPolicy Bypass -File run_all_acceptance_gates.ps1
+```
+
+Live balance / star×gear harnesses (not test suites): `_balance_report.gd`,
+`_reaction_optimized.gd`, `_star_gear_matrix.gd`.
+
+## Key systems (entry points)
+
+| System | File |
+|--------|------|
+| 10-element data + matrix | `scripts/systems/element_data.gd`, `element_matrix.gd` |
+| Damage / crit / resonance | `scripts/systems/battle_calculator.gd` |
+| Reactions | `scripts/systems/reaction_system.gd` |
+| Live combat | `scripts/systems/combat_manager.gd` |
+| Team / flags / discovery | `scripts/systems/game_manager.gd` |
+| Progression / economy | `scripts/systems/progression_manager.gd`, `player_wallet.gd`, `reward_manager.gd` |
+| Networking | `scripts/systems/network_manager.gd`, `party.gd` |
+| 2.5D character | `scripts/entities/character_25d.gd` + `shaders/character_25d.gdshader` |
+| Delve / world | `scripts/world/*`, `scripts/systems/encounter_meter.gd`, `vigor_pool.gd` |
 
 ---
-*Implementation Version: 1.0*
-*Status: Core System Complete*
+
+*Status notes:* Combat balance (§5 win-rate gap) target is met after the 2026-08-07
+rebalance; EVA is wired into live combat (`combat_manager.gd` passes `target.eva`).
+See `GAME_DESIGN_SUMMARY.md` for the per-section implementation/verification status of
+every system, including the remaining design-only gaps (Courage meter resource, §18.1
+cosmetic drop-rate table, physical 3D siege tower placement, remaining paperdoll slots).

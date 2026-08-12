@@ -36,7 +36,7 @@ theme_override_constants/separation = 20
 custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 size_flags_vertical = 4
-text = "â† Back"
+text = "← Back"
 
 [node name="TitleLabel" type="Label" parent="TopHBox"]
 layout_mode = 2
@@ -158,31 +158,31 @@ theme_override_constants/separation = 6
 
 [node name="StatHP" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "HP   â€”"
+text = "HP   —"
 
 [node name="StatATK" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "ATK  â€”"
+text = "ATK  —"
 
 [node name="StatDEF" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "DEF  â€”"
+text = "DEF  —"
 
 [node name="StatSPD" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "SPD  â€”"
+text = "SPD  —"
 
 [node name="StatCRT" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "CRT  â€”"
+text = "CRT  —"
 
 [node name="StatEVA" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "EVA  â€”"
+text = "EVA  —"
 
 [node name="StatLCK" type="Label" parent="RightPanel/TabBody/StatsPanel"]
 layout_mode = 2
-text = "LCK  â€”"
+text = "LCK  —"
 
 [node name="GearPanel" type="VBoxContainer" parent="RightPanel/TabBody"]
 layout_mode = 2
@@ -196,15 +196,15 @@ text = "Equip cosmetics & gear via the Wardrobe's paperdoll slots (Head / Feet /
 
 [node name="GearHead" type="Label" parent="RightPanel/TabBody/GearPanel"]
 layout_mode = 2
-text = "Head: â€”"
+text = "Head: —"
 
 [node name="GearFeet" type="Label" parent="RightPanel/TabBody/GearPanel"]
 layout_mode = 2
-text = "Feet: â€”"
+text = "Feet: —"
 
 [node name="GearFace" type="Label" parent="RightPanel/TabBody/GearPanel"]
 layout_mode = 2
-text = "Face: â€”"
+text = "Face: —"
 
 [node name="SkillsPanel" type="VBoxContainer" parent="RightPanel/TabBody"]
 layout_mode = 2
@@ -223,12 +223,12 @@ theme_override_constants/separation = 8
 
 [node name="StarTierLabel" type="Label" parent="RightPanel/TabBody/StarUpPanel"]
 layout_mode = 2
-text = "â˜… 1"
+text = "★ 1"
 
 [node name="ShardProgress" type="Label" parent="RightPanel/TabBody/StarUpPanel"]
 layout_mode = 2
 autowrap_mode = 2
-text = "Shards vs next star: â€”"
+text = "Shards vs next star: —"
 
 [node name="StarUpButton" type="Button" parent="RightPanel/TabBody/StarUpPanel"]
 layout_mode = 2

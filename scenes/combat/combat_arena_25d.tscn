@@ -88,7 +88,7 @@ offset_left = 10.0
 offset_top = 10.0
 offset_right = 800.0
 offset_bottom = 50.0
-text = "2.5D Combat Arena â€” 3D Background Stage"
+text = "2.5D Combat Arena — 3D Background Stage"
 
 [node name="TurnOrderContainer" type="HBoxContainer" parent="HUD/TopPanel"]
 layout_mode = 2

@@ -19,3 +19,6 @@ _tmp*.uid
 # Third-party addon and reference art (not this session's authored work)
 addons/ziva_agent/
 reference/
+
+# AI tool session data
+.kilo/

@@ -43,6 +43,7 @@ static func run_all_tests() -> void:
 	print("=== WALL PASS: AUDIO MANAGER + FORTIFIED GATES ===")
 	test_autoload_present()
 	test_bed_crossfade_direct()
+	test_beds_are_distinct()
 	test_gust_stream_exists()
 	test_enter_region_wiring()
 	test_region_data_classification()
@@ -68,7 +69,9 @@ static func test_autoload_present() -> void:
 	_assert(am.has_method("play_gust"), "AudioManager exposes play_gust")
 	_assert(am.has_method("is_safe_bed_active"), "AudioManager exposes is_safe_bed_active")
 	_assert(am.get("_bed_safe") != null and am.get("_bed_wilds") != null,
-		"both ambient beds synthesised at _ready")
+		"safe + wilds ambient beds synthesised at _ready")
+	_assert(am.get("_bed_ash") != null and am.get("_bed_fen") != null,
+		"ash + fen ambient beds synthesised at _ready")
 
 
 static func test_bed_crossfade_direct() -> void:
@@ -77,12 +80,16 @@ static func test_bed_crossfade_direct() -> void:
 		return
 	am.set_ambient("stonewarren")
 	_assert(am.is_safe_bed_active(), "stonewarren (safe zone) drives the safe bed")
+	_assert(am.get_current_bed_key() == "safe", "stonewarren bed key is 'safe'")
 	am.set_ambient("hollow_wilds")
 	_assert(not am.is_safe_bed_active(), "hollow_wilds (wilds) drives the wilds bed")
+	_assert(am.get_current_bed_key() == "wilds", "hollow_wilds bed key is 'wilds'")
 	am.set_ambient("ash_reaches")
-	_assert(not am.is_safe_bed_active(), "ash_reaches (wilds) drives the wilds bed")
+	_assert(not am.is_safe_bed_active(), "ash_reaches drives a wilds-class bed")
+	_assert(am.get_current_bed_key() == "ash", "ash_reaches bed key is 'ash'")
 	am.set_ambient("root_fen")
-	_assert(not am.is_safe_bed_active(), "root_fen (wilds) drives the wilds bed")
+	_assert(not am.is_safe_bed_active(), "root_fen drives a wilds-class bed")
+	_assert(am.get_current_bed_key() == "fen", "root_fen bed key is 'fen'")
 	# Same-bed call is a no-op: still safe after a second nation.
 	am.set_ambient("stonewarren")
 	am.set_ambient("emberhold")
@@ -90,6 +97,34 @@ static func test_bed_crossfade_direct() -> void:
 	# Unknown region falls back hostile (safer than looping warm into danger).
 	am.set_ambient("not_a_real_region")
 	_assert(not am.is_safe_bed_active(), "unknown region falls back to the wilds bed")
+	_assert(am.get_current_bed_key() == "wilds", "unknown region bed key is 'wilds'")
+
+
+static func test_beds_are_distinct() -> void:
+	var am := _autoload()
+	if am == null:
+		return
+	var safe: AudioStreamWAV = am.get("_bed_safe")
+	var wilds: AudioStreamWAV = am.get("_bed_wilds")
+	var ash: AudioStreamWAV = am.get("_bed_ash")
+	var fen: AudioStreamWAV = am.get("_bed_fen")
+	_assert(safe != null and wilds != null and ash != null and fen != null,
+		"all four beds exist")
+	if safe == null or wilds == null or ash == null or fen == null:
+		return
+	var groups := [
+		["safe", safe], ["wilds", wilds], ["ash", ash], ["fen", fen],
+	]
+	# Pairwise: every bed's audio data differs from every other bed's.
+	for i in groups.size():
+		for j in range(i + 1, groups.size()):
+			var a: AudioStreamWAV = groups[i][1]
+			var b: AudioStreamWAV = groups[j][1]
+			var same := a.data.size() == b.data.size() and a.data == b.data
+			_assert(not same, "%s bed differs from %s bed (distinct signatures)" % [groups[i][0], groups[j][0]])
+	# Ash is louder than fen (harsh vs muffled) — level ordering sanity.
+	_assert(am.get("_db_for").call("ash") > am.get("_db_for").call("fen"),
+		"ash bed mixed louder than the muffled fen bed")
 
 
 static func test_gust_stream_exists() -> void:

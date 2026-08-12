@@ -40,6 +40,18 @@ static func _flag_name(id: String) -> String:
 	return WAYPOINT_FLAG_PREFIX + id
 
 
+## Resolve a travel target to a waypoint id. A waypoint id passes through
+## unchanged; a REGION id (what the world-map beacon POIs hand over — they are
+## keyed by region, one beacon per region) maps to the region's canonical
+## beacon waypoint via WaypointRegistry.get_region_waypoint (the non-glide
+## one, never the secret sinkhole). "" for an unknown id or a region without
+## a beacon waypoint.
+static func _resolve(id: String) -> String:
+	if WaypointRegistry.has_waypoint(id):
+		return id
+	return WaypointRegistry.get_region_waypoint(id)
+
+
 ## Record that the player has physically reached `id`. Persists via the
 ## existing save system. Returns false for an unknown waypoint id, or if the
 ## waypoint requires glide and the ability is not yet unlocked (Section 22 - MOVEMENT ABILITIES,
@@ -75,28 +87,36 @@ func get_available_waypoints() -> Array[String]:
 
 ## True if `id` can be travelled to right now: discovered AND not in combat.
 ## Glide-required waypoints additionally need the glide ability unlocked.
+## `id` may be a waypoint id or a region id (resolved to its beacon waypoint).
 func can_travel_to(id: String) -> bool:
-	if not is_discovered(id):
+	var resolved := _resolve(id)
+	if resolved.is_empty():
+		return false
+	if not is_discovered(resolved):
 		return false
 	if _gm().combat_active:
 		return false
-	if WaypointRegistry.get_glide_required(id) and not _gm().get_player_flag("unlocked_glide", false):
+	if WaypointRegistry.get_glide_required(resolved) and not _gm().get_player_flag("unlocked_glide", false):
 		return false
 	return true
 
 
-## Teleport to a discovered waypoint. Returns false if undiscovered, or if
-## combat is active (blocked). On success, changes the active region via
-## WorldManager and records the landing position.
+## Teleport to a discovered waypoint (or a region — resolved to its beacon
+## waypoint). Returns false if undiscovered, or if combat is active (blocked).
+## On success, changes the active region via WorldManager and records the
+## landing position.
 func travel_to(id: String) -> bool:
 	if not can_travel_to(id):
 		return false
-	var region_id := WaypointRegistry.get_region_id(id)
+	var resolved := _resolve(id)
+	if resolved.is_empty():
+		return false
+	var region_id := WaypointRegistry.get_region_id(resolved)
 	if region_id.is_empty():
 		return false
 	if not _gm().travel_to(region_id):
 		return false
-	last_travel_waypoint = id
+	last_travel_waypoint = resolved
 	last_travel_region = region_id
-	last_travel_position = WaypointRegistry.get_position(id)
+	last_travel_position = WaypointRegistry.get_position(resolved)
 	return true

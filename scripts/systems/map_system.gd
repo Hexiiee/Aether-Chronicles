@@ -172,6 +172,8 @@ func click_poi(poi: Dictionary) -> Dictionary:
 		PoiType.SHARD_BEACON:
 			if not poi.get("fast_travel", false):
 				return {"action": "locked"}
+			# Beacon POIs are keyed by region; FastTravel.travel_to resolves the
+			# region to its canonical beacon waypoint (never the glide sinkhole).
 			return {"action": "fast_travel", "region_id": poi.get("region_id", "")}
 		PoiType.PEDDLER:
 			return {"action": "info_ping"}   # directional ping only, no teleport

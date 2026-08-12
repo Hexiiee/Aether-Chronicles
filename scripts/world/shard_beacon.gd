@@ -92,6 +92,14 @@ func refresh() -> void:
 	set_lit(_ft != null and _ft.is_discovered(waypoint_id))
 
 
+## Whether this beacon's waypoint has been discovered (persisted). Safe when
+## the GameManager autoload is absent (bare unit tests) — returns false.
+func is_lit() -> bool:
+	if _gm() == null:
+		return false
+	return _ft != null and _ft.is_discovered(waypoint_id)
+
+
 func set_lit(lit: bool) -> void:
 	if _mat == null:
 		return

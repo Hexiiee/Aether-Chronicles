@@ -31,10 +31,15 @@ const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
 @onready var interact_prompt: Label = $HUD/InteractPrompt
 @onready var dialogue_panel: Panel = $HUD/DialoguePanel
 @onready var dialogue_label: Label = $HUD/DialoguePanel/DialogueLabel
+@onready var beacon: ShardBeacon = $SubViewportContainer/SubViewport/World3DStage/ShardBeacon
 
 var _dialogue_timer: float = 0.0
 var _pending_interactable: Node = null
 var _camera_follow_enabled: bool = true
+var _map_overlay: Control = null
+
+## Reach radius for the zone's Shard Beacon (Genshin reach-to-unlock).
+const BEACON_RADIUS := 5.0
 
 
 func _ready() -> void:
@@ -54,6 +59,10 @@ func _ready() -> void:
 	var gm := _get_gm()
 	if gm != null and gm.has_method("register_world_state_node") and protagonist != null:
 		gm.register_world_state_node(protagonist)
+
+	# Shard Beacon: a returning player sees it lit to match the persistent flag.
+	if beacon != null:
+		beacon.refresh()
 
 	if not welcome_text.is_empty():
 		_show_dialogue(welcome_text)
@@ -92,7 +101,11 @@ func _on_back_pressed() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_on_back_pressed()
+		if _map_overlay != null and is_instance_valid(_map_overlay):
+			_map_overlay.queue_free()
+			_map_overlay = null
+		else:
+			_on_back_pressed()
 		get_viewport().set_input_as_handled()
 
 
@@ -126,6 +139,13 @@ func _check_interactions() -> void:
 		return
 	var ppos := protagonist.global_position
 	var prompt_text := ""
+
+	# Shard Beacon takes precedence when the player is next to it (same slot as
+	# the hub's hardcoded beacon branch). Genshin reach-to-unlock: approaching
+	# lights it; [E] opens the world map.
+	if _check_beacon(ppos):
+		return
+
 	var best: Interactable = null
 	var best_dist := INF
 	for node in get_tree().get_nodes_in_group("interactable"):
@@ -147,6 +167,39 @@ func _check_interactions() -> void:
 	if _pending_interactable != null and _pending_interactable.is_active() and Input.is_action_just_pressed("char_interact"):
 		_pending_interactable.try_interact()
 	_pending_interactable = null
+
+
+## Beacon proximity handling. Auto-lights ONLY when this zone is the live scene
+## (real gameplay — current_scene is the zone root after enter_region's scene
+## swap), so headless suites that instance the scene under the tree root never
+## write waypoint flags implicitly. Returns true when the beacon owns the
+## prompt this frame (the gate poll is skipped).
+func _check_beacon(ppos: Vector3) -> bool:
+	if beacon == null:
+		return false
+	if ppos.distance_to(beacon.global_position) > BEACON_RADIUS:
+		return false
+	if get_tree().current_scene != self:
+		return false
+	var gm := _get_gm()
+	if gm != null and not beacon.is_lit():
+		beacon.light_now()
+	if interact_prompt != null:
+		interact_prompt.visible = true
+		interact_prompt.text = "[E] Interact with Shard Beacon (Open Map)"
+	if Input.is_action_just_pressed("char_interact"):
+		_open_world_map()
+	return true
+
+
+## Open the fullscreen world map as an overlay (mirrors the hub).
+func _open_world_map() -> void:
+	if _map_overlay != null and is_instance_valid(_map_overlay):
+		return
+	var map_scene = load("res://scenes/ui/world_map.tscn")
+	if map_scene != null:
+		_map_overlay = map_scene.instantiate()
+		add_child(_map_overlay)
 
 
 func _show_dialogue(text: String) -> void:

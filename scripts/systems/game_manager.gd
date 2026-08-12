@@ -168,6 +168,10 @@ func _on_element_discovered(element: ElementData.Element) -> void:
 # -----------------------------------------------------------------------------
 
 func _on_region_entered(region_id: String, _previous_region_id: String) -> void:
+	# Keep the save envelope's region id current so a save writes the region the
+	# player is actually in (Bug A fix: this was never updated at runtime, so a
+	# save taken in Ash Reaches reloaded into the default region instead).
+	world_region_id = region_id
 	if quest_progression and quest_progression.has_method("on_location_visited"):
 		quest_progression.on_location_visited(region_id)
 	# Region-lore codex tips fire on first entry (region_<id>_entered keys are

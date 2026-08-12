@@ -276,6 +276,13 @@ static func test_gates_wired() -> void:
 	var roamers = wilds_inst.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/Roamers")
 	assert_true(roamers != null and roamers.get_child_count() >= 8,
 		"wilds scene has >=8 roamer placements (got %d)" % (roamers.get_child_count() if roamers != null else -1))
+	# The zone's Shard Beacon (Genshin fast-travel anchor) is wired to its own
+	# registered waypoint id, parked at the north-fringe entry.
+	var wbeacon = wilds_inst.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/ShardBeacon")
+	assert_true(wbeacon != null, "wilds scene has a ShardBeacon")
+	if wbeacon != null:
+		assert_equals(str(wbeacon.get("waypoint_id")), "hollow_wilds_beacon",
+			"wilds beacon uses its registered waypoint id")
 	wilds_inst.queue_free()
 	print("PASS")
 

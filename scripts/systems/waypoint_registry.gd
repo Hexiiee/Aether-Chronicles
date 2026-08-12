@@ -38,6 +38,26 @@ static var WAYPOINTS: Dictionary = {
 		"region_id": "stonewarren",
 		"position": Vector2(256, 300),
 	},
+	# --- The built wilds zones' Shard Beacons (Genshin reach-to-unlock anchors) ---
+	# One per walkable zone, placed at the fringe the player arrives through.
+	# Positions aligned with RegionData.MAP_POSITIONS so the world map shows each
+	# beacon on its region's authored spot. These are the NON-glide waypoints;
+	# the sinkhole below stays a separate secret (glide-gated) spot.
+	"hollow_wilds_beacon": {
+		"display_name": "Hollow Wilds Beacon",
+		"region_id": "hollow_wilds",
+		"position": Vector2(256, 180),
+	},
+	"ash_reaches_beacon": {
+		"display_name": "Ash Reaches Beacon",
+		"region_id": "ash_reaches",
+		"position": Vector2(256, 60),
+	},
+	"root_fen_beacon": {
+		"display_name": "Root Fen Beacon",
+		"region_id": "root_fen",
+		"position": Vector2(60, 300),
+	},
 	# --- Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): glide-gated waypoints (Metroidvania gates) -------------
 	# Both are only reachable once the glide ability is unlocked. Discovering or
 	# teleporting to them is blocked in FastTravel until "unlocked_glide" is set.
@@ -95,3 +115,15 @@ static func get_all_waypoint_ids() -> Array[String]:
 	for id in WAYPOINTS.keys():
 		ids.append(id)
 	return ids
+
+
+## The canonical fast-travel waypoint for a region: the first non-glide waypoint
+## (i.e. the region's Shard Beacon), so a world-map beacon click travels to the
+## beacon rather than a secret glide-gated spot (e.g. the sinkhole). "" when
+## the region has no beacon waypoint.
+static func get_region_waypoint(region_id: String) -> String:
+	for id in WAYPOINTS.keys():
+		var wp: Dictionary = WAYPOINTS[id]
+		if wp.get("region_id", "") == region_id and not wp.get("glide_required", false):
+			return id
+	return ""

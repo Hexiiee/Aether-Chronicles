@@ -155,6 +155,16 @@ static func test_map_layout() -> void:
 	assert_equals(stone, Vector2(256, 300), "stonewarren map position")
 	assert_equals(reaches, Vector2(256, 60), "ash_reaches authored map position")
 	assert_equals(fen, Vector2(60, 300), "root_fen authored map position")
+	# Each built zone has a registered beacon waypoint aligned with the layout,
+	# and the map beacon-click resolves to it (never the glide-gated sinkhole).
+	for wp in ["hollow_wilds_beacon", "ash_reaches_beacon", "root_fen_beacon"]:
+		assert_true(WaypointRegistry.has_waypoint(wp), "%s registered" % wp)
+	assert_equals(WaypointRegistry.get_region_waypoint("hollow_wilds"), "hollow_wilds_beacon",
+		"hollow_wilds beacon (not the sinkhole) is the canonical waypoint")
+	assert_equals(WaypointRegistry.get_region_waypoint("ash_reaches"), "ash_reaches_beacon",
+		"ash_reaches beacon is the canonical waypoint")
+	assert_equals(WaypointRegistry.get_region_waypoint("root_fen"), "root_fen_beacon",
+		"root_fen beacon is the canonical waypoint")
 	# Entry spawns (the fringe facing where the player came from).
 	assert_equals(RegionData.get_entry_spawn("ash_reaches"), Vector3(0, 0, 48),
 		"ash_reaches entry spawn = south fringe (from the scar)")

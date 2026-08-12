@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3 uid="uid://c8ashreach3s01"]
+[gd_scene load_steps=17 format=3 uid="uid://c8ashreach3s01"]
 
 [ext_resource type="Script" path="res://scripts/world/wilds_zone.gd" id="1_zone"]
 [ext_resource type="PackedScene" path="res://scenes/world/ash_reaches_env.tscn" id="2_env"]
@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://data/ferals/feral_gale_wisp.tres" id="9_wisp"]
 [ext_resource type="Resource" path="res://data/ferals/feral_cinder_scuttler.tres" id="10_scuttler"]
 [ext_resource type="Resource" path="res://data/ferals/feral_glimmer_moth.tres" id="11_moth"]
+[ext_resource type="Script" path="res://scripts/world/shard_beacon.gd" id="12_beacon"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_reaches_ground"]
 size = Vector3(124, 0.4, 112)
@@ -87,6 +88,12 @@ shape = SubResource("BoxShape3D_reaches_ground")
 
 [node name="AetherlingProtagonist25D" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("3_prot")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 48)
+
+[node name="ShardBeacon" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 47)
+script = ExtResource("12_beacon")
+waypoint_id = "ash_reaches_beacon"
+lit_color = Color(0.82, 0.36, 0.1, 1)
 
 [node name="Gates" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 

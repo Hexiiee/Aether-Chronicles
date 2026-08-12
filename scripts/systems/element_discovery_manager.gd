@@ -51,6 +51,13 @@ func _save_progress() -> void:
 func save_progress() -> void:
 	_save_progress()
 
+## Public reload entry point (mirrors save_progress): restores flags from disk
+## mid-session. GameManager.load_game() orchestrates the subsystem loads and
+## needs this so region/waypoint flags refresh on a Continue without waiting
+## for a full relaunch (Bug B fix).
+func load_progress() -> void:
+	_load_progress()
+
 func _load_progress() -> void:
 	if not FileAccess.file_exists("user://element_progress.save"):
 		return

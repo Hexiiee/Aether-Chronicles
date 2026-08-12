@@ -119,6 +119,8 @@ func _on_poi_clicked(poi: Dictionary) -> void:
 	match result.get("action", ""):
 		"fast_travel":
 			var ft := FastTravelClass.new()
+			# Beacon POIs hand us the region id; FastTravel resolves it to the
+			# region's canonical beacon waypoint.
 			if ft.travel_to(result.get("region_id", "")):
 				_detail.text = "Fast-travelling to %s…" % poi.get("display_name", "region")
 				queue_free()

@@ -18,6 +18,8 @@ extends SceneTree
 ##   D. GlideController shared path: drains the pool at 18/s, mid-glide
 ##      depletion cuts the glide (AIRBORNE), grounded regen respects the cap.
 ##   E. Wall-delve slip-off: mid-climb exhaustion slips the Aetherling off.
+##   F. Shard Beacon offering: the first light of a beacon grants +25 max Vigor
+##      (one offering per waypoint, persisted via the player-flag envelope).
 ##
 ## Style B (extends SceneTree, run via --script) like test_wall_delve_climb.gd.
 ## =============================================================================
@@ -101,6 +103,8 @@ func _run_all() -> void:
 	test_glide_shared_path()
 	print()
 	await test_wall_slip_off()
+	print()
+	await test_shard_beacon_offering()
 	print()
 
 
@@ -385,3 +389,59 @@ static func test_wall_slip_off() -> void:
 	hero.queue_free()
 	zone.queue_free()
 	floor.queue_free()
+
+
+# -----------------------------------------------------------------------------
+# F. Shard Beacon offering (Phase 1 — max Vigor grows at beacons)
+# -----------------------------------------------------------------------------
+
+static func test_shard_beacon_offering() -> void:
+	print("--- Test 6: first beacon light grants +25 max Vigor; repeat lights are a no-op ---")
+	var tree := _get_tree()
+	var gm := tree.root.get_node_or_null("GameManager")
+	assert_true(gm != null, "GameManager autoload present (run with --path)")
+	if gm == null:
+		return
+	var pool = gm.get("vigor")
+	assert_true(pool != null, "GameManager exposes the shared Vigor pool")
+	if pool == null:
+		return
+
+	# Deterministic slate: use a waypoint no hub is wired to and reset its
+	# offering flag + the pool bonus, so prior user:// runs cannot interfere.
+	var way := "emberhold_spire"
+	var flag := "beacon_vigor_offering_" + way
+	gm.set_player_flag(flag, false)
+	pool.set_max_bonus(0.0)
+	gm.vigor_max_bonus = 0.0
+
+	var beacon = load("res://scripts/world/shard_beacon.gd").new()
+	beacon.waypoint_id = way
+	tree.root.add_child(beacon)
+	await tree.process_frame
+	await tree.process_frame
+
+	var granted := [false]
+	var granted_amount := [0.0]
+	beacon.connect("vigor_offering_granted", func(amount: float, _new_max: float):
+		granted[0] = true
+		granted_amount[0] = amount)
+
+	var lit: bool = beacon.light_now()
+	assert_true(lit, "beacon lit the registered waypoint")
+	assert_true(granted[0], "first light fires vigor_offering_granted")
+	assert_true(absf(granted_amount[0] - 25.0) < 0.001, "offering amount is +25")
+	assert_true(absf(float(pool.max_bonus) - 25.0) < 0.001, "max Vigor grew by the offering (100 -> 125)")
+	assert_true(absf(float(pool.effective_max()) - 125.0) < 0.001, "pool effective max reflects the bonus")
+	assert_true(gm.get_player_flag(flag, false), "offering flag persisted (save-envelope player flag)")
+	assert_true(beacon.is_vigor_offering_claimed(), "beacon reports the offering claimed")
+
+	# Repeat lights (already discovered + flag set) must NOT double-grant.
+	var before: float = float(pool.max_bonus)
+	beacon.light_now()
+	beacon.light_now()
+	assert_true(absf(float(pool.max_bonus) - before) < 0.001,
+		"repeat lights grant nothing more (stays at %.0f)" % before)
+	assert_true(gm.get_player_flag(flag, false), "offering flag survives repeat lights")
+
+	beacon.queue_free()

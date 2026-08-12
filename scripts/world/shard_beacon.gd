@@ -40,6 +40,14 @@ var _mat: StandardMaterial3D = null
 var _ft: FastTravel = null
 
 
+## Resolve the GameManager autoload safely (same pattern as FastTravel).
+static func _gm() -> Object:
+	var tree := Engine.get_main_loop()
+	if tree != null and tree.root != null:
+		return tree.root.get_node_or_null("GameManager")
+	return null
+
+
 func _ready() -> void:
 	_ft = FastTravel.new()
 	_build()

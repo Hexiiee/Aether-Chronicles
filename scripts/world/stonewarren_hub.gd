@@ -1,5 +1,8 @@
 extends Control
 
+## Preloaded (not global) so frozen-cache --script test runs resolve it.
+const RegionCrossingFx := preload("res://scripts/world/region_crossing_fx.gd")
+
 ## =============================================================================
 ## STONEWARREN HUB — the FIRST of six nation regions (Phase 7 / opening)
 ##
@@ -95,6 +98,12 @@ func _ready() -> void:
 	var save_gm := _get_gm()
 	if save_gm != null and save_gm.has_method("register_world_state_node") and protagonist != null:
 		save_gm.register_world_state_node(protagonist)
+
+	# Threshold fade-in: a wilds return-gate crossing shows its banner while
+	# fading up from the dark (skipped headless).
+	if save_gm != null and save_gm.get("crossing_banner") != "":
+		RegionCrossingFx.fade_in_and_banner(get_tree().root, save_gm.get("crossing_banner"))
+		save_gm.crossing_banner = ""
 		# Restore any excavated nodes recorded by a previous session.
 		if save_gm.has_method("is_excavated_patch") and save_gm.is_excavated_patch("clay_patch"):
 			_excavated_patches["clay_patch"] = true

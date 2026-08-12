@@ -277,6 +277,58 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -18)
 [node name="RootArchSouth" parent="Gates" instance=ExtResource("10_sw_root_weave_arch")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8)
 
+[node name="GateArches" type="Node3D" parent="."]
+[node name="GateArchN" parent="GateArches" instance=ExtResource("10_sw_root_weave_arch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -21.3)
+[node name="GateArchS" parent="GateArches" instance=ExtResource("10_sw_root_weave_arch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 21.3)
+[node name="GateArchE" parent="GateArches" instance=ExtResource("10_sw_root_weave_arch")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 21.3, 0, 4)
+[node name="GateArchW" parent="GateArches" instance=ExtResource("10_sw_root_weave_arch")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -21.3, 0, 4)
+
+[node name="WallLights" type="Node3D" parent="."]
+[node name="WallLampN1" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -20)
+[node name="WallLampN2" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -20)
+[node name="WallLampN3" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -19)
+[node name="WallLampN4" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -19)
+[node name="WallLampS1" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, 20)
+[node name="WallLampS2" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, 20)
+[node name="WallLampS3" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, 19)
+[node name="WallLampS4" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 19)
+[node name="WallLampE1" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 1)
+[node name="WallLampE2" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 7)
+[node name="WallLampE3" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, -12)
+[node name="WallLampE4" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 14)
+[node name="WallLampW1" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, 1)
+[node name="WallLampW2" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, 7)
+[node name="WallLampW3" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, -12)
+[node name="WallLampW4" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19, 0, 14)
+[node name="CornerLampNE" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -20)
+[node name="CornerLampNW" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -20)
+[node name="CornerLampSE" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 20)
+[node name="CornerLampSW" parent="WallLights" instance=ExtResource("7_sw_lamp_post")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 20)
+
 [node name="Village" type="Node3D" parent="."]
 [node name="WarrenHut" parent="Village" instance=ExtResource("18_sw_warren_hut")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4, 0, -12)

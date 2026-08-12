@@ -1,5 +1,8 @@
 extends Control
 
+## Preloaded (not global) so frozen-cache --script test runs resolve it.
+const RegionCrossingFx := preload("res://scripts/world/region_crossing_fx.gd")
+
 ## =============================================================================
 ## WILDS ZONE — shared controller for the generated wilds zones (ash_reaches,
 ## root_fen).
@@ -59,6 +62,12 @@ func _ready() -> void:
 	var gm := _get_gm()
 	if gm != null and gm.has_method("register_world_state_node") and protagonist != null:
 		gm.register_world_state_node(protagonist)
+
+	# Threshold fade-in: if a WildsGate crossing set a banner, show it while
+	# fading up from the dark (skipped headless).
+	if gm != null and gm.get("crossing_banner") != "":
+		RegionCrossingFx.fade_in_and_banner(get_tree().root, gm.get("crossing_banner"))
+		gm.crossing_banner = ""
 
 	# Shard Beacon: a returning player sees it lit to match the persistent flag.
 	if beacon != null:

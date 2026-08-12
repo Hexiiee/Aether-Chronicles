@@ -1,6 +1,9 @@
 extends Interactable
 class_name WildsGate
 
+## Preloaded (not global) so frozen-cache --script test runs resolve it.
+const RegionCrossingFx := preload("res://scripts/world/region_crossing_fx.gd")
+
 ## =============================================================================
 ## WILDS GATE — Stonewarren ↔ Hollow Wilds region boundary (open-world exit)
 ##
@@ -49,6 +52,17 @@ func _on_interacted(_interactable: Interactable) -> void:
 	var gm = get_node_or_null("/root/GameManager")
 	if gm == null or gm.world_manager == null:
 		return
+	# Threshold moment: gust sting + a short fade-to-dark so the crossing reads
+	# as leaving the safe zone, not a silent scene swap. The destination shows
+	# the banner during its fade-in (see RegionCrossingFx + the zone/hub
+	# controllers). Skipped entirely on headless runs.
+	var am = get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("play_gust"):
+		am.play_gust()
+	if DisplayServer.get_name() != "headless":
+		gm.crossing_banner = _banner_text()
+		RegionCrossingFx.fade_to_dark(get_tree().root)
+		await get_tree().create_timer(0.45).timeout
 	# Persist game state before leaving the current scene (mirrors GuildPortal).
 	if gm.wallet != null and gm.wallet.has_method("save_progress"):
 		gm.wallet.save_progress()
@@ -58,3 +72,11 @@ func _on_interacted(_interactable: Interactable) -> void:
 		gm.world_spawn_override = spawn_point
 	if not gm.world_manager.enter_region(target_region):
 		gm.world_spawn_override = Vector3.ZERO
+
+
+## Banner text shown on the far side of the crossing: "Entering <Region>" or
+## "Return to Stonewarren" for the hub-facing return gates.
+func _banner_text() -> String:
+	if target_region == "stonewarren":
+		return "Return to Stonewarren"
+	return "Entering %s" % RegionData.get_display_name(target_region)

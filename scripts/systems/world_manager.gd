@@ -94,6 +94,13 @@ func enter_region(region_id: String) -> bool:
 
 	region_entered.emit(region_id, previous)
 
+	# Region-ambient audio: the AudioManager crossfades its safe/wilds beds to
+	# match the new region. Null-guarded so headless suites (which don't run
+	# autoloads) and any test harness can never crash on a missing node.
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("set_ambient"):
+		am.set_ambient(region_id)
+
 	var new_buff := RegionData.get_buff_element(region_id)
 	if new_buff != previous_buff:
 		region_buff_changed.emit(new_buff, get_native_buff_multiplier(region_id))

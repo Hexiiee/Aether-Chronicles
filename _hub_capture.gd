@@ -31,6 +31,13 @@ const SHOTS := [
 	{"name": "11_sky_sun", "pos": Vector3(0, 0, 4), "delve": false},
 	{"name": "12_hut_close", "pos": Vector3(2, 0, -8), "delve": false},
 	{"name": "13_hall_scale", "pos": Vector3(8.5, 0, -13.2), "delve": false},
+	# Wall pass (2026-08-12): fortified-boundary frames — gate arches at the
+	# WildsGate positions, wall-line lamps, corner sentry lamps.
+	{"name": "w1_north_gate", "pos": Vector3(0, 0, -17.5), "delve": false},
+	{"name": "w2_west_gate", "pos": Vector3(-17.5, 0, 4), "delve": false},
+	{"name": "w3_east_gate", "pos": Vector3(17.5, 0, 4), "delve": false},
+	{"name": "w4_corner_se", "pos": Vector3(17, 0, 17), "delve": false},
+	{"name": "w5_wall_lamps_n", "pos": Vector3(-12, 0, -16.5), "delve": false},
 ]
 
 ## Wall-Delve climb shots: the harness burrows the protagonist at the zone's

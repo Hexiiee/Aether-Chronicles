@@ -35,6 +35,11 @@ var world_region_id: String = ""
 ## at the gate's landing spot (e.g. the fringe on the side they exited from).
 ## Never persisted — the save envelope keeps using world_player_position.
 var world_spawn_override: Vector3 = Vector3.ZERO
+## Transient crossing banner text ("" = none). A WildsGate sets this BEFORE
+## WorldManager.enter_region(); the destination controller shows it during its
+## fade-in so a gate crossing reads as a threshold moment, not just a scene
+## swap. Never persisted, same lifecycle as world_spawn_override.
+var crossing_banner: String = ""
 ## Per-zone climb progress: { zone_id: {"grip": int, "finished": bool } }.
 var world_climb_progress: Dictionary = {}
 

@@ -141,6 +141,14 @@ function Invoke-P2PGate {
 
 	$godot = Get-GodotBinary
 
+	# HERMETIC CLASS CACHE: freeze Godot's global_script_class_cache.cfg and
+	# uid_cache.bin read-only for this gate's window so the two concurrent Godot
+	# processes (and the live editor's background import) cannot truncate them
+	# mid-read -- the root cause of flaky "class not found" SCRIPT ERRORs. See
+	# tools/class_cache_lock.ps1. Restored in the finally block below.
+	. "$PSScriptRoot\class_cache_lock.ps1"
+	Lock-ClassCache -ProjectPath $ProjectPath
+
 	# Honour an explicit NET_PORT request, but never let a busy pinned port turn
 	# into the silent hijack described at the top of this file.
 	$requested = $PreferredPort
@@ -285,5 +293,9 @@ function Invoke-P2PGate {
 				if (-not $p.HasExited) { Stop-ProcessTree -ProcessId $p.Id }
 			} catch { }
 		}
+		# Always thaw the class cache (restores the backed-up good copy) so the
+		# editor can resume normal imports and the frozen read-only files do not
+		# leak into later gates or work.
+		Unlock-ClassCache
 	}
 }

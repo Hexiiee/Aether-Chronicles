@@ -23,6 +23,15 @@
 
 $godot = if (Test-Path "C:\Godot\godot.exe.exe") { "C:\Godot\godot.exe.exe" } else { "C:\Users\joshu\OneDrive\Desktop\Godot game\godot.exe.exe" }
 $project = $PSScriptRoot
+
+# HERMETIC CLASS CACHE: freeze Godot's global_script_class_cache.cfg and
+# uid_cache.bin read-only for the whole run so the live editor's background
+# import (and any concurrent test boot) cannot truncate them mid-read -- the
+# root cause of flaky "class not found" SCRIPT ERRORs. See
+# tools/class_cache_lock.ps1 for the full rationale. Restored in the finally
+# block below so the editor can resume normal imports afterwards.
+. "$PSScriptRoot\tools\class_cache_lock.ps1"
+Lock-ClassCache -ProjectPath $project
 $logdir = Join-Path $env:TEMP "aetherial_tests"
 Remove-Item -Path $logdir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $logdir | Out-Null
@@ -62,6 +71,7 @@ function Invoke-WithTimeout($exe, $argList, $envVars, $outFile, $timeoutSec) {
 	return "DONE"
 }
 
+try {
 Write-Host ""
 Write-Host ("{0,-38} {1,-8} {2,7} {3,7}  {4}" -f "SUITE", "HARNESS", "PASSED", "FAILED", "STATUS")
 Write-Host ("-" * 82)
@@ -166,5 +176,12 @@ Write-Host "Peer-to-peer gates NOT run here (use the dedicated runners):"
 Write-Host "  run_network_acceptance.ps1  run_resonance_squad_acceptance.ps1  run_raid_acceptance.ps1"
 Write-Host "  run_guild_acceptance.ps1    run_bond_acceptance.ps1"
 Write-Host "Logs: $logdir"
+} finally {
+	# Always thaw the class cache so the editor can resume normal imports and
+	# the frozen read-only files do not leak into later work. Restoring the
+	# backed-up good copy also heals any partial write the editor may have
+	# started before we locked.
+	Unlock-ClassCache
+}
 
 if ($badCount -gt 0) { exit 1 } else { exit 0 }

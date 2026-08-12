@@ -32,6 +32,11 @@ var _dig_bar: ProgressBar = null
 var _dig_label: Label = null
 var _brick_label: Label = null
 
+# §14.2 — Courage HUD + Brave Walk toggle (built at runtime; no .tscn edit).
+var _courage_bar: ProgressBar = null
+var _courage_label: Label = null
+var _brave_btn: Button = null
+
 func _ready() -> void:
 	# Buttons live under layout containers in the demo scene. Make them
 	# non-focusable so pressing SPACE (the delve key) while one is focused does
@@ -67,11 +72,19 @@ func _ready() -> void:
 			_grace_note("Vigor ran dry mid-climb — you slipped off the wall!"))
 		protagonist.delve_blocked.connect(func():
 			_grace_note("Too exhausted to delve — find an Ember Vent first."))
+		# §14.2 — Courage + Brave Walk HUD wiring.
+		protagonist.courage_changed.connect(_on_courage_changed)
+		protagonist.brave_walk_changed.connect(_on_brave_walk_changed)
+		protagonist.courage_depleted.connect(func():
+			_grace_note("Out of Courage — forced back into Delve Stance (fear-stagger)!"))
 
 	# Bind the HUD Vigor bar to the protagonist's shared pool (resolved during
 	# the child's _ready, so it is available here).
 	if protagonist != null and protagonist.vigor != null and vigor_bar != null:
 		vigor_bar.bind_pool(protagonist.vigor)
+
+	# §14.2 — Courage HUD bar + Brave Walk button (runtime, no .tscn edit).
+	_build_courage_hud()
 
 	# Phase 4 — Dive Gate sync: hand the gate the protagonist (it drives the
 	# Aetherling through the public API only) and mirror its live prompt into
@@ -343,6 +356,66 @@ func _refresh_resource_counts() -> void:
 		floors = gm.wallet.floor_pieces
 	_brick_label.text = "Bricks: %d   Floor pieces: %d" % [bricks, floors]
 
+## §14.2 — build the Courage HUD bar + Brave Walk button at runtime (no .tscn
+## edit). Mirrors the Dig HUD: a bottom-right VBox with a ProgressBar that the
+## protagonist's `courage_changed` signal drives, and a toggle button bound to
+## `protagonist.toggle_brave_walk()`.
+func _build_courage_hud() -> void:
+	var panel := VBoxContainer.new()
+	panel.name = "CouragePanel"
+	panel.anchors_preset = Control.PRESET_BOTTOM_RIGHT
+	panel.grow_horizontal = Control.GROW_DIRECTION_END
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	panel.offset_left = -270
+	panel.offset_top = -80
+	panel.offset_right = -12
+	panel.offset_bottom = -12
+
+	_courage_label = Label.new()
+	_courage_label.name = "CourageLabel"
+	_courage_label.text = "Courage 100%"
+	panel.add_child(_courage_label)
+
+	_courage_bar = ProgressBar.new()
+	_courage_bar.name = "CourageBar"
+	_courage_bar.max_value = 100.0
+	_courage_bar.value = 100.0
+	_courage_bar.custom_minimum_size = Vector2(240, 14)
+	panel.add_child(_courage_bar)
+
+	_brave_btn = Button.new()
+	_brave_btn.name = "BraveBtn"
+	_brave_btn.text = "Brave Walk (B)"
+	_brave_btn.focus_mode = Control.FOCUS_NONE
+	_brave_btn.pressed.connect(func():
+		if protagonist != null:
+			protagonist.toggle_brave_walk())
+	panel.add_child(_brave_btn)
+
+	if has_node("HUD"):
+		get_node("HUD").add_child(panel)
+
+	if protagonist != null and protagonist.courage != null:
+		_on_courage_changed(protagonist.courage.current, protagonist.courage.effective_max())
+		_on_brave_walk_changed(protagonist.is_brave_walk)
+
+
+func _on_courage_changed(current: float, max_value: float) -> void:
+	if _courage_bar != null:
+		_courage_bar.max_value = max_value
+		_courage_bar.value = current
+	if _courage_label != null:
+		_courage_label.text = "Courage %d%%" % int(current / max_value * 100.0) if max_value > 0.0 else "Courage 0%"
+
+
+func _on_brave_walk_changed(is_brave: bool) -> void:
+	if _brave_btn != null:
+		_brave_btn.text = "Delve Stance (B)" if is_brave else "Brave Walk (B)"
+		_brave_btn.button_pressed = is_brave
+	if status_label != null:
+		update_status()
+
+
 func _on_gender_changed(_is_female: bool) -> void:
 	update_status()
 
@@ -357,7 +430,11 @@ func update_status() -> void:
 		vigor_str = "%.0f/%.0f" % [pool.current, pool.effective_max()]
 		if pool.is_exhausted():
 			vigor_str += " (LOCKED)"
-	status_label.text = "Protagonist: %s  |  Stance: %s  |  Vigor: %s  |  Controls: WASD / Arrows to Move, SPACEBAR to Delve, SHIFT to Sprint, Q for Depth" % [g_str, s_str, vigor_str]
+	var brave_str := "Delve Stance" if not protagonist.is_brave_walk else "BRAVE WALK"
+	var courage_str := "n/a"
+	if protagonist.courage != null:
+		courage_str = "%.0f/%.0f" % [protagonist.courage.current, protagonist.courage.effective_max()]
+	status_label.text = "Protagonist: %s  |  Stance: %s  |  Vigor: %s  |  Courage: %s (%s)  |  Controls: WASD / Arrows to Move, SPACEBAR to Delve, SHIFT to Sprint, Q for Depth, B for Brave Walk" % [g_str, s_str, vigor_str, courage_str, brave_str]
 
 func _process(delta: float) -> void:
 	if camera_3d and protagonist:

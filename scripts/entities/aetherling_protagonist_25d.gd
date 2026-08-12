@@ -61,6 +61,9 @@ const ClimbZoneScript := preload("res://scripts/world/climb_zone.gd")
 ## fresh-checkout reason.
 const VigorPoolScript := preload("res://scripts/systems/vigor_pool.gd")
 const EmberVentScript := preload("res://scripts/world/ember_vent.gd")
+## §14.2 — Courage: the Brave Walk pool, same preload pattern (fresh-checkout
+## class cache doesn't know CourageMeter yet).
+const CourageMeterScript := preload("res://scripts/systems/courage_meter.gd")
 
 ## §14.3 depth-stance speed scaler (Skim fastest/loudest -> Deep slowest/quietest).
 ## Mirrors the §14.7 DEPTH_MODIFIER ordering so depth trades speed for silence.
@@ -151,11 +154,27 @@ var _climb_pause: float = 0.0
 ## autoload; null in unit tests where the protagonist is instanced bare.
 var vigor: VigorPoolScript = null
 
-## Surface sprint (new Phase 1 drain source): hold char_sprint on the surface
-## to move faster while drawing Vigor (8/s). Locked out while delving/climbing.
+## Phase 1 — surface sprint: hold char_sprint to move faster while drawing Vigor
+## (8/s). Locked out while delving/climbing (the pool is being spent elsewhere).
 @export var sprint_multiplier: float = 1.6
 var is_sprinting: bool = false
 const VIGOR_SPRINT_SOURCE := "sprint"
+
+## §14.2 — COURAGE: the Brave Walk resource. Distinct from Vigor (which gates
+## *movement*): Courage gates *bravery* — forcing upright walking outside a safe
+## zone. Resolved from the GameManager autoload by _resolve_courage(); null in
+## bare unit tests.
+var courage: CourageMeterScript = null
+## §14.2 — Brave Walk is an upright stance (is_delving = false) held outside safe
+## zones; it drains Courage and multiplies the Encounter Meter fill rate (×2.2).
+var is_brave_walk: bool = false
+
+## §14.2 — fear-stagger: a brief "scared" pose played when Courage empties and
+## forces the Aetherling back into Delve Stance.
+signal courage_changed(current: float, max_value: float)
+signal brave_walk_changed(is_brave: bool)
+signal courage_depleted                       ## forced back into Delve Stance (fear-stagger)
+
 
 ## §14.3 depth stance (player-controlled risk/reward dial). Drives the
 ## Encounter Meter's depth modifier and the delve movement speed.
@@ -322,6 +341,7 @@ func _ready() -> void:
 	encounter_meter.eruption.connect(_on_encounter_meter_eruption)
 	encounter_meter.meter_changed.connect(_on_encounter_meter_changed)
 
+	_resolve_courage()
 	_resolve_vigor()
 	_restore_dive_state()
 
@@ -502,6 +522,53 @@ func _resolve_vigor() -> void:
 			vigor.refilled.connect(_on_vigor_refilled)
 
 
+## §14.2 — resolve the shared Courage pool from the GameManager autoload (the same
+## instance gameplay drains). Connects its signals so the demo/HUD can react; an
+## injected test/demo pool is respected but still wired (the forced-delve
+## reaction is signal-driven, unlike Vigor's polled exhaustion).
+func _resolve_courage() -> void:
+	var gm := get_node_or_null("/root/GameManager")
+	if courage == null and gm != null and gm.get("courage") is CourageMeterScript:
+		courage = gm.courage
+	if courage != null:
+		if not courage.is_connected("changed", _on_courage_changed):
+			courage.changed.connect(_on_courage_changed)
+		if not courage.is_connected("forced_delve", _on_courage_forced_delve):
+			courage.forced_delve.connect(_on_courage_forced_delve)
+
+
+func _on_courage_changed(current: float, max_value: float) -> void:
+	courage_changed.emit(current, max_value)
+
+
+## §14.2 — Courage emptied while Brave Walking: force the Aetherling back into
+## Delve Stance and play the fear-stagger ("scared") pose. The pool has already
+## dropped its own is_brave_walk flag, so here we just stand down + stagger.
+func _on_courage_forced_delve() -> void:
+	if is_brave_walk:
+		is_brave_walk = false
+		brave_walk_changed.emit(false)
+	if encounter_meter != null:
+		encounter_meter.stance_is_brave_walk = false
+	if not is_delving:
+		is_delving = true
+		emit_signal("stance_changed", is_delving)
+	update_visuals()
+	_play_fear_stagger()
+	courage_depleted.emit()
+	_notify_codex("first_courage_depleted")
+
+
+## §14.2 — brief "scared" pose (fear-stagger) before resuming the delve crouch.
+func _play_fear_stagger() -> void:
+	_current_state = MoveState.SCARED
+	play_animation(&"scared")
+	get_tree().create_timer(0.8).timeout.connect(func():
+		if is_instance_valid(self) and is_delving and not is_climbing:
+			_current_state = MoveState.IDLE
+			play_animation(&"delve"))
+
+
 func _on_vigor_changed(current: float, max_value: float) -> void:
 	vigor_changed.emit(current, max_value)
 	# Phase 4 §14.10 sync — the lantern flame follows the shared pool: full
@@ -604,9 +671,50 @@ func toggle_delve() -> void:
 	if not is_delving and vigor != null and not vigor.can_delve():
 		delve_blocked.emit()
 		return
+	# §14.2 — entering Delve Stance exits Brave Walk (the stances are exclusive;
+	# the pool swaps back to regen, the Encounter Meter drops the ×2.2 flag).
+	if is_brave_walk:
+		is_brave_walk = false
+		if courage != null:
+			courage.exit_brave_walk()
+		if encounter_meter != null:
+			encounter_meter.stance_is_brave_walk = false
+		brave_walk_changed.emit(false)
 	is_delving = not is_delving
 	update_visuals()
 	emit_signal("stance_changed", is_delving)
+
+
+## §14.2 — toggle Brave Walk: force upright walking outside a safe zone. Burns
+## Courage (drained in _physics_process) and multiplies the Encounter Meter fill
+## rate (EncounterMeter.stance_is_brave_walk -> ×2.2). Refused while climbing or
+## when Courage is empty; emptying Courage force-stands the Aetherling down
+## (see _on_courage_forced_delve). Re-entering Delve Stance exits Brave Walk.
+func toggle_brave_walk() -> void:
+	if is_climbing:
+		return
+	if is_brave_walk:
+		is_brave_walk = false
+		if courage != null:
+			courage.exit_brave_walk()
+		if encounter_meter != null:
+			encounter_meter.stance_is_brave_walk = false
+		brave_walk_changed.emit(false)
+		return
+	# Entering Brave Walk requires some Courage to spend.
+	if courage != null and not courage.enter_brave_walk():
+		courage_depleted.emit()  # surface "no Courage" feedback
+		return
+	is_brave_walk = true
+	if encounter_meter != null:
+		encounter_meter.stance_is_brave_walk = true
+	# Brave Walk is an upright stance: stand the Aetherling up.
+	if is_delving:
+		is_delving = false
+		emit_signal("stance_changed", is_delving)
+	update_visuals()
+	brave_walk_changed.emit(true)
+	_notify_codex("first_brave_walk")
 
 
 ## §14.3 — cycle the depth stance (Skim -> Mid -> Deep -> Skim). Depth trades
@@ -733,6 +841,10 @@ func _physics_process(delta: float) -> void:
 		toggle_delve()
 	if Input.is_action_just_pressed("char_depth"):
 		cycle_delve_depth()
+	# §14.2 — Brave Walk toggle (edge-triggered): force upright walking outside a
+	# safe zone, burning Courage and multiplying the Encounter Meter fill rate.
+	if Input.is_action_just_pressed("char_brave"):
+		toggle_brave_walk()
 	if Input.is_action_just_pressed("char_interact"):
 		# Phase 1 — a full Dig gauge harvests into a Brick (the wallet then
 		# auto-combines 4 Bricks -> 1 Floor piece). This reuses the existing
@@ -787,6 +899,12 @@ func _physics_process(delta: float) -> void:
 		vigor.tick(delta, sources, sources.is_empty())
 		if is_delving and vigor.is_exhausted():
 			toggle_delve()  # forced out of the earth — find an Ember Vent
+
+	# §14.2 — Courage tick: drains while Brave Walking (the pool drops its own
+	# is_brave_walk on depletion and emits forced_delve, which stands the
+	# Aetherling down via _on_courage_forced_delve). Regen toward full otherwise.
+	if courage != null:
+		courage.tick(delta)
 
 	# Skeleton-rig path: walk/idle only, flip_h for left/right via the rig.
 	# Delve stays single-facing (its animation is authored that way).

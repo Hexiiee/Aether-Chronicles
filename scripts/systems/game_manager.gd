@@ -65,6 +65,9 @@ var wallet: PlayerWallet
 var progression: ProgressionManager
 const QUEST_PROGRESSION_SCRIPT := preload("res://scripts/systems/quest_progression.gd")
 const DifficultyManager := preload("res://scripts/systems/difficulty_manager.gd")
+## §14.2 — Courage pool class, preload-const pattern (fresh-checkout class cache
+## doesn't know CourageMeter yet).
+const CourageMeterScript := preload("res://scripts/systems/courage_meter.gd")
 
 ## Phase 1 — DELVE VIGOR: the SHARED player stamina pool. Burrow-delve, wall-
 ## delve, glide and sprint all drain this one pool; natural regen is capped at
@@ -74,6 +77,9 @@ const DifficultyManager := preload("res://scripts/systems/difficulty_manager.gd"
 var vigor: VigorPool = null
 var vigor_max_bonus: float = 0.0
 const VIGOR_BASE_MAX := 100.0
+## §14.2 — COURAGE: the Brave Walk resource (bravery, not movement). Lives on the
+## autoload so the protagonist and the delve demo both resolve the same instance.
+var courage: CourageMeterScript = null
 
 # Section 24 — DIFFICULTY TIER. The tier the player has selected for the next
 # combat (drives CombatManager._create_unit's enemy-stat scaling). Defaults to
@@ -89,6 +95,9 @@ func _ready() -> void:
 	vigor = VigorPool.new()
 	vigor.base_max = VIGOR_BASE_MAX
 	vigor.set_max_bonus(vigor_max_bonus)
+	# §14.2 — Courage pool exists before load_game() so a saved Courage state
+	# restores into the same pool the gameplay drains.
+	courage = CourageMeterScript.new()
 	# Guild tech-tree stamina_regen_stub is now LIVE: the pool asks the guild
 	# autoload at each regen tick, so a guild level-up applies with no other
 	# wiring (the stub used to be dead data — see GuildData header).
@@ -501,6 +510,12 @@ func load_game() -> bool:
 		vigor.from_dict(vigor_save)
 		vigor_max_bonus = vigor.max_bonus
 
+	# §14.2 — Courage rides the envelope: a save written at 0 restores an empty
+	# (forced-delve) character, exactly like Vigor's exhaustion lock.
+	var courage_save: Dictionary = ws.get("courage", {})
+	if courage != null:
+		courage.from_dict(courage_save)
+
 	# Phase 4 — dive-run state restores (defaults keep old saves safe: no dive
 	# fields = no dive run). The DiveGate re-opens in-progress from
 	# dive_run_active; the protagonist resumes depth + fill from the rest.
@@ -542,6 +557,9 @@ func _refresh_world_snapshot() -> void:
 			"vigor": {
 				"current": vigor.current if vigor != null else 0.0,
 				"max_bonus": vigor.max_bonus if vigor != null else vigor_max_bonus,
+			},
+			"courage": {
+				"current": courage.current if courage != null else 0.0,
 			},
 			# Phase 4 — dive-run state rides the envelope so a save mid-run
 			# restores the gate, depth and danger gauge on reload.

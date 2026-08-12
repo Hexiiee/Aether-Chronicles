@@ -34,9 +34,93 @@ func _ready() -> void:
 	_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_map_host.add_child(_map)
 	_build_filter_bar()
+	_apply_burrow_theme()
 	_refresh()
 	if not gui_input.is_connected(_on_gui_input):
 		gui_input.connect(_on_gui_input)
+
+
+## =============================================================================
+## BURROW FRAME — matches the main menu's gold-lantern visual language
+## =============================================================================
+## Purely presentational: reuses MenuBurrowTheme (the same parchment/wood/
+## lantern palette + fonts the main menu's burrow pass uses) so the map screen
+## reads as part of the same game. Every lookup is null-guarded — a trimmed
+## scene or the headless harness degrades to "unstyled" rather than erroring.
+## =============================================================================
+
+func _apply_burrow_theme() -> void:
+	# Parchment plate behind the whole panel (aged-wood frame feel).
+	if _panel != null:
+		_panel.add_theme_stylebox_override("panel", MenuBurrowTheme.parchment_stylebox())
+
+	# Title: warm lantern-gold serif with the same dark outline as the menu.
+	var title := get_node_or_null("Panel/VBox/Title") as Label
+	if title != null:
+		var display := MenuBurrowTheme.display_font()
+		if display != null:
+			title.add_theme_font_override("font", display)
+		title.add_theme_font_size_override("font_size", 30)
+		title.add_theme_color_override("font_color", MenuBurrowTheme.LANTERN)
+		title.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.85))
+		title.add_theme_constant_override("outline_size", 5)
+
+	# A thin gold divider under the title (added once).
+	var vbox := _panel.get_node_or_null("VBox") as VBoxContainer
+	if vbox != null and vbox.get_node_or_null("TitleSep") == null:
+		var sep := ColorRect.new()
+		sep.name = "TitleSep"
+		sep.color = Color(MenuBurrowTheme.LANTERN.r, MenuBurrowTheme.LANTERN.g, MenuBurrowTheme.LANTERN.b, 0.55)
+		sep.custom_minimum_size = Vector2(240, 2)
+		sep.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		vbox.add_child(sep)
+		vbox.move_child(sep, 1)
+
+	# Body copy — parchment-toned serif (same as the menu's stats panel).
+	if _detail != null:
+		_style_body_label(_detail)
+	var hint := get_node_or_null("Panel/VBox/CloseHint") as Label
+	if hint != null:
+		_style_body_label(hint)
+
+	# Filter bar buttons — carved-plate plates with a lantern hover rim.
+	for btn in _filter_bar.get_children():
+		if btn is Button:
+			_style_filter_button(btn as Button)
+
+	# Warm the overlay dim slightly so it sits with the lantern palette.
+	var dim := get_node_or_null("Dim") as ColorRect
+	if dim != null:
+		dim.color = Color(0.03, 0.02, 0.04, 0.62)
+
+
+func _style_body_label(lbl: Label) -> void:
+	var body := MenuBurrowTheme.body_font()
+	if body != null:
+		lbl.add_theme_font_override("font", body)
+	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_color_override("font_color", MenuBurrowTheme.PARCHMENT_D)
+
+
+func _style_filter_button(btn: Button) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.16, 0.12, 0.08, 0.85)
+	sb.border_color = Color(0.36, 0.26, 0.16, 0.95)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	btn.add_theme_stylebox_override("normal", sb)
+	var hover := sb.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.22, 0.16, 0.10, 0.95)
+	hover.border_color = MenuBurrowTheme.LANTERN
+	btn.add_theme_stylebox_override("hover", hover)
+	var pressed := sb.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.12, 0.09, 0.06, 1.0)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_color_override("font_color", MenuBurrowTheme.PARCHMENT)
 
 
 func _build_map_system() -> void:

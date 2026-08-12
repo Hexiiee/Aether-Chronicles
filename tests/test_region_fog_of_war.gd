@@ -10,6 +10,7 @@ extends SceneTree
 const MapSystemClass = preload("res://scripts/systems/map_system.gd")
 const RegionData = preload("res://scripts/systems/region_data.gd")
 const MapViewScene = preload("res://scenes/ui/map_view.tscn")
+const MapViewScript = preload("res://scripts/ui/map_view.gd")
 const WorldManagerClass = preload("res://scripts/systems/world_manager.gd")
 const ElementDiscoveryClass = preload("res://scripts/systems/element_discovery_manager.gd")
 
@@ -40,6 +41,8 @@ func _run_tests() -> void:
 	_test_unknown_region_shows_question_marks()
 	_test_visited_region_shows_real_name()
 	_test_visited_state_survives_save_reload()
+	_test_themed_tints_and_reveal_flourish()
+	await _test_burrow_panel_theming()
 
 func _wired_map_system(discovered: Dictionary) -> MapSystemClass:
 	var m := MapSystemClass.new()
@@ -128,6 +131,47 @@ func _test_visited_state_survives_save_reload() -> void:
 	_assert(disc2.get_flag("region_mirrorfen", false), "enter_region persisted region_mirrorfen")
 	_assert(wm.has_visited("mirrorfen"), "mirrorfen now visited in runtime cache")
 	stub.queue_free()
+
+
+func _test_themed_tints_and_reveal_flourish() -> void:
+	print("--- T4: themed region tints + discovery reveal flourish ---")
+	# Every known region has an authored tile tint (the kit/element palette).
+	var missing := 0
+	for rid in RegionData.get_all_region_ids():
+		if not MapViewScript.REGION_TINTS.has(rid):
+			missing += 1
+	_assert(missing == 0, "every RegionData region has a themed tile tint (%d missing)" % missing)
+	# A refresh cycle (undiscovered -> discovered) queues the one-shot flourish.
+	var view := _map_view_with(_wired_map_system({}))
+	_assert(view._reveal_effects.is_empty(), "no flourish before a discovery transition")
+	view.map_system = _wired_map_system({"emberhold": true})
+	view.refresh(Vector2.ZERO, 1_000_000, 1)
+	_assert(view._reveal_effects.has("emberhold"), "emberhold discovery queued the reveal flourish")
+	_assert(view._reveal_effects.size() == 1, "exactly one region queued (got %d)" % view._reveal_effects.size())
+	view.queue_free()
+
+
+func _test_burrow_panel_theming() -> void:
+	print("--- T5: world map panel carries the burrow/lantern frame ---")
+	var scene = load("res://scenes/ui/world_map.tscn")
+	var map = scene.instantiate()
+	root.add_child(map)
+	await process_frame
+	await process_frame
+	var panel: PanelContainer = map.get_node_or_null("Panel") as PanelContainer
+	_assert(panel != null, "world map panel present")
+	if panel != null:
+		var sb := panel.get_theme_stylebox("panel")
+		_assert(sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color.a > 0.0,
+			"panel got a parchment stylebox")
+	var title: Label = map.get_node_or_null("Panel/VBox/Title") as Label
+	if title != null:
+		_assert(title.get_theme_color("font_color") == MenuBurrowTheme.LANTERN,
+			"title uses the menu's lantern gold")
+	var sep = map.get_node_or_null("Panel/VBox/TitleSep")
+	_assert(sep != null, "gold title separator added under the title")
+	map.queue_free()
+	await process_frame
 
 
 func _cleanup_save() -> void:

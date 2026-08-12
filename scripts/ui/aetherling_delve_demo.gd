@@ -27,6 +27,11 @@ const COMBAT_ARENA_SCENE_PATH := "res://scenes/combat/combat_arena.tscn"
 var _in_combat := false
 var _active_arena: Node = null
 
+# Phase 1 — Dig gauge + Brick/Floor HUD (created at runtime; no .tscn edit).
+var _dig_bar: ProgressBar = null
+var _dig_label: Label = null
+var _brick_label: Label = null
+
 func _ready() -> void:
 	# Buttons live under layout containers in the demo scene. Make them
 	# non-focusable so pressing SPACE (the delve key) while one is focused does
@@ -78,6 +83,10 @@ func _ready() -> void:
 			dive_gate.prompt_changed.connect(func(text: String):
 				if gate_label != null:
 					gate_label.text = text)
+
+	# Phase 1 — Dig gauge HUD: a bottom-left panel showing the Dig gauge fill
+	# and live Brick / Floor-piece counts from the PlayerWallet.
+	_build_dig_hud()
 
 	update_status()
 	_on_meter_changed(0.0)
@@ -269,6 +278,71 @@ func _grace_note(text: String) -> void:
 	if grace_label:
 		grace_label.text = text
 
+
+## Phase 1 — build the Dig gauge + Brick/Floor HUD as a runtime VBox pinned to
+## the bottom-left of the HUD. Wired to the protagonist's dig signals and polled
+## for Brick/Floor counts each frame (the wallet has no change signal).
+func _build_dig_hud() -> void:
+	var panel := VBoxContainer.new()
+	panel.name = "DigPanel"
+	panel.anchors_preset = Control.PRESET_BOTTOM_LEFT
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	panel.offset_left = 12
+	panel.offset_top = -110
+	panel.offset_right = 270
+	panel.offset_bottom = -12
+
+	_dig_label = Label.new()
+	_dig_label.name = "DigLabel"
+	_dig_label.text = "Dig Gauge 0%"
+	panel.add_child(_dig_label)
+
+	_dig_bar = ProgressBar.new()
+	_dig_bar.name = "DigBar"
+	_dig_bar.max_value = 1.0
+	_dig_bar.value = 0.0
+	_dig_bar.custom_minimum_size = Vector2(240, 14)
+	panel.add_child(_dig_bar)
+
+	_brick_label = Label.new()
+	_brick_label.name = "BrickLabel"
+	_brick_label.text = "Bricks: 0   Floor pieces: 0"
+	panel.add_child(_brick_label)
+
+	if has_node("HUD"):
+		get_node("HUD").add_child(panel)
+
+	if protagonist != null:
+		protagonist.dig_gauge_changed.connect(_on_dig_gauge_changed)
+		protagonist.dig_harvested.connect(_on_dig_harvested)
+	_on_dig_gauge_changed(0.0)
+	_refresh_resource_counts()
+
+
+func _on_dig_gauge_changed(ratio: float) -> void:
+	if _dig_bar != null:
+		_dig_bar.value = ratio
+	if _dig_label != null:
+		_dig_label.text = "Dig Gauge %d%%  (E to harvest Brick)" % int(ratio * 100.0)
+
+
+func _on_dig_harvested(_bricks: int) -> void:
+	_grace_note("Harvested a Brick from the Dig Gauge!")
+	_refresh_resource_counts()
+
+
+func _refresh_resource_counts() -> void:
+	if _brick_label == null:
+		return
+	var bricks := 0
+	var floors := 0
+	var gm = get_node_or_null("/root/GameManager")
+	if gm != null and gm.wallet != null:
+		bricks = gm.wallet.bricks
+		floors = gm.wallet.floor_pieces
+	_brick_label.text = "Bricks: %d   Floor pieces: %d" % [bricks, floors]
+
 func _on_gender_changed(_is_female: bool) -> void:
 	update_status()
 
@@ -290,4 +364,5 @@ func _process(delta: float) -> void:
 		# Smooth 3D camera tracking behind Moplet
 		var target_cam_pos := protagonist.global_position + Vector3(0, 4.0, 7.5)
 		camera_3d.global_position = camera_3d.global_position.lerp(target_cam_pos, 5.0 * delta)
+	_refresh_resource_counts()
 

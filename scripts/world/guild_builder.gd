@@ -35,6 +35,10 @@ const BUILD_PIECES := {
 	"banner":  {"label": "Banner",      "scene": "", "primitive": "box",    "tint": Color(0.8, 0.2, 0.2),  "footprint": 0.8, "ghost_tint": Color(0.8, 0.2, 0.2, 0.45)},
 	"planter": {"label": "Planter",     "scene": "", "primitive": "cyl",    "tint": Color(0.3, 0.55, 0.32), "footprint": 1.0, "ghost_tint": Color(0.3, 0.55, 0.32, 0.45)},
 	"lamp":    {"label": "Lamp",        "scene": "", "primitive": "cyl",    "tint": Color(0.95, 0.85, 0.4), "footprint": 0.7, "ghost_tint": Color(0.95, 0.85, 0.4, 0.45)},
+	# Phase 1 resource gathering — Floor pieces are built from Bricks (4 Bricks
+	# auto-combine into 1 Floor in the PlayerWallet). Placing one consumes 1 Floor
+	# piece (see _pay_cost). Reuses the generic ghost/overlap/placement pipeline.
+	"floor":   {"label": "Floor Piece", "scene": "", "primitive": "box",    "tint": Color(0.55, 0.5, 0.6), "footprint": 1.0, "ghost_tint": Color(0.55, 0.5, 0.6, 0.45), "cost": 1},
 }
 
 const SAVE_PATH_TEMPLATE := "user://guild_buildings_%s.save"
@@ -253,6 +257,21 @@ func _is_valid_placement(pos: Vector3) -> bool:
 # PLACEMENT
 # -----------------------------------------------------------------------------
 
+## Pay a piece's Floor-piece cost from the PlayerWallet before placing. Pieces
+## without a `cost` (or cost <= 0) are free and always pass. A piece with a cost
+## only places when the wallet holds enough Floor pieces; otherwise false is
+## returned (placement_rejected("insufficient_floor") is emitted by the caller).
+## Returns true when placement is allowed to proceed.
+func _pay_cost(piece_id: String) -> bool:
+	var cost := int(BUILD_PIECES.get(piece_id, {}).get("cost", 0))
+	if cost <= 0:
+		return true
+	var gm: Node = Engine.get_main_loop().root.get_node_or_null("GameManager")
+	if gm == null or gm.wallet == null:
+		return false
+	return gm.wallet.spend_floor_pieces(cost)
+
+
 ## Confirm placement at the ghost's current position. Returns the placed node,
 ## or null if the spot is invalid.
 func confirm_placement() -> Node3D:
@@ -260,6 +279,9 @@ func confirm_placement() -> Node3D:
 		return null
 	var pos: Vector3 = _ghost.global_position
 	if not _is_valid_placement(pos):
+		return null
+	if not _pay_cost(_selected_piece):
+		placement_rejected.emit("insufficient_floor")
 		return null
 	var node := _instantiate_piece(_selected_piece)
 	if node == null:
@@ -390,6 +412,9 @@ func confirm_placement_at(pos: Vector3) -> Node3D:
 		return null
 	var snapped := Vector3(round(pos.x), 0.0, round(pos.z))
 	if not _is_valid_placement(snapped):
+		return null
+	if not _pay_cost(_selected_piece):
+		placement_rejected.emit("insufficient_floor")
 		return null
 	var node := _instantiate_piece(_selected_piece)
 	if node == null:

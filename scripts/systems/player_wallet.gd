@@ -34,6 +34,13 @@ var umbral_star_shards: int = 0
 var forge_dust: int = 0
 # --- Section 27.6: Starlight (separate gacha currency, never coins/dust) ---
 var starlight: int = 0
+# --- Phase 1 resource gathering: Bricks + Floor pieces (dig-for-bricks loop) ---
+# Bricks are harvested from a full Dig gauge (delve-distance, §14.7-style). Four
+# Bricks auto-combine into one Floor piece (used by GuildBuilder BUILD_PIECES
+# "floor"), so these two counters are the player-side build economy — separate
+# from the guild-pooled treasury that tree-chopping (GuildResourceNode) feeds.
+var bricks: int = 0
+var floor_pieces: int = 0
 
 
 ## Apply one RewardManager drop result. Returns a small summary of what changed.
@@ -141,6 +148,54 @@ func spend_starlight(amount: int) -> bool:
 	return true
 
 
+## Phase 1 resource gathering — add `amount` Bricks and auto-combine every 4
+## into a Floor piece. Returns the number actually added (0 if amount <= 0).
+func add_bricks(amount: int) -> int:
+	var n := int(amount)
+	if n <= 0:
+		return 0
+	bricks = max(0, bricks + n)
+	_auto_convert_bricks()
+	return n
+
+
+## 4 Bricks -> 1 Floor piece, repeated while affordable (so e.g. adding 9 bricks
+## yields 2 Floor pieces and leaves 1 Brick). Mirrors the SteamWorld "dig
+## underground to fuel the surface" loop: the surface (floor) is built from the
+## underground (bricks).
+func _auto_convert_bricks() -> void:
+	while bricks >= 4:
+		bricks -= 4
+		floor_pieces += 1
+
+
+## Spend `amount` Bricks (e.g. future brick-denominated costs). Returns false if
+## underfunded.
+func spend_bricks(amount: int) -> bool:
+	if amount < 0 or bricks < amount:
+		return false
+	bricks -= amount
+	return true
+
+
+## Add Floor pieces directly (grants, not spends).
+func add_floor_pieces(amount: int) -> int:
+	var n := int(amount)
+	if n <= 0:
+		return 0
+	floor_pieces = max(0, floor_pieces + n)
+	return n
+
+
+## Spend `amount` Floor pieces (consumed when placing a "floor" piece in the
+## GuildBuilder freeform builder). Returns false if underfunded.
+func spend_floor_pieces(amount: int) -> bool:
+	if amount < 0 or floor_pieces < amount:
+		return false
+	floor_pieces -= amount
+	return true
+
+
 ## Consume 1 Umbral Star Shard. Returns false (no spend) if none held.
 func spend_umbral_star_shard() -> bool:
 	if umbral_star_shards < 1:
@@ -192,7 +247,9 @@ func save_progress() -> void:
 		"guild_treasury": guild_treasury,
 		"umbral_star_shards": umbral_star_shards,
 		"forge_dust": forge_dust,
-		"starlight": starlight
+		"starlight": starlight,
+		"bricks": bricks,
+		"floor_pieces": floor_pieces
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -218,6 +275,8 @@ func load_progress() -> void:
 			umbral_star_shards = int(data.get("umbral_star_shards", 0))
 			forge_dust = int(data.get("forge_dust", 0))
 			starlight = int(data.get("starlight", 0))
+			bricks = int(data.get("bricks", 0))
+			floor_pieces = int(data.get("floor_pieces", 0))
 
 
 func reset_progress() -> void:

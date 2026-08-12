@@ -48,6 +48,10 @@ signal vigor_exhausted                        ## pool locked at 0 — cannot del
 signal vigor_refilled                         ## Ember Vent brought the pool back to full
 signal delve_blocked                          ## toggle_delve refused while the pool is locked
 signal slipped_off_wall                       ## wall-delve ran dry mid-climb
+## Phase 1 — Dig gauge (resource gathering). Fills by distance delved; on a full
+## gauge the harvest action (E) converts it into a Brick via the PlayerWallet.
+signal dig_gauge_changed(ratio: float)        ## 0..1, for HUD binding
+signal dig_harvested(bricks_gained: int)      ## a full gauge was harvested into Bricks
 
 const ENCOUNTER_MEDIUM := "loam"  ## §14.4: demo plays over baseline loam
 ## Wall-Delve climb faces. Preloaded (not class_name) so a fresh checkout compiles
@@ -161,6 +165,14 @@ const VIGOR_SPRINT_SOURCE := "sprint"
 ## Null in unit tests where the protagonist is instanced without a world.
 var encounter_meter: EncounterMeter = null
 var _last_position: Vector3 = Vector3.ZERO
+
+## Phase 1 — Dig gauge (resource gathering). Fills by horizontal distance delved
+## (mirrors the Encounter Meter's distance feed but is a separate progress meter,
+## not a stamina pool — digging already costs the shared Vigor used for climbing).
+## 10m delved -> full gauge -> 1 Brick on harvest. Does NOT reset on surfacing;
+## the harvest action banks it.
+const DIG_FILL_PER_METER := 0.1
+var dig_fill: float = 0.0
 
 @onready var dirt_particles: GPUParticles3D = $DirtParticles3D
 @onready var lantern_light: OmniLight3D = $LanternLight
@@ -671,6 +683,32 @@ func update_visuals() -> void:
 			label_3d.modulate = Color(0.75, 0.6, 0.95)
 
 
+## Phase 1 — Dig gauge feed. Accumulates by distance delved; caps at a full
+## gauge (1.0). Emits dig_gauge_changed for HUD binding. Called from the same
+## delve-and-moving block as the Encounter Meter update.
+func _add_dig_distance(distance_moved: float) -> void:
+	if dig_fill >= 1.0:
+		return
+	dig_fill = minf(1.0, dig_fill + distance_moved * DIG_FILL_PER_METER)
+	dig_gauge_changed.emit(dig_fill)
+
+
+## Phase 1 — harvest a full Dig gauge into 1 Brick via the PlayerWallet (which
+## auto-combines 4 Bricks -> 1 Floor piece). Returns true only if a harvest
+## actually happened (gauge full + wallet reachable). Resets the gauge on success.
+func _try_harvest_brick() -> bool:
+	if dig_fill < 1.0:
+		return false
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null or gm.wallet == null:
+		return false
+	gm.wallet.add_bricks(1)
+	dig_fill = 0.0
+	dig_gauge_changed.emit(0.0)
+	dig_harvested.emit(1)
+	return true
+
+
 func _physics_process(delta: float) -> void:
 	if is_climbing:
 		_physics_climb(delta)
@@ -696,14 +734,19 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("char_depth"):
 		cycle_delve_depth()
 	if Input.is_action_just_pressed("char_interact"):
-		# Small flavour: interacting while on the surface plays the scared pose.
-		if not is_delving:
+		# Phase 1 — a full Dig gauge harvests into a Brick (the wallet then
+		# auto-combines 4 Bricks -> 1 Floor piece). This reuses the existing
+		# interact binding; only fires when the gauge is full, so normal surface
+		# interact (the scared-pose flavour) is untouched.
+		if _try_harvest_brick():
+			pass
+		elif not is_delving:
 			_current_state = MoveState.SCARED
 			play_animation(&"scared")
-		get_tree().create_timer(0.8).timeout.connect(func():
-			if is_instance_valid(self) and not is_delving:
-				_current_state = MoveState.IDLE
-				play_animation(&"idle"))
+			get_tree().create_timer(0.8).timeout.connect(func():
+				if is_instance_valid(self) and not is_delving:
+					_current_state = MoveState.IDLE
+					play_animation(&"idle"))
 
 	move_dir = move_dir.normalized()
 	var current_speed := surface_speed
@@ -773,6 +816,7 @@ func _physics_process(delta: float) -> void:
 				global_position.z - _last_position.z).length()
 			if moved > 0.0:
 				encounter_meter.add_distance(moved, delta)
+				_add_dig_distance(moved)
 		_last_position = global_position
 
 

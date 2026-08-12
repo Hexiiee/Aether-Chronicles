@@ -178,13 +178,14 @@ static func _test_guild_floor_cost() -> void:
 	_assert(node_ok != null, "floor placement succeeds with 1 Floor piece")
 	_assert(gm.wallet.floor_pieces == 0, "1 Floor piece consumed on placement")
 
-	# Existing free pieces (no cost) are unaffected. ('wall' is NO LONGER free —
-	# Phase 2 gave it a {stone: 2} guild-pool cost — so banner, a true no-cost
-	# piece, stands in for the "free pieces stay free" assertion.)
-	b.enter_build_mode("banner")
+	# Existing free pieces (no cost) are unaffected. ('wall' and 'banner' are NO
+	# LONGER free — Phase 2 gave wall {stone: 2} and banner {cloth: 1} guild-pool
+	# costs — so bench, a true no-cost piece, stands in for the "free pieces stay
+	# free" assertion.)
+	b.enter_build_mode("bench")
 	var node_wall := b.confirm_placement_at(Vector3(-12, 0, 5))
-	_assert(node_wall != null, "cost-free 'banner' placement still succeeds")
-	_assert(gm.wallet.floor_pieces == 0, "banner placement does not touch Floor pieces")
+	_assert(node_wall != null, "cost-free 'bench' placement still succeeds")
+	_assert(gm.wallet.floor_pieces == 0, "bench placement does not touch Floor pieces")
 
 	gm.wallet.floor_pieces = floors_before
 	b.queue_free()

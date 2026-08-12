@@ -26,6 +26,15 @@ const ZONE_SHOTS := [
 	{"name": "z1_stone_nodes", "pos": Vector3(-14, 0, 14)},
 	{"name": "z2_ore_veins", "pos": Vector3(18, 0, 14)},
 	{"name": "z3_dig_gauge", "pos": Vector3(0, 0, 4)},
+	{"name": "z4_cloth_ruins", "pos": Vector3(8, 0, -12)},
+]
+
+# District shots: tier 0 (before) and tier 2 (after). The camera follows the
+# protagonist, so parking the protagonist inside the grown plot frames the
+# enlarged ground + border + the neighbor's red edge.
+const DISTRICT_SHOTS := [
+	{"name": "d1_district_tier0", "tier": 0, "pos": Vector3(20, 0, 8)},
+	{"name": "d2_district_tier2", "tier": 2, "pos": Vector3(40, 0, 8)},
 ]
 
 
@@ -46,6 +55,8 @@ func _call() -> void:
 		_capture_house()
 	elif _mode == "zone":
 		_capture_zone()
+	elif _mode == "district":
+		_capture_district()
 	else:
 		print("GUILD_CAPTURE: unknown mode " + _mode)
 		get_tree().quit(1)
@@ -112,6 +123,52 @@ func _capture_house() -> void:
 		prot.set_physics_process(true)
 
 	# Cleanup the tier save so real guilds never inherit a capture tier.
+	var plot_path := "user://guild_plot_%s.save" % _scratch_gid
+	if FileAccess.file_exists(plot_path):
+		DirAccess.remove_absolute(plot_path)
+	get_tree().quit(0)
+
+
+func _capture_district() -> void:
+	_setup_scratch_guild()
+	var scene: PackedScene = load("res://scenes/world/guild_district_world.tscn")
+	var world: Node = scene.instantiate()
+	world.name = "GuildDistrictLive"
+	get_tree().root.add_child(world)
+	for i in 60:
+		await get_tree().process_frame
+
+	if DisplayServer.get_name() == "headless":
+		print("GUILD_CAPTURE: headless — skipping frame capture")
+		get_tree().quit(0)
+		return
+	var prot: Node3D = world.get_node_or_null("SubViewportContainer/SubViewport/GuildDistrict/AetherlingProtagonist25D") as Node3D
+	if prot == null:
+		print("GUILD_CAPTURE: district protagonist missing")
+		get_tree().quit(1)
+		return
+	var district: Node = world.get_node_or_null("SubViewportContainer/SubViewport/GuildDistrict")
+	await get_tree().create_timer(0.6).timeout
+	for shot in DISTRICT_SHOTS:
+		# Write the tier BEFORE the district's deferred setup reads it, then
+		# force a fresh setup on the already-loaded world.
+		var expander_script = load("res://scripts/world/guild_plot_expander.gd")
+		expander_script.save_tier(_scratch_gid, int(shot["tier"]))
+		if district != null:
+			district._apply_plot_tier(int(shot["tier"]))
+		prot.global_position = shot["pos"]
+		prot.set_physics_process(false)
+		await get_tree().create_timer(1.0).timeout
+		await RenderingServer.frame_post_draw
+		var img: Image = get_tree().root.get_texture().get_image()
+		if img.is_empty():
+			print("GUILD_CAPTURE: empty frame for " + str(shot["name"]))
+			continue
+		var path := _outdir + "/" + str(shot["name"]) + ".png"
+		img.save_png(path)
+		print("GUILD_CAPTURE: saved " + path + "  " + str(img.get_size()))
+		prot.set_physics_process(true)
+
 	var plot_path := "user://guild_plot_%s.save" % _scratch_gid
 	if FileAccess.file_exists(plot_path):
 		DirAccess.remove_absolute(plot_path)

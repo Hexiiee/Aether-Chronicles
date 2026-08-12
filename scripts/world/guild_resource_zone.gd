@@ -77,7 +77,7 @@ func _update_region_label() -> void:
 
 func _update_status() -> void:
 	if status_label != null:
-		status_label.text = "Resource Zone — E = chop Stone/Timber. Delve (D) and walk to fill the Ore gauge, E to harvest it. Gathered materials bank to the guild pool."
+		status_label.text = "Resource Zone — E = chop Stone/Timber, salvage Cloth from ruins. Delve (D) and walk to fill the Ore gauge, E to harvest it. Gathered materials bank to the guild pool."
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -173,7 +173,7 @@ func _build_dig_hud() -> void:
 
 	_res_label = Label.new()
 	_res_label.name = "ResLabel"
-	_res_label.text = "Stone: 0   Timber: 0   Ore: 0"
+	_res_label.text = "Stone: 0   Timber: 0   Ore: 0   Cloth: 0"
 	panel.add_child(_res_label)
 
 	get_node("HUD").add_child(panel)
@@ -184,12 +184,13 @@ func _refresh_resource_label() -> void:
 		return
 	var g_mgr = get_node_or_null("/root/GuildManager")
 	if g_mgr == null or g_mgr.current == null:
-		_res_label.text = "Stone: 0   Timber: 0   Ore: 0"
+		_res_label.text = "Stone: 0   Timber: 0   Ore: 0   Cloth: 0"
 		return
-	_res_label.text = "Stone: %d   Timber: %d   Ore: %d" % [
+	_res_label.text = "Stone: %d   Timber: %d   Ore: %d   Cloth: %d" % [
 		g_mgr.current.get_resource("stone"),
 		g_mgr.current.get_resource("timber"),
 		g_mgr.current.get_resource("ore"),
+		g_mgr.current.get_resource("cloth"),
 	]
 
 

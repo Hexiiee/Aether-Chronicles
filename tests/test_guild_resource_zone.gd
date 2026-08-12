@@ -122,6 +122,17 @@ static func _test_resource_node_keys() -> void:
 	_assert(g_mgr.current.get_resource("timber") == 20, "timber chop banks 20 to the pool")
 	n_timber.queue_free()
 
+	# Cloth (ruin salvage): same node pattern, resource_key="cloth".
+	var n_cloth := GuildResourceNode.new()
+	n_cloth.name = "ClothTest"
+	n_cloth.resource_key = "cloth"
+	n_cloth.resource_label = "Cloth"
+	n_cloth.yield_amount = 15
+	root.add_child(n_cloth)
+	n_cloth._on_interacted(n_cloth)
+	_assert(g_mgr.current.get_resource("cloth") == 15, "ruin salvage banks 15 cloth to the pool")
+	n_cloth.queue_free()
+
 	# Legacy: no resource_key -> treasury (back-compat with the shipped nodes).
 	var n_legacy := GuildResourceNode.new()
 	n_legacy.name = "LegacyTest"
@@ -246,6 +257,12 @@ static func _test_builder_mixed_costs() -> void:
 	g.add_resource("ore", 1)
 	_assert(b.confirm_placement_at(Vector3(18, 0, 10)) != null, "lamp placed with 1 ore")
 	_assert(g.get_resource("ore") == 0, "lamp consumed the ore")
+	# Banner: cloth-gated (ruin salvage).
+	b.enter_build_mode("banner")
+	_assert(b.confirm_placement_at(Vector3(20, 0, 10)) == null, "banner rejected with 0 cloth")
+	g.add_resource("cloth", 1)
+	_assert(b.confirm_placement_at(Vector3(20, 0, 10)) != null, "banner placed with 1 cloth")
+	_assert(g.get_resource("cloth") == 0, "banner consumed the cloth")
 	# Floor: still personal-wallet Floor pieces (regression).
 	gm.wallet.floor_pieces = 0
 	b.enter_build_mode("floor")

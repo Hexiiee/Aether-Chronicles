@@ -115,9 +115,10 @@ static func _test_placement_and_undo(root: Node) -> void:
 	var b := GuildBuilder.new()
 	var w := _make_world(root)
 	b.bind(w["stage"], w["cam"], w["vp"], "tg_undo", [])
-	# 'banner' is a no-cost piece (Phase 2 made 'wall' cost 2 Stone from the
-	# guild pool, which this headless suite has no guild for).
-	b.enter_build_mode("banner")
+	# 'bench' is a no-cost piece (Phase 2 gave 'wall' a 2-Stone cost and 'banner'
+	# a 1-Cloth cost from the guild pool, which this headless suite has no guild
+	# for).
+	b.enter_build_mode("bench")
 	var before := b.get_placed_count()
 	var node := b.confirm_placement_at(Vector3(-12, 0, 5))
 	_assert(node != null, "placement should return a node")

@@ -21,6 +21,7 @@ extends Node3D
 # =============================================================================
 
 const GuildBuilder := preload("res://scripts/world/guild_builder.gd")
+const GuildPlotExpander := preload("res://scripts/world/guild_plot_expander.gd")
 
 # Fixture neighbour guild id for the read-only plot (no real second guild
 # required for this slice). Seed its building save once so there is something
@@ -32,16 +33,45 @@ const NEIGHBOR_SEED := [
 	{"piece_id": "lamp", "x": -34.0, "y": 0.0, "z": -14.0},
 ]
 
-# Per-plot ground half-extents on the shared stage (plots sit side by side).
-const PLOT_HALF_X := 20.0
-const PLOT_HALF_Z := 26.0
-# Plot A centred near +X, plot B (neighbour) near -X, with a walkable aisle.
-const PLOT_A_CENTER := Vector3(24.0, 0.0, 0.0)
+# --- SHARED DISTRICT PLOT GEOMETRY (Phase 2 — grow-away-from-neighbour) -----
+# The District stage holds plot A (own guild) and plot B (neighbour) with a
+# walkable aisle between them. GROWTH RULE: plot A may expand ONLY in +X and
+# both +-Z — its inner edge stays pinned at the aisle (x = 4) so it can never
+# grow into the neighbour's territory; plot B is a fixed read-only fixture.
+# The guild owns ONE plot tier (shared with the Guild House via
+# user://guild_plot_<gid>.save), so DISTRICT_TIERS only defines the *rendered
+# geometry* per tier; costs live in GuildPlotExpander.PLOT_TIERS.
+#
+# Tier 0 = the shipped layout (plot A centre 24, build half 20x26, ground
+# half 50x30 — the current 100x60 stage). Each tier shifts A's centre +X and
+# grows its halves; the ground is enlarged to fit.
+const DISTRICT_TIERS := [
+	# tier 1: A centre 34, build 30x34 -> spans x [4, 64]; ground 130x76.
+	{"a_center_x": 34.0, "build_half_x": 30.0, "build_half_z": 34.0, "ground_half_x": 65.0, "ground_half_z": 38.0},
+	# tier 2: A centre 44, build 40x42 -> spans x [4, 84]; ground 160x96.
+	{"a_center_x": 44.0, "build_half_x": 40.0, "build_half_z": 42.0, "ground_half_x": 80.0, "ground_half_z": 48.0},
+]
+
+const TIER0_GEOMETRY := {"a_center_x": 24.0, "build_half_x": 20.0, "build_half_z": 26.0, "ground_half_x": 50.0, "ground_half_z": 30.0}
+# Plot B (neighbour) never moves.
 const PLOT_B_CENTER := Vector3(-24.0, 0.0, 0.0)
+const PLOT_B_HALF_X := 20.0
+const PLOT_B_HALF_Z := 26.0
 
 var _builder_a: GuildBuilder = null
 var _builder_b: GuildBuilder = null
 var _plot_borders: Array = []
+var _border_a: MeshInstance3D = null
+## Idempotency guard: _ready defers _setup_plots (so the node is fully in-tree
+## before children are added), but a test may also drive it synchronously. A
+## second run would duplicate builders/borders, so the setup runs exactly once.
+var _setup_done: bool = false
+
+## Per-tier rendered geometry for plot A (0 = shipped layout).
+static func district_geometry(tier: int) -> Dictionary:
+	if tier <= 0:
+		return TIER0_GEOMETRY
+	return DISTRICT_TIERS[clampi(tier, 1, DISTRICT_TIERS.size()) - 1]
 
 
 func _ready() -> void:
@@ -66,20 +96,19 @@ func _seed_neighbor_if_needed() -> void:
 
 
 func _setup_plots() -> void:
+	if _setup_done:
+		return
+	_setup_done = true
 	_seed_neighbor_if_needed()
-	# Plot A: player's own guild, editable.
-	var gid_a := _own_guild_id()
-	_builder_a = GuildBuilder.new()
-	_builder_a.name = "GuildBuilderA"
-	add_child(_builder_a)
-	_builder_a.bind(self, _shared_camera(), _shared_viewport(), gid_a, _obstacles_for(PLOT_A_CENTER), PLOT_HALF_X, PLOT_HALF_Z, false, PLOT_A_CENTER.x, PLOT_A_CENTER.z)
-	_draw_border(PLOT_A_CENTER, Color(0.4, 0.8, 0.5, 0.5))
+	var tier := GuildPlotExpander.load_tier(_own_guild_id())
+	_apply_plot_tier(tier)
+	_wire_district_expander()
 
-	# Plot B: seeded neighbour, READ ONLY.
+	# Plot B: seeded neighbour, READ ONLY (fixed at tier-0 geometry).
 	_builder_b = GuildBuilder.new()
 	_builder_b.name = "GuildBuilderB"
 	add_child(_builder_b)
-	_builder_b.bind(self, _shared_camera(), _shared_viewport(), NEIGHBOR_GID, _obstacles_for(PLOT_B_CENTER), PLOT_HALF_X, PLOT_HALF_Z, true, PLOT_B_CENTER.x, PLOT_B_CENTER.z)
+	_builder_b.bind(self, _shared_camera(), _shared_viewport(), NEIGHBOR_GID, _obstacles_for(PLOT_B_CENTER), PLOT_B_HALF_X, PLOT_B_HALF_Z, true, PLOT_B_CENTER.x, PLOT_B_CENTER.z)
 	_draw_border(PLOT_B_CENTER, Color(0.8, 0.4, 0.4, 0.5))
 
 
@@ -106,12 +135,61 @@ func _obstacles_for(center: Vector3) -> Array:
 	return [{"pos": center, "radius": 0.0}]
 
 
+## Phase 2 — render the own guild's District plot at its tier: enlarge the
+## shared ground, grow plot A outward (inner edge pinned at the aisle), redraw
+## its border, and update the builder's bounds. Called on setup and on each
+## district expansion. Plot B is untouched (fixed neighbour).
+func _apply_plot_tier(tier: int) -> void:
+	var geom: Dictionary = district_geometry(tier)
+	_resize_ground(float(geom["ground_half_x"]) * 2.0, float(geom["ground_half_z"]) * 2.0)
+	var center := Vector3(float(geom["a_center_x"]), 0.0, 0.0)
+	if _border_a != null and is_instance_valid(_border_a):
+		_border_a.queue_free()
+	_border_a = _draw_border(center, Color(0.4, 0.8, 0.5, 0.5), float(geom["build_half_x"]), float(geom["build_half_z"]))
+	if _builder_a == null:
+		_builder_a = GuildBuilder.new()
+		_builder_a.name = "GuildBuilderA"
+		add_child(_builder_a)
+		_builder_a.bind(self, _shared_camera(), _shared_viewport(), _own_guild_id(), _obstacles_for(center), float(geom["build_half_x"]), float(geom["build_half_z"]), false, float(geom["a_center_x"]), 0.0)
+	else:
+		# Already bound: shift the bounds outward (never into the aisle).
+		_builder_a._origin_x = float(geom["a_center_x"])
+		_builder_a._ground_half_x = float(geom["build_half_x"])
+		_builder_a._ground_half_z = float(geom["build_half_z"])
+
+
+## Phase 2 — hook the placed District Expander's signal so the plot grows the
+## moment a tier is paid for (no reload required).
+func _wire_district_expander() -> void:
+	var expander = get_node_or_null("DistrictExpander")
+	if expander != null and expander.has_signal("plot_expanded"):
+		expander.plot_expanded.connect(_apply_plot_tier)
+
+
+## Resize the shared DistrictGround mesh + collision to the given extents.
+func _resize_ground(gx: float, gz: float) -> void:
+	var ground := get_node_or_null("DistrictGround") as StaticBody3D
+	if ground == null:
+		return
+	var mi := ground.get_node_or_null("MeshInstance3D") as MeshInstance3D
+	if mi != null:
+		var m := BoxMesh.new()
+		m.size = Vector3(gx, 0.4, gz)
+		mi.mesh = m
+	var cs := ground.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if cs != null:
+		var s := BoxShape3D.new()
+		s.size = Vector3(gx, 0.4, gz)
+		cs.shape = s
+
+
 ## Draw a flat bordered rectangle on the ground marking a plot's extent.
-func _draw_border(center: Vector3, col: Color) -> void:
+## Returns the mesh so callers can replace it when the plot grows.
+func _draw_border(center: Vector3, col: Color, half_x: float = 20.0, half_z: float = 26.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "PlotBorder"
 	var ring := BoxMesh.new()
-	ring.size = Vector3(PLOT_HALF_X * 2.0, 0.05, PLOT_HALF_Z * 2.0)
+	ring.size = Vector3(half_x * 2.0, 0.05, half_z * 2.0)
 	mi.mesh = ring
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
@@ -120,6 +198,7 @@ func _draw_border(center: Vector3, col: Color) -> void:
 	mi.position = center + Vector3(0, 0.03, 0)
 	add_child(mi)
 	_plot_borders.append(mi)
+	return mi
 
 
 # --- public accessors (used by tests / future HUD) ---------------------------

@@ -36,7 +36,7 @@ const BUILD_PIECES := {
 	# gathered in the Guild Resource Zone). A piece with only `costs` has no
 	# personal-wallet Floor-piece price.
 	"wall":    {"label": "Wall",        "scene": "", "primitive": "box",    "tint": Color(0.7, 0.7, 0.75), "footprint": 1.0, "ghost_tint": Color(0.7, 0.7, 0.75, 0.45), "costs": {"stone": 2}},
-	"banner":  {"label": "Banner",      "scene": "", "primitive": "box",    "tint": Color(0.8, 0.2, 0.2),  "footprint": 0.8, "ghost_tint": Color(0.8, 0.2, 0.2, 0.45)},
+	"banner":  {"label": "Banner",      "scene": "", "primitive": "box",    "tint": Color(0.8, 0.2, 0.2),  "footprint": 0.8, "ghost_tint": Color(0.8, 0.2, 0.2, 0.45), "costs": {"cloth": 1}},
 	"planter": {"label": "Planter",     "scene": "", "primitive": "cyl",    "tint": Color(0.3, 0.55, 0.32), "footprint": 1.0, "ghost_tint": Color(0.3, 0.55, 0.32, 0.45), "costs": {"timber": 1}},
 	"lamp":    {"label": "Lamp",        "scene": "", "primitive": "cyl",    "tint": Color(0.95, 0.85, 0.4), "footprint": 0.7, "ghost_tint": Color(0.95, 0.85, 0.4, 0.45), "costs": {"ore": 1}},
 	# Phase 1 resource gathering — Floor pieces are built from Bricks (4 Bricks

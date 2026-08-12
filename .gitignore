@@ -3,6 +3,13 @@
 .vsmux/
 *.translation
 
+# Godot generated per-script UID caches (auto-derived, not authored content)
+*.gd.uid
+
+# Scratch diagnostic / integration-test tools (not authored game content)
+tools/_diag_*.gd
+tools/_itest_*.gd
+
 # OS / Editor temporary files
 .DS_Store
 Thumbs.db

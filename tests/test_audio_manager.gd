@@ -1,12 +1,11 @@
 extends SceneTree
 
 ## =============================================================================
-## WALL PASS — AUDIO MANAGER + FORTIFIED GATES (2026-08-12)
+## WALL PASS + PER-REGION AUDIO — AUDIO MANAGER + FORTIFIED GATES (2026-08-12)
 ##
-## Covers the rebuilt region-ambient audio (safe vs wilds beds crossfaded on
-## WorldManager.region_entered, procedural gust sting) and the wall/gate visual
-## pass (a root-weave arch at each of the 4 WildsGate positions + wall-line and
-## corner lamp posts in the hub env).
+## Covers the region-ambient audio (per-nation safe beds, per-wilds signatures,
+## distant-call layer, gust sting), WorldManager wiring, and the wall/gate
+## visual pass (root-weave arch at each WildsGate + wall-line/corner lamps).
 ##
 ## Style A (scene harness via _live_count_runner): the autoloads ARE registered,
 ## so /root/AudioManager is live and WorldManager.enter_region's wiring can be
@@ -15,6 +14,16 @@ extends SceneTree
 
 const AudioManagerScript = preload("res://scripts/systems/audio_manager.gd")
 const RegionData = preload("res://scripts/systems/region_data.gd")
+
+const KEY_SAFE_STONEWARREN := "safe_stonewarren"
+const KEY_SAFE_EMBERHOLD := "safe_emberhold"
+const KEY_SAFE_MIRRORFEN := "safe_mirrorfen"
+const KEY_SAFE_KITEHOLLOW := "safe_kitehollow"
+const KEY_SAFE_VOLTSPIRE := "safe_voltspire"
+const KEY_SAFE_DAWNVAULT := "safe_dawnvault"
+const KEY_WILDS := "wilds"
+const KEY_ASH := "ash"
+const KEY_FEN := "fen"
 
 static var _passed: int = 0
 static var _failed: int = 0
@@ -40,10 +49,13 @@ static func _assert(cond: bool, msg: String) -> void:
 static func run_all_tests() -> void:
 	_passed = 0
 	_failed = 0
-	print("=== WALL PASS: AUDIO MANAGER + FORTIFIED GATES ===")
+	print("=== PER-REGION AUDIO: AUDIO MANAGER + FORTIFIED GATES ===")
 	test_autoload_present()
 	test_bed_crossfade_direct()
 	test_beds_are_distinct()
+	test_per_nation_beds()
+	test_call_layers()
+	test_spectrum_bands()
 	test_gust_stream_exists()
 	test_enter_region_wiring()
 	test_region_data_classification()
@@ -68,9 +80,12 @@ static func test_autoload_present() -> void:
 	_assert(am.has_method("set_ambient"), "AudioManager exposes set_ambient")
 	_assert(am.has_method("play_gust"), "AudioManager exposes play_gust")
 	_assert(am.has_method("is_safe_bed_active"), "AudioManager exposes is_safe_bed_active")
-	_assert(am.get("_bed_safe") != null and am.get("_bed_wilds") != null,
+	_assert(am.has_method("get_current_bed_key"), "AudioManager exposes get_current_bed_key")
+	_assert(am.has_method("get_bed_stream"), "AudioManager exposes get_bed_stream")
+	_assert(am.has_method("get_call_layer"), "AudioManager exposes get_call_layer")
+	_assert(am.get_bed_stream("wilds") != null and am.get_bed_stream("safe") != null,
 		"safe + wilds ambient beds synthesised at _ready")
-	_assert(am.get("_bed_ash") != null and am.get("_bed_fen") != null,
+	_assert(am.get_bed_stream("ash") != null and am.get_bed_stream("fen") != null,
 		"ash + fen ambient beds synthesised at _ready")
 
 
@@ -80,41 +95,44 @@ static func test_bed_crossfade_direct() -> void:
 		return
 	am.set_ambient("stonewarren")
 	_assert(am.is_safe_bed_active(), "stonewarren (safe zone) drives the safe bed")
-	_assert(am.get_current_bed_key() == "safe", "stonewarren bed key is 'safe'")
+	_assert(am.get_current_bed_key() == KEY_SAFE_STONEWARREN,
+		"stonewarren bed key is 'safe_stonewarren'")
 	am.set_ambient("hollow_wilds")
 	_assert(not am.is_safe_bed_active(), "hollow_wilds (wilds) drives the wilds bed")
-	_assert(am.get_current_bed_key() == "wilds", "hollow_wilds bed key is 'wilds'")
+	_assert(am.get_current_bed_key() == KEY_WILDS, "hollow_wilds bed key is 'wilds'")
 	am.set_ambient("ash_reaches")
 	_assert(not am.is_safe_bed_active(), "ash_reaches drives a wilds-class bed")
-	_assert(am.get_current_bed_key() == "ash", "ash_reaches bed key is 'ash'")
+	_assert(am.get_current_bed_key() == KEY_ASH, "ash_reaches bed key is 'ash'")
 	am.set_ambient("root_fen")
 	_assert(not am.is_safe_bed_active(), "root_fen drives a wilds-class bed")
-	_assert(am.get_current_bed_key() == "fen", "root_fen bed key is 'fen'")
-	# Same-bed call is a no-op: still safe after a second nation.
+	_assert(am.get_current_bed_key() == KEY_FEN, "root_fen bed key is 'fen'")
+	# Same-bed call is a no-op: still safe after a second visit to the nation.
 	am.set_ambient("stonewarren")
-	am.set_ambient("emberhold")
+	am.set_ambient("stonewarren")
 	_assert(am.is_safe_bed_active(), "same-bed nation call is a stable no-op")
+	# A different nation has its own bed — still safe, different signature.
+	am.set_ambient("emberhold")
+	_assert(am.is_safe_bed_active(), "emberhold (safe zone) drives a safe bed")
+	_assert(am.get_current_bed_key() == KEY_SAFE_EMBERHOLD,
+		"emberhold bed key is 'safe_emberhold'")
 	# Unknown region falls back hostile (safer than looping warm into danger).
 	am.set_ambient("not_a_real_region")
 	_assert(not am.is_safe_bed_active(), "unknown region falls back to the wilds bed")
-	_assert(am.get_current_bed_key() == "wilds", "unknown region bed key is 'wilds'")
+	_assert(am.get_current_bed_key() == KEY_WILDS, "unknown region bed key is 'wilds'")
 
 
 static func test_beds_are_distinct() -> void:
 	var am := _autoload()
 	if am == null:
 		return
-	var safe: AudioStreamWAV = am.get("_bed_safe")
-	var wilds: AudioStreamWAV = am.get("_bed_wilds")
-	var ash: AudioStreamWAV = am.get("_bed_ash")
-	var fen: AudioStreamWAV = am.get("_bed_fen")
-	_assert(safe != null and wilds != null and ash != null and fen != null,
-		"all four beds exist")
-	if safe == null or wilds == null or ash == null or fen == null:
-		return
-	var groups := [
-		["safe", safe], ["wilds", wilds], ["ash", ash], ["fen", fen],
-	]
+	var groups := []
+	for key in [KEY_SAFE_STONEWARREN, KEY_WILDS, KEY_ASH, KEY_FEN,
+			KEY_SAFE_EMBERHOLD, KEY_SAFE_MIRRORFEN, KEY_SAFE_KITEHOLLOW,
+			KEY_SAFE_VOLTSPIRE, KEY_SAFE_DAWNVAULT]:
+		var s: AudioStreamWAV = am.get_bed_stream(key)
+		_assert(s != null, "bed '%s' exists" % key)
+		if s != null:
+			groups.append([key, s])
 	# Pairwise: every bed's audio data differs from every other bed's.
 	for i in groups.size():
 		for j in range(i + 1, groups.size()):
@@ -125,6 +143,69 @@ static func test_beds_are_distinct() -> void:
 	# Ash is louder than fen (harsh vs muffled) — level ordering sanity.
 	_assert(am.get("_db_for").call("ash") > am.get("_db_for").call("fen"),
 		"ash bed mixed louder than the muffled fen bed")
+
+
+static func test_per_nation_beds() -> void:
+	var am := _autoload()
+	if am == null:
+		return
+	# Every one of the six nations resolves to its own safe bed key.
+	var expect := {
+		"stonewarren": KEY_SAFE_STONEWARREN,
+		"emberhold": KEY_SAFE_EMBERHOLD,
+		"mirrorfen": KEY_SAFE_MIRRORFEN,
+		"kitehollow": KEY_SAFE_KITEHOLLOW,
+		"voltspire": KEY_SAFE_VOLTSPIRE,
+		"dawnvault": KEY_SAFE_DAWNVAULT,
+	}
+	for region in expect:
+		am.set_ambient(region)
+		_assert(am.is_safe_bed_active(), "%s stays a safe bed" % region)
+		_assert(am.get_current_bed_key() == expect[region],
+			"%s bed key is '%s' (got '%s')" % [region, expect[region], am.get_current_bed_key()])
+
+
+static func test_call_layers() -> void:
+	var am := _autoload()
+	if am == null:
+		return
+	# Wilds beds each carry a distant-call layer; safe beds have none.
+	for key in [KEY_WILDS, KEY_ASH, KEY_FEN]:
+		var layer: AudioStreamWAV = am.get_call_layer(key)
+		_assert(layer != null, "%s has a distant-call layer" % key)
+		_assert(layer != null and layer.data.size() > 0, "%s call layer has data" % key)
+	_assert(am.get_call_layer("safe") == null, "safe bed has no call layer")
+	_assert(am.get_call_layer("safe_stonewarren") == null,
+		"nation beds have no call layer")
+	# Layers are distinct from their bed (a separate track, not baked in).
+	var wilds_bed: AudioStreamWAV = am.get_bed_stream(KEY_WILDS)
+	var wilds_layer: AudioStreamWAV = am.get_call_layer(KEY_WILDS)
+	if wilds_bed != null and wilds_layer != null:
+		_assert(wilds_bed.data != wilds_layer.data,
+			"wilds call layer is a separate track from the bed")
+
+
+static func test_spectrum_bands() -> void:
+	var am := _autoload()
+	if am == null:
+		return
+	# Dominant-frequency sanity: each bed's spectral centre matches its design.
+	# fen is built sub-100 Hz (73/98 partials + lowpass) => dominant < ~100 Hz.
+	# safe beds are built at/above 110 Hz => dominant >= ~100 Hz.
+	var fen: AudioStreamWAV = am.get_bed_stream(KEY_FEN)
+	var safe: AudioStreamWAV = am.get_bed_stream(KEY_SAFE_STONEWARREN)
+	if fen != null:
+		var f := _dominant_freq_hz(fen)
+		_assert(f < 100.0, "fen bed dominant freq %.1f Hz is below 100 (muffled)" % f)
+	if safe != null:
+		var s := _dominant_freq_hz(safe)
+		_assert(s >= 100.0, "safe bed dominant freq %.1f Hz is at/above 100" % s)
+	# Voltspire hum is a 60 Hz mains stack — dominant near the low harmonics.
+	var volt: AudioStreamWAV = am.get_bed_stream(KEY_SAFE_VOLTSPIRE)
+	if volt != null:
+		var v := _dominant_freq_hz(volt)
+		_assert(v < 300.0 and v >= 40.0,
+			"voltspire hum dominant %.1f Hz sits in the mains range" % v)
 
 
 static func test_gust_stream_exists() -> void:
@@ -162,9 +243,30 @@ static func test_region_data_classification() -> void:
 	# Sanity: the bed picker's classification matches RegionData (so a future
 	# zone added to RegionData is classified by the same source of truth).
 	_assert(RegionData.is_safe_zone("stonewarren"), "stonewarren safe in RegionData")
+	_assert(RegionData.is_safe_zone("emberhold"), "emberhold safe in RegionData")
+	_assert(RegionData.is_safe_zone("voltspire"), "voltspire safe in RegionData")
 	_assert(not RegionData.is_safe_zone("hollow_wilds"), "hollow_wilds wilds in RegionData")
 	_assert(not RegionData.is_safe_zone("ash_reaches"), "ash_reaches wilds in RegionData")
 	_assert(not RegionData.is_safe_zone("root_fen"), "root_fen wilds in RegionData")
+
+
+## Approximate the dominant frequency of a stream: count zero crossings over
+## the second half (steady-state, past the 0..1 loop envelope fade) and divide
+## by two. Good enough to classify a bed's band (sub-100 vs >=100 Hz).
+static func _dominant_freq_hz(stream: AudioStreamWAV) -> float:
+	var data: PackedByteArray = stream.data
+	var n := data.size() / 2
+	var start := n / 2
+	var crossings := 0
+	var prev := 0
+	for i in range(start, n):
+		var s := data.decode_s16(i * 2)
+		var cur := 1 if s >= 0 else -1
+		if cur != prev:
+			crossings += 1
+		prev = cur
+	var seconds := float(n - start) / float(stream.mix_rate)
+	return (float(crossings) / seconds) / 2.0
 
 
 # -----------------------------------------------------------------------------

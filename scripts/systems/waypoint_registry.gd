@@ -37,26 +37,36 @@ static var WAYPOINTS: Dictionary = {
 		"display_name": "Stonewarren Gate",
 		"region_id": "stonewarren",
 		"position": Vector2(256, 300),
+		"world_position": Vector3(7, 0, -3),
 	},
 	# --- The built wilds zones' Shard Beacons (Genshin reach-to-unlock anchors) ---
 	# One per walkable zone, placed at the fringe the player arrives through.
 	# Positions aligned with RegionData.MAP_POSITIONS so the world map shows each
 	# beacon on its region's authored spot. These are the NON-glide waypoints;
 	# the sinkhole below stays a separate secret (glide-gated) spot.
+	#
+	# world_position is the IN-WORLD landing spot next to the beacon (the same
+	# coords as the ShardBeacon node in each zone scene). FastTravel feeds it
+	# through the existing spawn-override handoff so a teleport lands the player
+	# at the beacon, not the region's default fringe. Vector3.ZERO = no override
+	# (use the destination scene's default spawn).
 	"hollow_wilds_beacon": {
 		"display_name": "Hollow Wilds Beacon",
 		"region_id": "hollow_wilds",
 		"position": Vector2(256, 180),
+		"world_position": Vector3(0, 0, -46),
 	},
 	"ash_reaches_beacon": {
 		"display_name": "Ash Reaches Beacon",
 		"region_id": "ash_reaches",
 		"position": Vector2(256, 60),
+		"world_position": Vector3(0, 0, 47),
 	},
 	"root_fen_beacon": {
 		"display_name": "Root Fen Beacon",
 		"region_id": "root_fen",
 		"position": Vector2(60, 300),
+		"world_position": Vector3(47, 0, 0),
 	},
 	# --- Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): glide-gated waypoints (Metroidvania gates) -------------
 	# Both are only reachable once the glide ability is unlocked. Discovering or
@@ -100,6 +110,13 @@ static func get_region_id(id: String) -> String:
 ## The world-space landing anchor for `id`.
 static func get_position(id: String) -> Vector2:
 	return get_waypoint(id).get("position", NONE_POSITION)
+
+
+## The in-world landing spot for a fast travel (1 unit = 1 m, glTF Y-up): where
+## the destination scene should place the player — normally beside the waypoint's
+## ShardBeacon. Vector3.ZERO means "no override — use the scene default spawn".
+static func get_world_position(id: String) -> Vector3:
+	return get_waypoint(id).get("world_position", Vector3.ZERO)
 
 
 ## Whether reaching this waypoint requires the glide ability (Section 22 - MOVEMENT ABILITIES,

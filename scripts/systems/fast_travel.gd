@@ -105,6 +105,13 @@ func can_travel_to(id: String) -> bool:
 ## waypoint). Returns false if undiscovered, or if combat is active (blocked).
 ## On success, changes the active region via WorldManager and records the
 ## landing position.
+##
+## Landing: the waypoint's authored world_position is handed to the destination
+## scene through the existing spawn-override handoff (the same one the wilds
+## gates use), so a teleport drops the player beside the beacon instead of the
+## region's default fringe. Only set when the region actually changes (a
+## same-region re-travel must not leave a stale override for the next scene
+## swap) and never when the waypoint has no world_position.
 func travel_to(id: String) -> bool:
 	if not can_travel_to(id):
 		return false
@@ -114,7 +121,13 @@ func travel_to(id: String) -> bool:
 	var region_id := WaypointRegistry.get_region_id(resolved)
 	if region_id.is_empty():
 		return false
-	if not _gm().travel_to(region_id):
+	var gm := _gm()
+	var current: String = gm.get_current_region_id() if gm.has_method("get_current_region_id") else ""
+	var world_landing: Vector3 = WaypointRegistry.get_world_position(resolved)
+	if region_id != current and world_landing != Vector3.ZERO and gm.has_method("consume_world_spawn_override"):
+		gm.world_spawn_override = world_landing
+	if not gm.travel_to(region_id):
+		gm.world_spawn_override = Vector3.ZERO
 		return false
 	last_travel_waypoint = resolved
 	last_travel_region = region_id

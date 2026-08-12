@@ -73,6 +73,9 @@ static func run_all_tests() -> void:
 	print()
 
 	test_glide_gate_aether_rift()
+	print()
+
+	test_fast_travel_lands_at_waypoint()
 
 
 # -----------------------------------------------------------------------------
@@ -86,6 +89,7 @@ static func _reset_state() -> void:
 	GameManager.world_manager.reset()
 	GameManager.combat_active = false
 	GameManager.set_player_flag("unlocked_glide", false)
+	GameManager.world_spawn_override = Vector3.ZERO
 
 
 # -----------------------------------------------------------------------------
@@ -354,6 +358,35 @@ static func test_glide_gate_aether_rift() -> void:
 	GameManager.set_player_flag("unlocked_glide", false)
 	assert_true(GameManager.travel_to("emberhold"),
 		"non-glide-gated region still enterable without glide")
+	_reset_state()
+	print("PASS")
+
+
+static func test_fast_travel_lands_at_waypoint() -> void:
+	print("--- Test 13: Fast travel hands the beacon landing to the destination ---")
+	_reset_state()
+	var ft := FastTravel.new()
+	assert_true(ft.discover_waypoint("ash_reaches_beacon"), "discover the ash_reaches beacon")
+	# Cross-region travel: park in Stonewarren, teleport to the Ash Reaches beacon.
+	assert_true(GameManager.travel_to("stonewarren"), "park in stonewarren")
+	GameManager.world_spawn_override = Vector3.ZERO
+	assert_true(ft.travel_to("ash_reaches_beacon"), "travel to ash_reaches_beacon")
+	assert_equals(GameManager.get_current_region_id(), "ash_reaches", "region switched to ash_reaches")
+	assert_equals(GameManager.world_spawn_override, Vector3(0, 0, 47),
+		"spawn override set to the beacon's world landing")
+	# Same-region re-travel: accepted, but must NOT leave a stale override for
+	# the next scene swap (the destination is already loaded).
+	GameManager.world_spawn_override = Vector3.ZERO
+	assert_true(ft.travel_to("ash_reaches_beacon"), "same-region re-travel accepted")
+	assert_equals(GameManager.world_spawn_override, Vector3.ZERO,
+		"no stale override for a same-region re-travel")
+	# A waypoint without an authored world landing (emberhold) never sets one.
+	GameManager.world_spawn_override = Vector3.ZERO
+	assert_true(ft.discover_waypoint("emberhold_spire"), "discover emberhold_spire")
+	assert_true(GameManager.travel_to("ash_reaches"), "park in ash_reaches")
+	assert_true(ft.travel_to("emberhold_spire"), "travel to emberhold_spire")
+	assert_equals(GameManager.world_spawn_override, Vector3.ZERO,
+		"no override for a waypoint without a world_position")
 	_reset_state()
 	print("PASS")
 

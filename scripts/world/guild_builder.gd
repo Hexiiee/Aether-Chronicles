@@ -31,10 +31,14 @@ signal placement_rejected(reason: String)
 # scene/primitive is expected (scene wins if both set).
 const BUILD_PIECES := {
 	"bench":   {"label": "Guild Bench", "scene": "res://scenes/world/guild_bench.tscn", "primitive": "", "tint": Color(0.6, 0.45, 0.28), "footprint": 1.4, "ghost_tint": Color(0.6, 0.45, 0.28, 0.45)},
-	"wall":    {"label": "Wall",        "scene": "", "primitive": "box",    "tint": Color(0.7, 0.7, 0.75), "footprint": 1.0, "ghost_tint": Color(0.7, 0.7, 0.75, 0.45)},
+	# Phase 2 material costs: wall needs Stone, planter needs Timber, lamp needs
+	# Ore — all drawn from the guild's shared resource stockpile (GuildData.resources,
+	# gathered in the Guild Resource Zone). A piece with only `costs` has no
+	# personal-wallet Floor-piece price.
+	"wall":    {"label": "Wall",        "scene": "", "primitive": "box",    "tint": Color(0.7, 0.7, 0.75), "footprint": 1.0, "ghost_tint": Color(0.7, 0.7, 0.75, 0.45), "costs": {"stone": 2}},
 	"banner":  {"label": "Banner",      "scene": "", "primitive": "box",    "tint": Color(0.8, 0.2, 0.2),  "footprint": 0.8, "ghost_tint": Color(0.8, 0.2, 0.2, 0.45)},
-	"planter": {"label": "Planter",     "scene": "", "primitive": "cyl",    "tint": Color(0.3, 0.55, 0.32), "footprint": 1.0, "ghost_tint": Color(0.3, 0.55, 0.32, 0.45)},
-	"lamp":    {"label": "Lamp",        "scene": "", "primitive": "cyl",    "tint": Color(0.95, 0.85, 0.4), "footprint": 0.7, "ghost_tint": Color(0.95, 0.85, 0.4, 0.45)},
+	"planter": {"label": "Planter",     "scene": "", "primitive": "cyl",    "tint": Color(0.3, 0.55, 0.32), "footprint": 1.0, "ghost_tint": Color(0.3, 0.55, 0.32, 0.45), "costs": {"timber": 1}},
+	"lamp":    {"label": "Lamp",        "scene": "", "primitive": "cyl",    "tint": Color(0.95, 0.85, 0.4), "footprint": 0.7, "ghost_tint": Color(0.95, 0.85, 0.4, 0.45), "costs": {"ore": 1}},
 	# Phase 1 resource gathering — Floor pieces are built from Bricks (4 Bricks
 	# auto-combine into 1 Floor in the PlayerWallet). Placing one consumes 1 Floor
 	# piece (see _pay_cost). Reuses the generic ghost/overlap/placement pipeline.
@@ -257,19 +261,36 @@ func _is_valid_placement(pos: Vector3) -> bool:
 # PLACEMENT
 # -----------------------------------------------------------------------------
 
-## Pay a piece's Floor-piece cost from the PlayerWallet before placing. Pieces
-## without a `cost` (or cost <= 0) are free and always pass. A piece with a cost
-## only places when the wallet holds enough Floor pieces; otherwise false is
-## returned (placement_rejected("insufficient_floor") is emitted by the caller).
-## Returns true when placement is allowed to proceed.
+## Pay a piece's costs before placing: an optional personal-wallet Floor-piece
+## price (`cost`) AND/OR a guild resource-stockpile price (`costs`, e.g.
+## {"stone": 2}). Pieces with neither are free and always pass. Both parts are
+## checked for affordability FIRST (nothing is spent on a failed check), then
+## spent — so a piece can never partially consume the wallet when the guild pool
+## is short. Returns true when placement is allowed to proceed.
 func _pay_cost(piece_id: String) -> bool:
-	var cost := int(BUILD_PIECES.get(piece_id, {}).get("cost", 0))
-	if cost <= 0:
+	var spec: Dictionary = BUILD_PIECES.get(piece_id, {})
+	var floor_cost := int(spec.get("cost", 0))
+	var res_costs: Dictionary = spec.get("costs", {})
+	if floor_cost <= 0 and res_costs.is_empty():
 		return true
 	var gm: Node = Engine.get_main_loop().root.get_node_or_null("GameManager")
-	if gm == null or gm.wallet == null:
-		return false
-	return gm.wallet.spend_floor_pieces(cost)
+	var g_mgr: Node = Engine.get_main_loop().root.get_node_or_null("GuildManager")
+	# Affordability pass (atomic — no spending yet).
+	if floor_cost > 0:
+		if gm == null or gm.wallet == null or gm.wallet.floor_pieces < floor_cost:
+			return false
+	if not res_costs.is_empty():
+		if g_mgr == null or g_mgr.current == null:
+			return false
+		for rkey in res_costs.keys():
+			if g_mgr.current.get_resource(rkey) < int(res_costs[rkey]):
+				return false
+	# Spend pass.
+	if floor_cost > 0:
+		gm.wallet.spend_floor_pieces(floor_cost)
+	for rkey in res_costs.keys():
+		g_mgr.current.spend_resource(rkey, int(res_costs[rkey]))
+	return true
 
 
 ## Confirm placement at the ghost's current position. Returns the placed node,

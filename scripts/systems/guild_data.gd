@@ -68,6 +68,13 @@ var created_at: int = 0
 var members: Dictionary = {}            # profile_id(String) -> member Dictionary
 var guild_xp: int = 0
 var treasury: int = 0                   # pooled guild currency (PlayerWallet.guild_treasury mirror)
+# Resource stockpile (Phase 2 — Guild Resource Zone). Shared guild pool, keyed
+# by resource name ("stone", "timber", "ore", ...): gathered by members in the
+# Resource Zone / Guild House and spent by the free-form builder's BUILD_PIECES
+# costs. Deliberately NOT the personal wallet — building a guild is a guild
+# activity, so the pool lives on GuildData and merges across the P2P mesh like
+# treasury (higher wins on merge — each peer holds a full balance copy).
+var resources: Dictionary = {}
 
 
 # -----------------------------------------------------------------------------
@@ -104,6 +111,7 @@ func to_dict() -> Dictionary:
 		"created_at": created_at,
 		"guild_xp": guild_xp,
 		"treasury": treasury,
+		"resources": resources.duplicate(),
 		"members": m,
 	}
 
@@ -115,6 +123,9 @@ func from_dict(d: Dictionary) -> void:
 	created_at = int(d.get("created_at", 0))
 	guild_xp = int(d.get("guild_xp", 0))
 	treasury = int(d.get("treasury", 0))
+	resources = {}
+	for rkey in d.get("resources", {}).keys():
+		resources[rkey] = int(d["resources"][rkey])
 	members = {}
 	for pid in d.get("members", {}).keys():
 		var src: Dictionary = d["members"][pid]
@@ -202,6 +213,34 @@ func get_level() -> int:
 # TECH TREE (convenience/economy ONLY — never combat stats)
 # -----------------------------------------------------------------------------
 
+# --- GUILD RESOURCE STOCKPILE (Phase 2 — Resource Zone) ----------------------
+# Shared guild pool keyed by resource name. Mirrors treasury's merge semantics
+# (higher wins on merge) so member gathers never double-count across the mesh.
+
+## Current stockpile of a resource (0 if never gathered).
+func get_resource(key: String) -> int:
+	return int(resources.get(key, 0))
+
+
+## Add gathered resources to the shared stockpile. Returns the amount actually
+## added (0 for <= 0 or an empty key).
+func add_resource(key: String, amount: int) -> int:
+	var n := int(amount)
+	if key == "" or n <= 0:
+		return 0
+	resources[key] = get_resource(key) + n
+	return n
+
+
+## Spend `amount` of a resource from the shared stockpile. Returns false (and
+## spends nothing) if underfunded.
+func spend_resource(key: String, amount: int) -> bool:
+	if key == "" or amount < 0 or get_resource(key) < amount:
+		return false
+	resources[key] = get_resource(key) - amount
+	return true
+
+
 func get_tech_bonus() -> Dictionary:
 	var lvl := get_level()
 	return TECH_TREE.get(lvl, TECH_TREE[1]).duplicate()
@@ -240,6 +279,12 @@ func merge_from(other: GuildData) -> bool:
 	if other.treasury > treasury:
 		treasury = other.treasury
 		changed = true
+	# Resources: higher wins per key (full-balance semantics, same as treasury).
+	for rkey in other.resources.keys():
+		var oc: int = int(other.resources[rkey])
+		if oc > get_resource(rkey):
+			resources[rkey] = oc
+			changed = true
 	if name.is_empty() and not other.name.is_empty():
 		name = other.name
 		changed = true

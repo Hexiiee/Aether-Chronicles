@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://scripts/world/guild_build_trigger.gd" id="7_build"]
 [ext_resource type="Script" path="res://scripts/world/guild_district_portal.gd" id="8_districtportal"]
 [ext_resource type="Script" path="res://scripts/world/guild_board_post.gd" id="9_board"]
+[ext_resource type="Script" path="res://scripts/world/guild_resource_zone_portal.gd" id="10_resport"]
+[ext_resource type="Script" path="res://scripts/world/guild_plot_expander.gd" id="11_plot"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(80, 0.4, 60)
@@ -124,6 +126,24 @@ script = ExtResource("8_districtportal")
 [node name="GuildBoardPost" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 2)
 script = ExtResource("9_board")
+
+[node name="ResourceZonePortal" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -4)
+script = ExtResource("10_resport")
+
+[node name="PortalRing" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/World3DStage/ResourceZonePortal"]
+mesh = SubResource("TorusMesh_districtportal")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+material_override = SubResource("StandardMaterial3D_districtportal")
+
+[node name="PlotExpander" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 8)
+script = ExtResource("11_plot")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/World3DStage/PlotExpander"]
+mesh = SubResource("CylinderMesh_tree")
+material_override = SubResource("StandardMaterial3D_tree")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 
 
 [node name="PortalRing" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/World3DStage/GuildDistrictPortal"]

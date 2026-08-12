@@ -11,13 +11,19 @@ class_name GuildResourceNode
 # farmed infinitely without a respawn (respawn is out of scope for the slice).
 # =============================================================================
 
-## How much this node yields to the guild treasury per harvest.
+## How much this node yields per harvest.
 @export var yield_amount: int = 50
 @export var resource_label: String = "Timber"
+## Optional shared-pool resource key ("stone", "timber", "ore", ...). When set,
+## the harvest adds to the guild's RESOURCE STOCKPILE (GuildData.resources) —
+## the Phase 2 Resource Zone economy. When empty, the legacy behavior holds:
+## the harvest adds straight to the guild treasury (currency pool).
+@export var resource_key: String = ""
 
 func _ready() -> void:
 	add_to_group("interactable")
-	prompt_text = "[E] Harvest %s (+%d Guild Resources)" % [resource_label, yield_amount]
+	var target: String = resource_key if resource_key != "" else "Guild Resources"
+	prompt_text = "[E] Harvest %s (+%d %s)" % [resource_label, yield_amount, target]
 	interacted.connect(_on_interacted)
 
 func _on_interacted(_interactable: Interactable) -> void:
@@ -27,9 +33,16 @@ func _on_interacted(_interactable: Interactable) -> void:
 	if guild_mgr == null or guild_mgr.current == null:
 		_show_hint("Join a guild to bank resources here.")
 		return
-	guild_mgr.current.treasury += yield_amount
-	guild_mgr._save_if_enabled()
-	_show_hint("Harvested %s — +%d Guild Resources (treasury now %d)." % [resource_label, yield_amount, guild_mgr.current.treasury])
+	if resource_key != "":
+		# Phase 2: add to the shared resource stockpile (persists + broadcasts via
+		# GuildManager, exactly like the treasury path below).
+		guild_mgr.add_resource(resource_key, yield_amount)
+		_show_hint("Harvested %s — +%d %s (stockpile now %d)." % [resource_label, yield_amount, resource_key.capitalize(), guild_mgr.get_resource(resource_key)])
+	else:
+		# Legacy: straight to the treasury currency pool.
+		guild_mgr.current.treasury += yield_amount
+		guild_mgr._save_if_enabled()
+		_show_hint("Harvested %s — +%d Guild Resources (treasury now %d)." % [resource_label, yield_amount, guild_mgr.current.treasury])
 	# Deplete: disable + dim so it reads as harvested. Respawn is a later slice.
 	enabled = false
 	prompt_text = "%s (harvested)" % resource_label

@@ -193,6 +193,13 @@ var _last_position: Vector3 = Vector3.ZERO
 const DIG_FILL_PER_METER := 0.1
 var dig_fill: float = 0.0
 
+## Phase 2 — optional harvest destination override. When set (a Callable with
+## no args returning bool), a full-gauge harvest calls it INSTEAD of banking a
+## Brick into the personal PlayerWallet — the Guild Resource Zone uses this to
+## convert delved distance into Ore for the shared guild pool. Empty Callable =
+## the default Brick-to-wallet behavior (unchanged).
+var dig_harvest_handler: Callable = Callable()
+
 @onready var dirt_particles: GPUParticles3D = $DirtParticles3D
 @onready var lantern_light: OmniLight3D = $LanternLight
 @onready var label_3d: Label3D = $Label3D
@@ -948,9 +955,16 @@ func _try_harvest_brick() -> bool:
 	if dig_fill < 1.0:
 		return false
 	var gm := get_node_or_null("/root/GameManager")
-	if gm == null or gm.wallet == null:
+	var ok := false
+	if dig_harvest_handler.is_valid():
+		# Phase 2: a hosting zone routes the harvest to its own sink (e.g. Ore
+		# into the guild pool). The handler returns whether it actually banked.
+		ok = bool(dig_harvest_handler.call())
+	elif gm != null and gm.wallet != null:
+		gm.wallet.add_bricks(1)
+		ok = true
+	if not ok:
 		return false
-	gm.wallet.add_bricks(1)
 	dig_fill = 0.0
 	dig_gauge_changed.emit(0.0)
 	dig_harvested.emit(1)

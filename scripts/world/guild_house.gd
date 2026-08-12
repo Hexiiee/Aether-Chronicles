@@ -17,10 +17,12 @@ const HUB_SCENE_PATH := "res://scenes/world/stonewarren_hub.tscn"
 const GuildDefense := preload("res://scripts/world/guild_defense.gd")
 const GuildBuilder := preload("res://scripts/world/guild_builder.gd")
 const GuildResourceNode := preload("res://scripts/world/guild_resource_node.gd")
+const GuildPlotExpander := preload("res://scripts/world/guild_plot_expander.gd")
 const ElementData := preload("res://scripts/systems/element_data.gd")
 
 @onready var camera_3d: Camera3D = $SubViewportContainer/SubViewport/World3DStage/Camera3D
 @onready var protagonist: Node3D = $SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D
+@onready var guild_ground: StaticBody3D = $SubViewportContainer/SubViewport/World3DStage/GuildGround
 @onready var back_btn: Button = $HUD/TopPanel/HBoxContainer/BackButton
 @onready var region_label: Label = $HUD/TopPanel/HBoxContainer/RegionLabel
 @onready var status_label: Label = $HUD/StatusPanel/StatusLabel
@@ -55,7 +57,9 @@ func _ready() -> void:
 	_update_region_label()
 	_update_status()
 	_setup_defense_visuals()
+	_apply_plot_tier(GuildPlotExpander.load_tier(_own_guild_id()))
 	_setup_builder()
+	_wire_plot_expander()
 	if protagonist != null:
 		protagonist.set_physics_process(true)
 
@@ -197,15 +201,19 @@ func _setup_defense_visuals() -> void:
 # Triggered by GuildBuildTrigger; reuses the same Interactable pattern.
 # -----------------------------------------------------------------------------
 
+func _own_guild_id() -> String:
+	var guild_mgr = get_node_or_null("/root/GuildManager")
+	if guild_mgr != null and guild_mgr.current != null:
+		return guild_mgr.current.guild_id
+	return "noguild"
+
+
 func _setup_builder() -> void:
 	var stage := get_node_or_null("SubViewportContainer/SubViewport/World3DStage")
 	var subvp := get_node_or_null("SubViewportContainer/SubViewport")
 	if stage == null or subvp == null:
 		return
-	var guild_mgr = get_node_or_null("/root/GuildManager")
-	var gid: String = "noguild"
-	if guild_mgr != null and guild_mgr.current != null:
-		gid = guild_mgr.current.guild_id
+	var gid := _own_guild_id()
 
 	_builder = GuildBuilder.new()
 	_builder.name = "GuildBuilder"
@@ -216,11 +224,45 @@ func _setup_builder() -> void:
 	for n in stage.get_children():
 		if n is Node3D and (n is GuildResourceNode or n.name == "BuildPad" or n.name == "GuildDefenseTrigger"):
 			obstacles.append({"pos": n.global_position, "radius": 1.5})
-	_builder.bind(stage, camera_3d, subvp, gid, obstacles)
+	# Bind with the plot's expanded buildable extents (tier-driven), so a grown
+	# plot actually lets the player build further out.
+	var spec: Dictionary = GuildPlotExpander.tier_spec(GuildPlotExpander.load_tier(gid))
+	_builder.bind(stage, camera_3d, subvp, gid, obstacles, float(spec["build_half_x"]), float(spec["build_half_z"]))
 	_builder.build_mode_changed.connect(func(_a, _p): _refresh_build_hud())
 	_builder.piece_placed.connect(func(_id, _pos): _refresh_build_hud())
 
 	_setup_build_hud()
+
+
+## Phase 2 — plot expansion: resize the physical ground + collision to the tier's
+## half-extents and re-bind the builder so its buildable bounds match. Called on
+## entry (restores a persisted tier) and on each GuildPlotExpander expansion.
+func _apply_plot_tier(tier: int) -> void:
+	var spec: Dictionary = GuildPlotExpander.tier_spec(tier)
+	var gx: float = float(spec["ground_half_x"]) * 2.0
+	var gz: float = float(spec["ground_half_z"]) * 2.0
+	if guild_ground != null:
+		var mi := guild_ground.get_node_or_null("MeshInstance3D") as MeshInstance3D
+		if mi != null:
+			var m := BoxMesh.new()
+			m.size = Vector3(gx, 0.4, gz)
+			mi.mesh = m
+		var cs := guild_ground.get_node_or_null("CollisionShape3D") as CollisionShape3D
+		if cs != null:
+			var s := BoxShape3D.new()
+			s.size = Vector3(gx, 0.4, gz)
+			cs.shape = s
+	if _builder != null:
+		_builder._ground_half_x = float(spec["build_half_x"])
+		_builder._ground_half_z = float(spec["build_half_z"])
+
+
+## Phase 2 — hook the placed PlotExpander's expansion signal so the ground +
+## builder grow the moment a tier is paid for (no reload required).
+func _wire_plot_expander() -> void:
+	var expander = get_node_or_null("SubViewportContainer/SubViewport/World3DStage/PlotExpander")
+	if expander != null and expander.has_signal("plot_expanded"):
+		expander.plot_expanded.connect(_apply_plot_tier)
 
 
 func _setup_build_hud() -> void:

@@ -1,0 +1,155 @@
+extends Node
+## =============================================================================
+## GUILD CAPTURE HARNESS (dev tool, not shipped)
+##
+## Captures the REAL Guild House world (after: resource portal + plot expander +
+## tier-2 expanded ground; before: run against the stashed original scene) and
+## the new Guild Resource Zone (stone nodes, ore veins, dig gauge). Saves the
+## actual root-viewport frame (world + HUD) so the HUD panels show.
+##
+## Windowed run:
+##   godot --path <project> res://_guild_capture.tscn -- mode=house outdir=C:/path
+##   godot --path <project> res://_guild_capture.tscn -- mode=zone  outdir=C:/path
+## =============================================================================
+
+var _mode := "house"
+var _outdir := "C:/Users/joshu/3D game/new-game-project/docs/screenshots"
+var _scratch_gid := ""
+
+const HOUSE_SHOTS := [
+	{"name": "g1_resource_portal", "pos": Vector3(-12, 0, -4), "cam": Vector3(-8, 5.5, 10), "look": Vector3(-12, 1.2, -4)},
+	{"name": "g2_plot_marker", "pos": Vector3(12, 0, 8), "cam": Vector3(17, 5.5, 2), "look": Vector3(12, 1.2, 8)},
+	{"name": "g3_house_wide", "pos": Vector3(0, 0, 6), "cam": Vector3(0, 15, 33), "look": Vector3(0, 0, 0)},
+]
+
+const ZONE_SHOTS := [
+	{"name": "z1_stone_nodes", "pos": Vector3(-14, 0, 14)},
+	{"name": "z2_ore_veins", "pos": Vector3(18, 0, 14)},
+	{"name": "z3_dig_gauge", "pos": Vector3(0, 0, 4)},
+]
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("mode="):
+			_mode = a.trim_prefix("mode=")
+		elif a.begins_with("outdir="):
+			_outdir = a.trim_prefix("outdir=")
+	# Defer so root finishes its own child-setup before we add the world scene
+	# (adding straight from _ready fails with "parent node is busy setting up
+	# children").
+	call_deferred("_call")
+
+
+func _call() -> void:
+	if _mode == "house":
+		_capture_house()
+	elif _mode == "zone":
+		_capture_zone()
+	else:
+		print("GUILD_CAPTURE: unknown mode " + _mode)
+		get_tree().quit(1)
+
+
+## A scratch guild so the portals / plot expander are active (they gate on
+## GuildManager.current). Persistence disabled so nothing leaks to the player's
+## real guild saves.
+func _setup_scratch_guild() -> void:
+	var g_mgr = get_node_or_null("/root/GuildManager")
+	if g_mgr == null:
+		return
+	g_mgr.persist_enabled = false
+	g_mgr.create_guild("capture_founder", "Capture Guild")
+	_scratch_gid = g_mgr.current.guild_id
+
+
+func _capture_house() -> void:
+	_setup_scratch_guild()
+	# Park the plot at tier 2 so the expanded ground + builder bounds show
+	# (the house reads this on _ready). Static helper on the expander script.
+	var expander_script = load("res://scripts/world/guild_plot_expander.gd")
+	if expander_script != null:
+		expander_script.save_tier(_scratch_gid, 2)
+
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		var wm: Node = gm.get("world_manager")
+		if wm != null:
+			wm.current_region_id = "guild_house"
+	var scene: PackedScene = load("res://scenes/world/guild_house.tscn")
+	var house: Node = scene.instantiate()
+	house.name = "GuildHouseLive"
+	get_tree().root.add_child(house)
+	for i in 60:
+		await get_tree().process_frame
+
+	if DisplayServer.get_name() == "headless":
+		print("GUILD_CAPTURE: headless — skipping frame capture")
+		get_tree().quit(0)
+		return
+	var prot: Node3D = house.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D") as Node3D
+	var camera: Camera3D = house.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/Camera3D") as Camera3D
+	if prot == null:
+		print("GUILD_CAPTURE: house protagonist missing")
+		get_tree().quit(1)
+		return
+	await get_tree().create_timer(0.6).timeout
+	for shot in HOUSE_SHOTS:
+		prot.global_position = shot["pos"]
+		prot.set_physics_process(false)
+		if camera != null:
+			camera.global_position = shot["cam"]
+			camera.look_at(shot["look"], Vector3.UP)
+		await get_tree().create_timer(1.0).timeout
+		await RenderingServer.frame_post_draw
+		var img: Image = get_tree().root.get_texture().get_image()
+		if img.is_empty():
+			print("GUILD_CAPTURE: empty frame for " + str(shot["name"]))
+			continue
+		var path := _outdir + "/" + str(shot["name"]) + ".png"
+		img.save_png(path)
+		print("GUILD_CAPTURE: saved " + path + "  " + str(img.get_size()))
+		prot.set_physics_process(true)
+
+	# Cleanup the tier save so real guilds never inherit a capture tier.
+	var plot_path := "user://guild_plot_%s.save" % _scratch_gid
+	if FileAccess.file_exists(plot_path):
+		DirAccess.remove_absolute(plot_path)
+	get_tree().quit(0)
+
+
+func _capture_zone() -> void:
+	_setup_scratch_guild()
+	var scene: PackedScene = load("res://scenes/world/guild_resource_zone.tscn")
+	var zone: Node = scene.instantiate()
+	zone.name = "GuildZoneLive"
+	get_tree().root.add_child(zone)
+	for i in 60:
+		await get_tree().process_frame
+
+	if DisplayServer.get_name() == "headless":
+		print("GUILD_CAPTURE: headless — skipping frame capture")
+		get_tree().quit(0)
+		return
+	var prot: Node3D = zone.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D") as Node3D
+	if prot == null:
+		print("GUILD_CAPTURE: zone protagonist missing")
+		get_tree().quit(1)
+		return
+	await get_tree().create_timer(0.6).timeout
+	for shot in ZONE_SHOTS:
+		prot.global_position = shot["pos"]
+		prot.set_physics_process(false)
+		prot.dig_fill = 0.8  # show a partly-filled Ore gauge on the HUD
+		await get_tree().create_timer(1.0).timeout
+		await RenderingServer.frame_post_draw
+		var img: Image = get_tree().root.get_texture().get_image()
+		if img.is_empty():
+			print("GUILD_CAPTURE: empty frame for " + str(shot["name"]))
+			continue
+		var path := _outdir + "/" + str(shot["name"]) + ".png"
+		img.save_png(path)
+		print("GUILD_CAPTURE: saved " + path + "  " + str(img.get_size()))
+		prot.set_physics_process(true)
+
+	get_tree().quit(0)

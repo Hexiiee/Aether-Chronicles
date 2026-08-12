@@ -209,6 +209,12 @@ func _fold_membership_and_metadata(inc: GuildData) -> bool:
 	if inc.treasury > current.treasury:
 		current.treasury = inc.treasury
 		changed = true
+	# Resource stockpile: higher wins per key (full-balance semantics).
+	for rkey in inc.resources.keys():
+		var oc: int = int(inc.resources[rkey])
+		if oc > current.get_resource(rkey):
+			current.resources[rkey] = oc
+			changed = true
 	if current.name.is_empty() and not inc.name.is_empty():
 		current.name = inc.name
 		changed = true
@@ -260,6 +266,11 @@ func reconcile_from_sync(guild_dict: Dictionary) -> void:
 
 	if inc.treasury != current.treasury:
 		current.treasury = inc.treasury
+	# Resource stockpile folds like treasury (higher wins per key).
+	for rkey in inc.resources.keys():
+		var oc: int = int(inc.resources[rkey])
+		if oc > current.get_resource(rkey):
+			current.resources[rkey] = oc
 	if current.name.is_empty() and not inc.name.is_empty():
 		current.name = inc.name
 
@@ -350,6 +361,35 @@ func contribute_treasury(amount: int) -> bool:
 	if current == null or amount <= 0:
 		return false
 	current.treasury += amount
+	_save_if_enabled()
+	_emit_updated()
+	_maybe_push()
+	return true
+
+
+# --- guild resource stockpile (Phase 2 — Resource Zone) ----------------------
+
+func get_resource(key: String) -> int:
+	return current.get_resource(key) if current != null else 0
+
+
+## Add gathered resources to the shared guild pool. Returns the amount added
+## (0 if no guild or invalid input). Persists + broadcasts like treasury.
+func add_resource(key: String, amount: int) -> int:
+	if current == null or key == "" or amount <= 0:
+		return 0
+	var added := current.add_resource(key, amount)
+	_save_if_enabled()
+	_emit_updated()
+	_maybe_push()
+	return added
+
+
+## Spend `amount` of a resource from the shared pool (guild build costs).
+## Returns false (and spends nothing) if underfunded.
+func spend_resource(key: String, amount: int) -> bool:
+	if current == null or not current.spend_resource(key, amount):
+		return false
 	_save_if_enabled()
 	_emit_updated()
 	_maybe_push()

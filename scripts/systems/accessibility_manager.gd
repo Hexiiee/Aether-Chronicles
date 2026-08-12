@@ -94,6 +94,14 @@ var colorblind_mode: int = ColorblindMode.NORMAL
 var text_scale: float = TEXT_SCALE_DEFAULT
 var simplified_controls: bool = false
 var high_contrast: bool = false
+# --- Combat juice (Section: polish pass) ---
+# Master switch for hit-flash / damage numbers / camera kick. Subtle by
+# default; players (and motion-sensitive users) can disable all juice here.
+var juice_enabled: bool = true
+# Independent gate for the camera kick specifically (the one juice effect that
+# moves the whole view). Off by default so motion-sensitive users are not
+# surprised; hit-flash and damage numbers remain available under juice_enabled.
+var screen_shake_enabled: bool = false
 
 ## Emitted whenever any accessibility setting changes.
 signal accessibility_changed
@@ -167,6 +175,24 @@ func set_high_contrast(enabled: bool) -> void:
 func get_high_contrast() -> bool:
 	return high_contrast
 
+# ── Combat Juice API ──────────────────────────────────────────────────────────
+
+func set_juice_enabled(enabled: bool) -> void:
+	juice_enabled = enabled
+	_save_settings()
+	accessibility_changed.emit()
+
+func get_juice_enabled() -> bool:
+	return juice_enabled
+
+func set_screen_shake_enabled(enabled: bool) -> void:
+	screen_shake_enabled = enabled
+	_save_settings()
+	accessibility_changed.emit()
+
+func get_screen_shake_enabled() -> bool:
+	return screen_shake_enabled
+
 # ── Persistence ───────────────────────────────────────────────────────────────
 
 func _save_settings() -> void:
@@ -175,6 +201,8 @@ func _save_settings() -> void:
 	cfg.set_value("accessibility", "text_scale", text_scale)
 	cfg.set_value("accessibility", "simplified_controls", simplified_controls)
 	cfg.set_value("accessibility", "high_contrast", high_contrast)
+	cfg.set_value("accessibility", "juice_enabled", juice_enabled)
+	cfg.set_value("accessibility", "screen_shake_enabled", screen_shake_enabled)
 	cfg.save(SAVE_PATH)
 
 func _load_settings() -> void:
@@ -185,6 +213,8 @@ func _load_settings() -> void:
 	text_scale = float(cfg.get_value("accessibility", "text_scale", TEXT_SCALE_DEFAULT))
 	simplified_controls = bool(cfg.get_value("accessibility", "simplified_controls", false))
 	high_contrast = bool(cfg.get_value("accessibility", "high_contrast", false))
+	juice_enabled = bool(cfg.get_value("accessibility", "juice_enabled", true))
+	screen_shake_enabled = bool(cfg.get_value("accessibility", "screen_shake_enabled", false))
 	# Clamp loaded values for safety
 	colorblind_mode = int(clamp(colorblind_mode, 0, ColorblindMode.MONOCHROME))
 	text_scale = clamp(text_scale, TEXT_SCALE_MIN, TEXT_SCALE_MAX)

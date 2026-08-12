@@ -71,9 +71,43 @@ func update_hp_display() -> void:
 func take_damage(amount: int, is_crit: bool = false) -> void:
 	current_hp = max(0, current_hp - amount)
 	update_hp_display()
-	play_hit_animation(is_crit)
+	# Section: combat juice — hit-flash + damage-number pop-up are both gated by
+	# AccessibilityManager.juice_enabled so motion/sensitivity users can switch
+	# all juice off from one place. The damage-number itself is a short, subtle
+	# rise-and-fade; no scaling or colour theatrics.
+	var am := _get_accessibility()
+	var juice: bool = (am == null) or am.get_juice_enabled()
+	if juice:
+		play_hit_animation(is_crit)
+		_spawn_damage_number(amount)
+	else:
+		# Non-juice path still updates HP; keep a minimal, non-flashing feedback.
+		play_hit_animation_no_flash()
 	if current_hp <= 0:
 		play_defeat_animation()
+
+
+func _spawn_damage_number(amount: int) -> void:
+	var lbl := Label3D.new()
+	lbl.text = str(amount)
+	lbl.font_size = 48
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.shadow_offset = Vector2(2, 2)
+	lbl.modulate = Color(1.0, 0.95, 0.7) if not is_enemy else Color(1.0, 0.5, 0.45)
+	lbl.position = Vector3(0, world_height + 0.6, 0)
+	add_child(lbl)
+	var tw := create_tween()
+	tw.tween_property(lbl, "position:y", lbl.position.y + 0.9, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.5).set_delay(0.15)
+	tw.tween_callback(func(): lbl.queue_free())
+
+
+## Hit reaction without the white/red flash (used when juice is disabled).
+func play_hit_animation_no_flash() -> void:
+	var kick_dir := Vector3(1, 0, 0) if is_enemy else Vector3(-1, 0, 0)
+	var tw := create_tween()
+	tw.tween_property(self, "global_position", base_position_3d + kick_dir * 0.15, 0.1)
+	tw.tween_property(self, "global_position", base_position_3d, 0.15)
 
 
 func heal(amount: int) -> void:
@@ -82,6 +116,10 @@ func heal(amount: int) -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "sprite_modulate", Color(0.3, 1.5, 0.3, 1.0), 0.15)
 	tw.tween_property(self, "sprite_modulate", Color.WHITE, 0.2)
+
+
+func _get_accessibility() -> AccessibilityManager:
+	return get_node_or_null("/root/AccessibilityManager")
 
 
 func play_attack_animation(target_pos: Vector3) -> void:

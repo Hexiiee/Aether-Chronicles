@@ -30,6 +30,11 @@ const GuildPortal := preload("res://scripts/world/guild_portal.gd")
 @onready var protagonist: AetherlingProtagonist25D = $SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D
 @onready var beacon: ShardBeacon = $SubViewportContainer/SubViewport/World3DStage/ShardBeacon
 @onready var elder: StonewarrenElder = $SubViewportContainer/SubViewport/World3DStage/StonewarrenElder
+# Kin NPCs 2 & 3 (The Six Kin, Phase 3): the Mirrorfen trader and Kitehollow
+# scout. Deliberately untyped (Node3D) so the hub compiles in headless runs
+# without the editor's global-class cache; greeting() is dispatched dynamically.
+@onready var trader: Node3D = $SubViewportContainer/SubViewport/World3DStage/MirrorfenTrader
+@onready var scout: Node3D = $SubViewportContainer/SubViewport/World3DStage/KitehollowScout
 @onready var back_btn: Button = $HUD/TopPanel/HBoxContainer/BackButton
 @onready var region_label: Label = $HUD/TopPanel/HBoxContainer/RegionLabel
 @onready var status_label: Label = $HUD/StatusPanel/StatusLabel
@@ -298,7 +303,7 @@ func _update_region_label() -> void:
 
 func _update_status() -> void:
 	if status_label != null:
-		status_label.text = "Stonewarren — WASD to walk. SPACE = Delve burrowing; burrow into a cliff/root wall and hold W to climb (S down, SPACE drops). E = interact with Warden, Beacon, or Hero Altar."
+		status_label.text = "Stonewarren — WASD to walk. SPACE = Delve burrowing; burrow into a cliff/root wall and hold W to climb (S down, SPACE drops). E = interact with Warden Cinder, Rill the Trader, Wisp the Scout, Beacon, or Hero Altar."
 
 
 func _launch_ceremony() -> void:
@@ -635,6 +640,16 @@ func _check_interactions() -> void:
 		prompt_text = "[E] Speak with Warden Cinder"
 		target_action = "elder"
 
+	# Check Mirrorfen Trader (kin 2/6)
+	elif trader != null and ppos.distance_to(trader.global_position) < 3.0:
+		prompt_text = "[E] Speak with Rill the Trader"
+		target_action = "trader"
+
+	# Check Kitehollow Scout (kin 3/6)
+	elif scout != null and ppos.distance_to(scout.global_position) < 3.0:
+		prompt_text = "[E] Speak with Wisp the Scout"
+		target_action = "scout"
+
 	# Check Beacon
 	elif beacon != null and ppos.distance_to(beacon.global_position) < 3.2:
 		prompt_text = "[E] Interact with Shard Beacon (Open Map)"
@@ -691,6 +706,12 @@ func _check_interactions() -> void:
 		match target_action:
 			"elder":
 				interact_elder_now()
+			"trader":
+				if trader != null:
+					_show_dialogue(trader.greeting())
+			"scout":
+				if scout != null:
+					_show_dialogue(scout.greeting())
 			"beacon":
 				if beacon != null:
 					beacon.light_now()

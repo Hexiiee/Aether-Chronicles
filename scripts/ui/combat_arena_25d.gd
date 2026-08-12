@@ -230,6 +230,30 @@ func _on_damage_dealt(target_dict: Variant, damage: int, _element: ElementData.E
 	var node := spawned_units.get(target_unit) as Unit25D
 	if node != null:
 		node.take_damage(damage)
+		_kick_camera(node)   # subtle, toggleable camera punch on impact
+
+
+## Section: combat juice — a brief, fast-decaying camera kick on impact.
+## Directional (toward the struck billboard) and tiny (0.05u) so it reads as a
+## punch, not a ride. Gated by AccessibilityManager.screen_shake_enabled, which
+## defaults to OFF; only the camera kick is gated this way (hit-flash and damage
+## numbers stay under the broader juice_enabled switch).
+func _kick_camera(target_node: Unit25D) -> void:
+	var am := get_node_or_null("/root/AccessibilityManager")
+	if am != null and not am.get_screen_shake_enabled():
+		return
+	if stage_3d == null or stage_3d.camera_3d == null or target_node == null:
+		return
+	var cam := stage_3d.camera_3d
+	if not cam.has_meta("base_offset"):
+		cam.set_meta("base_offset", cam.position)
+	var base_off: Vector3 = cam.get_meta("base_offset")
+	# Kick opposite the target's screen side for a "recoil into the hit" feel.
+	var dir := 1 if target_node.global_position.x >= cam.global_position.x else -1
+	var kick := Vector3(dir * 0.05, 0.02, 0.0)
+	var tw := create_tween()
+	tw.tween_property(cam, "position", base_off + kick, 0.04).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cam, "position", base_off, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 func _on_evasion_occurred(target_dict: Variant, _element: ElementData.Element) -> void:
 	append_log("DODGED! Target evaded the incoming attack.")

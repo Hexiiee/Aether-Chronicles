@@ -3,9 +3,14 @@ class_name StonewarrenElder
 
 ## =============================================================================
 ## STONEWARREN ELDER / WARDEN — dialogue NPC (opening region flavour) +
-## "First Roamer" quest-giver (2026-08-11, L2 quest slice)
+## "First Roamer" quest-giver (2026-08-11, L2 quest slice).
 ##
-## Built procedurally (no bespoke art yet) so the hub stays self-contained.
+## PHASE 3 RESTYLE (The Six Kin): the placeholder capsule-and-sphere body is
+## replaced by a Npc25D sprite — Warden Cinder is a STONEWARREN KIN
+## (root-caller, moss-touched, earthen sigil; lore in npc_lore_data.gd). NPCs
+## stay 2.5D sprites by canon: Blender builds their props and banners, never
+## their bodies. The species height contract (1.10 m) is enforced by Npc25D.
+##
 ## The hub surfaces one greeting line when the player walks up and presses
 ## interact — and the greeting is STATE-AWARE: it hooks the player toward the
 ## Hollow Wilds and offers the "First Roamer" quest, tracks progress once
@@ -18,55 +23,36 @@ class_name StonewarrenElder
 ## the victory listener lives in feral_roamer.gd. The Elder only owns its
 ## dialogue and the flag names — one source of truth.
 ##
-## Reusable shape: the other five nations will drop in their own Warden variant
+## Reusable shape: the other five nations drop in their own Warden variant
 ## (same script, different `elder_name` + greeting) — or a generic NPC script.
 ## =============================================================================
 
 @export var elder_name: String = "Warden Cinder"
+
+## Npc25D is referenced by preload (not class_name) so the Elder compiles in
+## headless --script runs even before the editor has rescanned the global class
+## cache. The class_name stays for editor tooling; this is a cache-free path.
+const Npc25D := preload("res://scripts/entities/npc_25d.gd")
 
 ## "First Roamer" quest state flags (persisted via GameManager.player_flags).
 const QUEST_FLAG_ACCEPTED := "quest_first_roamer_accepted"
 const QUEST_FLAG_DONE := "quest_first_roamer_done"
 const QUEST_FLAG_REWARDED := "quest_first_roamer_rewarded"
 
-var _label: Label3D = null
-
 
 func _ready() -> void:
 	_build()
-	if _label != null:
-		_label.text = elder_name
 
 
 func _build() -> void:
-	var body := MeshInstance3D.new()
-	body.name = "Body"
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.4
-	cap.height = 1.5
-	body.mesh = cap
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.42, 0.30, 0.19)
-	body.material_override = mat
-	body.position = Vector3(0, 0.85, 0)
-	add_child(body)
-
-	var head := MeshInstance3D.new()
-	head.name = "Head"
-	var sph := SphereMesh.new()
-	sph.radius = 0.34
-	sph.height = 0.68
-	head.mesh = sph
-	head.position = Vector3(0, 1.85, 0)
-	add_child(head)
-
-	_label = Label3D.new()
-	_label.name = "Label3D"
-	_label.text = elder_name
-	_label.position = Vector3(0, 2.5, 0)
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.font_size = 32
-	add_child(_label)
+	# Stonewarren Kin sprite body (Npc25D, Character25D-based 2.5D billboard).
+	# nation_id = "stonewarren" -> Root-Caller palette + earthen sigil, with
+	# the sigil colour routed through the AccessibilityManager palette.
+	var npc := Npc25D.new()
+	npc.name = "Npc25D"
+	npc.nation_id = "stonewarren"
+	npc.npc_name = elder_name
+	add_child(npc)
 
 
 ## Greeting shown when the player interacts. State-aware "First Roamer" quest:

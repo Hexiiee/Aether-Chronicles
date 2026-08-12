@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3 uid="uid://3h90f9cceuko"]
+[gd_scene load_steps=19 format=3 uid="uid://3h90f9cceuko"]
 
 [ext_resource type="Script" path="res://scripts/world/stonewarren_hub.gd" id="1_hub"]
 [ext_resource type="PackedScene" path="res://scenes/world/stonewarren_env.tscn" id="2_env"]
@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://scripts/world/guild_portal.gd" id="8_portal"]
 [ext_resource type="PackedScene" uid="uid://7r7jqqe0omqt" path="res://scenes/ui/minimap_hud.tscn" id="6_mini"]
 [ext_resource type="PackedScene" uid="uid://9rq9o6fbk3jb" path="res://scenes/ui/hud_icon_bar.tscn" id="7_iconbar"]
+[ext_resource type="Script" path="res://scripts/entities/mirrorfen_trader.gd" id="9_trader"]
+[ext_resource type="Script" path="res://scripts/entities/kitehollow_scout.gd" id="10_scout"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hubground"]
 size = Vector3(60, 0.4, 56)
@@ -105,6 +107,14 @@ shape = SubResource("BoxShape3D_hubground")
 [node name="StonewarrenElder" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, -10.6)
 script = ExtResource("5_elder")
+
+[node name="MirrorfenTrader" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, -8.5)
+script = ExtResource("9_trader")
+
+[node name="KitehollowScout" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, -7.5)
+script = ExtResource("10_scout")
 
 [node name="ShardBeacon" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -3)

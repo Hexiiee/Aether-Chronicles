@@ -81,6 +81,31 @@ func _init():
 	_assert(wallet.get_shard(elem) == 0, "no extra shards spent on owned re-fuse")
 	_assert(pm.get_owned_heroes().has(hero.id), "owned hero listed in collection")
 
+	# --- Star-Up button now gates on affordability (§27.2 affordability fix) ---
+	print("\n--- Star-Up button gates on shard count (mirrors Fuse) ---")
+	var star_btn = Button.new()
+	star_btn.name = "StarUpButton"
+	tb.set("star_up_button", star_btn)
+
+	# Owned ★1 hero, 0 shards: ★1->★2 costs 6, so the button must be disabled.
+	_assert(pm.is_hero_owned(hero.id), "hero owned before star-up gating test")
+	_assert(pm.get_hero_star(hero.id) == 1, "hero starts at ★1 before star-up")
+	tb._refresh_star_up()   # 0 shards -> disabled
+	_assert(tb.get("star_up_button").disabled, "Star-Up disabled with 0 shards (needs 6)")
+
+	# Underfunded press must NOT change the star or spend anything.
+	tb._on_star_up_pressed()
+	_assert(pm.get_hero_star(hero.id) == 1, "underfunded star-up press is a no-op (still ★1)")
+	_assert(wallet.get_shard(elem) == 0, "underfunded star-up spent 0 shards")
+
+	# Fund exactly the 6-shard cost: button enables and the press star-ups.
+	wallet.hero_shards[elem] = 6
+	tb._refresh_star_up()
+	_assert(not tb.get("star_up_button").disabled, "Star-Up enabled with 6 shards")
+	tb._on_star_up_pressed()
+	_assert(pm.get_hero_star(hero.id) == 2, "star-up raises hero to ★2 on funded press")
+	_assert(wallet.get_shard(elem) == 0, "6 shards consumed by star-up (got %d)" % wallet.get_shard(elem))
+
 	print()
 	print("=== TEAM BUILDER FUSION UI SUMMARY ===")
 	print("Passed: %d | Failed: %d" % [_passed, _failed])

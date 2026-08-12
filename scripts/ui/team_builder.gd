@@ -288,24 +288,33 @@ func _on_level_down() -> void:
 ## step), and the star-up button. Reads ProgressionManager; does not mutate it
 ## here beyond the existing star_up() call wired by GameManager.
 func _refresh_star_up() -> void:
-	if focused_hero == null or not is_inside_tree():
+	if focused_hero == null:
 		return
 	var pm = _get_pm()
+	var wallet = _get_wallet()
 	var star: int = 1
 	var cost: int = -1
 	if pm != null and pm.has_method("get_hero_star"):
 		star = pm.get_hero_star(focused_hero.id)
 		if pm.has_method("star_up_cost"):
 			cost = pm.star_up_cost(star)
+	# §27.2 — gate the button on affordability too, mirroring _refresh_fuse(): a
+	# press on an unfunded hero calls star_up() which spends nothing and silently
+	# no-ops, so the control must be disabled when shards are short.
+	var elem: int = int(focused_hero.primary_element)
+	var have: int = wallet.get_shard(elem) if wallet != null else 0
+	var affordable: bool = (cost >= 0) and (have >= cost)
 	if star_tier_label:
 		star_tier_label.text = "★ %d" % star
 	if shard_progress_label:
 		if cost < 0:
 			shard_progress_label.text = "Max star reached (★5)."
-		else:
+		elif have >= cost:
 			shard_progress_label.text = "Next star (★%d) costs %d element shards." % [star + 1, cost]
+		else:
+			shard_progress_label.text = "Need %d more %s shards (%d / %d) for ★%d." % [cost - have, _element_name(elem), have, cost, star + 1]
 	if star_up_button:
-		star_up_button.disabled = (cost < 0)
+		star_up_button.disabled = not affordable
 	_refresh_fuse()
 
 func _on_star_up_pressed() -> void:

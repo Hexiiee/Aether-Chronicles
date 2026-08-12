@@ -15,10 +15,24 @@ class_name ShardBeacon
 ## Fast-travel *wiring itself* (the map UI + teleport action) is a separate,
 ## already-existing system (FastTravel / WaypointRegistry). This node only owns
 ## the physical beacon object and its lit state. See the build report.
+##
+## PHASE 1 — DELVE VIGOR OFFERING: the first time the player lights THIS
+## beacon, the shared Vigor pool's MAX grows by VIGOR_OFFERING. One offering
+## per waypoint (`beacon_vigor_offering_<waypoint_id>` player flag), so every
+## nation hub holds a soft Vigor upgrade. The flag rides the unified save
+## envelope (player flags) and the granted bonus already persists in the
+## envelope's "vigor": {current, max_bonus} state — no new save wiring, the
+## offering is exactly as durable as the pool itself.
 ## =============================================================================
 
 @export var waypoint_id: String = "stonewarren_gate"
 @export var lit_color: Color = Color(0.55, 0.32, 0.16)   # Terra ember by default
+
+signal vigor_offering_granted(amount: float, new_max: float)
+
+## Max-Vigor growth per beacon (canon: Shard Beacon offerings grow max Vigor).
+const VIGOR_OFFERING := 25.0
+const OFFERING_FLAG_PREFIX := "beacon_vigor_offering_"
 
 var _crystal: MeshInstance3D = null
 var _light: OmniLight3D = null
@@ -89,10 +103,39 @@ func set_lit(lit: bool) -> void:
 			_light.light_energy = 0.0
 
 
-## Light the beacon: registers the waypoint (persists via FastTravel/GameManager).
-## Returns false for an unknown waypoint id.
+## Light the beacon: registers the waypoint (persists via FastTravel/GameManager)
+## and grants the one-time Vigor offering on first discovery. Returns false for
+## an unknown waypoint id.
 func light_now() -> bool:
 	var ok := _ft != null and _ft.discover_waypoint(waypoint_id)
 	if ok:
 		set_lit(true)
+		offer_vigor_bonus()
 	return ok
+
+
+## The one-time max-Vigor offering for this beacon (no-op once granted).
+## Public so tests / future menu flows can invoke it directly; skipped when the
+## GameManager autoload is absent (bare unit tests).The flag and the granted
+## bonus both persist through the unified save envelope.
+func offer_vigor_bonus() -> void:
+	var gm := _gm()
+	if gm == null or not gm.has_method("grant_vigor_max_bonus"):
+		return
+	var flag := OFFERING_FLAG_PREFIX + waypoint_id
+	if gm.get_player_flag(flag, false):
+		return
+	gm.set_player_flag(flag, true)
+	gm.grant_vigor_max_bonus(VIGOR_OFFERING)
+	var new_max := VIGOR_OFFERING
+	if gm.get("vigor") != null:
+		new_max = float(gm.vigor.effective_max())
+	vigor_offering_granted.emit(VIGOR_OFFERING, new_max)
+
+
+## Whether this beacon's Vigor offering has already been collected.
+func is_vigor_offering_claimed() -> bool:
+	var gm := _gm()
+	if gm == null:
+		return false
+	return gm.get_player_flag(OFFERING_FLAG_PREFIX + waypoint_id, false)

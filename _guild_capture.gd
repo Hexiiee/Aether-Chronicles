@@ -31,6 +31,10 @@ const ZONE_SHOTS := [
 	{"name": "z3_dig_gauge", "pos": Vector3(-6, 0, -2)},
 	# Cloth ruins by the quarry tailings.
 	{"name": "z4_cloth_ruins", "pos": Vector3(30, 0, -16)},
+	# The dedicated strata-wall quarry face (flagged asset, now built).
+	{"name": "z5_strata_wall", "pos": Vector3(46, 0, 14)},
+	# Timber log piles + the commission board in the grove.
+	{"name": "z6_log_piles_board", "pos": Vector3(-16, 0, -6)},
 ]
 
 # District shots: tier 0 (before) and tier 2 (after). The camera follows the

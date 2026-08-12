@@ -22,6 +22,7 @@ const GuildManagerScript := preload("res://scripts/systems/guild_manager.gd")
 const GuildResourceNode := preload("res://scripts/world/guild_resource_node.gd")
 const GuildBuilderScript := preload("res://scripts/world/guild_builder.gd")
 const GuildPlotExpander := preload("res://scripts/world/guild_plot_expander.gd")
+const GuildCommissionBoard := preload("res://scripts/world/guild_commission_board.gd")
 const ProtagonistScript := preload("res://scripts/entities/aetherling_protagonist_25d.gd")
 
 static var _passed: int = 0
@@ -43,6 +44,8 @@ static func run_all_tests() -> void:
 	await _test_dig_harvest_override()
 	_test_builder_mixed_costs()
 	_test_plot_expansion_tiers()
+	_test_node_respawn()
+	_test_commission_board()
 	_test_scene_wiring()
 	_cleanup()
 	print()
@@ -366,17 +369,170 @@ static func _test_scene_wiring() -> void:
 
 
 # -----------------------------------------------------------------------------
+# 7. Timed respawn (per guild, persisted across sessions)
+# -----------------------------------------------------------------------------
+static func _test_node_respawn() -> void:
+	print("--- T7 GuildResourceNode timed respawn ---")
+	var root: Node = Engine.get_main_loop().root
+	var g_mgr: Node = root.get_node_or_null("GuildManager")
+	_assert(g_mgr != null, "GuildManager autoload present")
+	if g_mgr == null:
+		return
+	var gid := make_guild_id("rz_respawn", "Respawn Guild")
+	var g := GuildDataScript.new()
+	g.guild_id = gid
+	g.name = "Respawn Guild"
+	g_mgr.current = g
+
+	# Harvest a node: it depletes AND schedules a respawn in the future.
+	var n := GuildResourceNode.new()
+	n.name = "RespawnStone"
+	n.resource_key = "stone"
+	n.resource_label = "Stone"
+	n.yield_amount = 25
+	n.respawn_minutes = 5.0
+	# Set a respawn far in the past BEFORE _ready -> the node restores itself.
+	GuildResourceNode.set_respawn_at(gid, "RespawnStone", Time.get_unix_time_from_system() - 60.0)
+	root.add_child(n)
+	_assert(n.enabled, "expired respawn restores the node on ready")
+	GuildResourceNode.clear_respawn_at(gid, "RespawnStone")
+
+	# Fresh node, then harvest: depletes + writes a future respawn timestamp.
+	var n2 := GuildResourceNode.new()
+	n2.name = "RespawnTimber"
+	n2.resource_key = "timber"
+	n2.resource_label = "Timber"
+	n2.yield_amount = 20
+	n2.respawn_minutes = 5.0
+	root.add_child(n2)
+	n2._on_interacted(n2)
+	_assert(not n2.is_active(), "harvest depletes the node")
+	var due: float = GuildResourceNode.get_respawn_at(gid, "RespawnTimber")
+	_assert(due > Time.get_unix_time_from_system(), "respawn timestamp is in the future")
+
+	# Reload simulation: remove the live instance (a scene reload has no
+	# duplicate sibling), then a fresh node with a future timestamp stays
+	# depleted until the cooldown passes.
+	root.remove_child(n2)
+	n2.free()
+	var n3 := GuildResourceNode.new()
+	n3.name = "RespawnTimber"
+	n3.resource_key = "timber"
+	n3.resource_label = "Timber"
+	n3.yield_amount = 20
+	n3.respawn_minutes = 5.0
+	root.add_child(n3)
+	_assert(not n3.is_active(), "cooling-down node stays depleted across a reload")
+
+	# Expire the cooldown (backdate the save): the node's periodic check flips
+	# it back live mid-session.
+	root.remove_child(n3)
+	n3.free()
+	GuildResourceNode.set_respawn_at(gid, "RespawnTimber", Time.get_unix_time_from_system() - 1.0)
+	var n4 := GuildResourceNode.new()
+	n4.name = "RespawnTimber"
+	n4.resource_key = "timber"
+	n4.resource_label = "Timber"
+	n4.yield_amount = 20
+	n4.respawn_minutes = 5.0
+	root.add_child(n4)
+	# Simulate an in-session respawn: the fresh load kept it depleted while the
+	# cooldown ran; the expired save re-enables it on the periodic check.
+	n4._apply_respawn_state()
+	_assert(n4.is_active(), "expired cooldown restores the node mid-session")
+	_assert(GuildResourceNode.get_respawn_at(gid, "RespawnTimber") == 0.0,
+		"respawn entry clears after it fires")
+
+	root.remove_child(n)
+	n.free()
+	root.remove_child(n4)
+	n4.free()
+	g_mgr.current = null
+
+
+# -----------------------------------------------------------------------------
+# 8. Guild commission board (quest hook)
+# -----------------------------------------------------------------------------
+static func _test_commission_board() -> void:
+	print("--- T8 guild commission board ---")
+	var root: Node = Engine.get_main_loop().root
+	var g_mgr: Node = root.get_node_or_null("GuildManager")
+	_assert(g_mgr != null, "GuildManager autoload present")
+	if g_mgr == null:
+		return
+	var gid := make_guild_id("rz_board", "Board Guild")
+	var g := GuildDataScript.new()
+	g.guild_id = gid
+	g.name = "Board Guild"
+	g_mgr.current = g
+
+	# Fresh state: no active commission.
+	var active := GuildCommissionBoard.get_active_commission(gid)
+	_assert(active.is_empty(), "no commission active for a fresh guild")
+
+	# Interact starts a commission (deterministic cycle from stone).
+	var board := GuildCommissionBoard.new()
+	board.name = "CommissionBoard"
+	root.add_child(board)
+	board._on_interacted(board)
+	active = GuildCommissionBoard.get_active_commission(gid)
+	_assert(not active.is_empty(), "interact starts a commission")
+	var key: String = active.get("resource_key", "")
+	_assert(key != "", "commission targets a real resource")
+	var target: int = active.get("target", 0)
+	_assert(target > 0, "commission has a target")
+
+	# Underfunded: still active.
+	board._on_interacted(board)
+	_assert(not GuildCommissionBoard.get_active_commission(gid).is_empty(),
+		"underfunded commission stays active")
+
+	# Fund the stockpile -> the next check completes it and pays the treasury.
+	var treasury_before: int = g_mgr.current.treasury
+	g_mgr.add_resource(key, target)
+	board._on_interacted(board)
+	_assert(GuildCommissionBoard.get_active_commission(gid).is_empty(),
+		"funded commission completes and clears")
+	_assert(g_mgr.current.treasury > treasury_before,
+		"completion pays the guild treasury")
+
+	# Completing again starts the NEXT commission in the cycle (timber).
+	board._on_interacted(board)
+	active = GuildCommissionBoard.get_active_commission(gid)
+	_assert(not active.is_empty(), "completing one rolls the next commission")
+	_assert(active.get("resource_key", "") != key, "next commission differs from the last")
+
+	# Static complete helper pays + clears (test path).
+	var reward := GuildCommissionBoard.complete_commission(gid)
+	_assert(reward > 0, "complete_commission pays a reward")
+	_assert(GuildCommissionBoard.get_active_commission(gid).is_empty(),
+		"complete_commission clears the active state")
+
+	board.queue_free()
+	g_mgr.current = null
+	# Clean the commission save so later suites start fresh.
+	var cpath := "user://guild_commission_%s.save" % gid
+	if FileAccess.file_exists(cpath):
+		DirAccess.remove_absolute(cpath)
+
+
+# -----------------------------------------------------------------------------
 static func _cleanup() -> void:
 	var path := "user://player_wallet.save"
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
-	# Any leftover plot saves from a crashed prior run.
+	# Any leftover plot/respawn/commission saves from a crashed prior run (the
+	# deterministic test guild ids would otherwise reuse stale respawn timers).
 	var dir := DirAccess.open("user://")
 	if dir != null:
 		dir.list_dir_begin()
 		var fname := dir.get_next()
 		while fname != "":
 			if fname.begins_with("guild_plot_") and fname.ends_with(".save"):
+				dir.remove(fname)
+			elif fname.begins_with("guild_node_respawn_") and fname.ends_with(".save"):
+				dir.remove(fname)
+			elif fname.begins_with("guild_commission_") and fname.ends_with(".save"):
 				dir.remove(fname)
 			fname = dir.get_next()
 		dir.list_dir_end()

@@ -1,23 +1,25 @@
-[gd_scene load_steps=33 format=3 uid="uid://guild_resource_zone01"]
+[gd_scene load_steps=39 format=3 uid="uid://guild_resource_zone01"]
 
 [ext_resource type="Script" path="res://scripts/world/guild_resource_zone.gd" id="1_zone"]
 [ext_resource type="PackedScene" uid="uid://q3os5usssm4t" path="res://scenes/world/world_3d_stage.tscn" id="2_stage"]
 [ext_resource type="PackedScene" uid="aetherling_protagonist_25d_scene" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
 [ext_resource type="Script" path="res://scripts/world/guild_resource_node.gd" id="4_res"]
 [ext_resource type="Script" path="res://scripts/world/guild_zone_return_portal.gd" id="5_return"]
+[ext_resource type="Script" path="res://scripts/world/guild_commission_board.gd" id="6_board"]
 [ext_resource type="PackedScene" uid="uid://b0tck61iwfwaw" path="res://assets/stonewarren_kit/sw_burrow_door_arch.glb" id="kit_1"]
 [ext_resource type="PackedScene" uid="uid://dj7gwujsj102c" path="res://assets/stonewarren_kit/sw_ember_vent.glb" id="kit_2"]
 [ext_resource type="PackedScene" uid="uid://dnv44hce1kuvv" path="res://assets/stonewarren_kit/sw_flora_fallen_leaf.glb" id="kit_3"]
 [ext_resource type="PackedScene" uid="uid://b2wfwkhv7ng2c" path="res://assets/stonewarren_kit/sw_flora_grass_tuft.glb" id="kit_4"]
 [ext_resource type="PackedScene" uid="uid://b1icjn7ouu2iv" path="res://assets/stonewarren_kit/sw_flora_mushroom_cluster.glb" id="kit_5"]
 [ext_resource type="PackedScene" uid="uid://dfjb0hpbhyx1k" path="res://assets/stonewarren_kit/sw_lamp_post.glb" id="kit_6"]
-[ext_resource type="PackedScene" uid="uid://dyii41b1e8ate" path="res://assets/stonewarren_kit/sw_rock_shale_cluster_a.glb" id="kit_7"]
-[ext_resource type="PackedScene" uid="uid://bioau6iwfxswn" path="res://assets/stonewarren_kit/sw_rock_shale_cluster_b.glb" id="kit_8"]
-[ext_resource type="PackedScene" uid="uid://c5ou5door4q1c" path="res://assets/stonewarren_kit/sw_root_weave_arch.glb" id="kit_9"]
-[ext_resource type="PackedScene" uid="uid://ckt6oj1f532tj" path="res://assets/stonewarren_kit/sw_root_weave_cluster.glb" id="kit_10"]
-[ext_resource type="PackedScene" uid="uid://d0buxplqdhje8" path="res://assets/stonewarren_kit/sw_terrain_loam_6x6.glb" id="kit_11"]
-[ext_resource type="PackedScene" uid="uid://nfyr60u1hewt" path="res://assets/stonewarren_kit/sw_tunnel_straight.glb" id="kit_12"]
-[ext_resource type="PackedScene" uid="uid://clvs40xmlus08" path="res://assets/stonewarren_kit/sw_vertical_cliff_climbable.glb" id="kit_13"]
+[ext_resource type="PackedScene" uid="uid://rqnche8kdykc" path="res://assets/stonewarren_kit/sw_quarry_strata_wall.glb" id="kit_7"]
+[ext_resource type="PackedScene" uid="uid://dyii41b1e8ate" path="res://assets/stonewarren_kit/sw_rock_shale_cluster_a.glb" id="kit_8"]
+[ext_resource type="PackedScene" uid="uid://bioau6iwfxswn" path="res://assets/stonewarren_kit/sw_rock_shale_cluster_b.glb" id="kit_9"]
+[ext_resource type="PackedScene" uid="uid://c5ou5door4q1c" path="res://assets/stonewarren_kit/sw_root_weave_arch.glb" id="kit_10"]
+[ext_resource type="PackedScene" uid="uid://ckt6oj1f532tj" path="res://assets/stonewarren_kit/sw_root_weave_cluster.glb" id="kit_11"]
+[ext_resource type="PackedScene" uid="uid://d0buxplqdhje8" path="res://assets/stonewarren_kit/sw_terrain_loam_6x6.glb" id="kit_12"]
+[ext_resource type="PackedScene" uid="uid://ic7fxk1uyxte" path="res://assets/stonewarren_kit/sw_timber_log_pile.glb" id="kit_13"]
+[ext_resource type="PackedScene" uid="uid://nfyr60u1hewt" path="res://assets/stonewarren_kit/sw_tunnel_straight.glb" id="kit_14"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_loam"]
 albedo_color = Color(0.45, 0.36, 0.26, 1)
@@ -68,6 +70,18 @@ emission_energy_multiplier = 1.5
 [sub_resource type="TorusMesh" id="Mesh_return"]
 inner_radius = 0.9
 outer_radius = 1.3
+[sub_resource type="BoxMesh" id="Mesh_board"]
+size = Vector3(2.4, 1.4, 0.12)
+[sub_resource type="StandardMaterial3D" id="Mat_board"]
+albedo_color = Color(0.4, 0.3, 0.2, 1)
+roughness = 0.9
+[sub_resource type="CylinderMesh" id="Mesh_board_post"]
+top_radius = 0.1
+bottom_radius = 0.14
+height = 1.2
+[sub_resource type="StandardMaterial3D" id="Mat_board_post"]
+albedo_color = Color(0.3, 0.22, 0.14, 1)
+roughness = 0.95
 [sub_resource type="BoxShape3D" id="Shape_ground"]
 size = Vector3(120, 0.4, 80)
 
@@ -97,565 +111,565 @@ render_target_update_mode = 4
 [node name="World3DStage" parent="SubViewportContainer/SubViewport" instance=ExtResource("2_stage")]
 
 [node name="ZoneGround" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
-[node name="Loam_0" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_0" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57, 0, -37)
-[node name="Loam_1" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_1" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -57, 0, -31)
-[node name="Loam_2" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_2" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -57, 0, -25)
-[node name="Loam_3" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_3" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -57, 0, -19)
-[node name="Loam_4" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_4" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57, 0, -13)
-[node name="Loam_5" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_5" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -57, 0, -7)
-[node name="Loam_6" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_6" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -57, 0, -1)
-[node name="Loam_7" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_7" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -57, 0, 5)
-[node name="Loam_8" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_8" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57, 0, 11)
-[node name="Loam_9" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_9" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -57, 0, 17)
-[node name="Loam_10" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_10" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -57, 0, 23)
-[node name="Loam_11" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_11" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -57, 0, 29)
-[node name="Loam_12" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_12" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -57, 0, 35)
-[node name="Loam_13" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_13" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -57, 0, 41)
-[node name="Loam_14" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_14" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -51, 0, -37)
-[node name="Loam_15" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_15" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -51, 0, -31)
-[node name="Loam_16" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_16" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -51, 0, -25)
-[node name="Loam_17" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_17" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -51, 0, -19)
-[node name="Loam_18" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_18" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -51, 0, -13)
-[node name="Loam_19" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_19" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -51, 0, -7)
-[node name="Loam_20" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_20" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -51, 0, -1)
-[node name="Loam_21" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_21" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -51, 0, 5)
-[node name="Loam_22" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_22" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -51, 0, 11)
-[node name="Loam_23" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_23" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -51, 0, 17)
-[node name="Loam_24" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_24" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -51, 0, 23)
-[node name="Loam_25" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_25" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -51, 0, 29)
-[node name="Loam_26" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_26" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -51, 0, 35)
-[node name="Loam_27" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_27" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -51, 0, 41)
-[node name="Loam_28" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_28" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0, -37)
-[node name="Loam_29" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_29" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -45, 0, -31)
-[node name="Loam_30" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_30" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -45, 0, -25)
-[node name="Loam_31" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_31" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -45, 0, -19)
-[node name="Loam_32" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_32" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0, -13)
-[node name="Loam_33" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_33" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -45, 0, -7)
-[node name="Loam_34" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_34" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -45, 0, -1)
-[node name="Loam_35" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_35" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -45, 0, 5)
-[node name="Loam_36" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_36" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0, 11)
-[node name="Loam_37" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_37" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -45, 0, 17)
-[node name="Loam_38" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_38" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -45, 0, 23)
-[node name="Loam_39" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_39" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -45, 0, 29)
-[node name="Loam_40" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_40" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45, 0, 35)
-[node name="Loam_41" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_41" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -45, 0, 41)
-[node name="Loam_42" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_42" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -39, 0, -37)
-[node name="Loam_43" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_43" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39, 0, -31)
-[node name="Loam_44" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_44" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39, 0, -25)
-[node name="Loam_45" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_45" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -39, 0, -19)
-[node name="Loam_46" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_46" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -39, 0, -13)
-[node name="Loam_47" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_47" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39, 0, -7)
-[node name="Loam_48" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_48" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39, 0, -1)
-[node name="Loam_49" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_49" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -39, 0, 5)
-[node name="Loam_50" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_50" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -39, 0, 11)
-[node name="Loam_51" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_51" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39, 0, 17)
-[node name="Loam_52" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_52" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39, 0, 23)
-[node name="Loam_53" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_53" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -39, 0, 29)
-[node name="Loam_54" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_54" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -39, 0, 35)
-[node name="Loam_55" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_55" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -39, 0, 41)
-[node name="Loam_56" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_56" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 0, -37)
-[node name="Loam_57" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_57" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -33, 0, -31)
-[node name="Loam_58" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_58" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -33, 0, -25)
-[node name="Loam_59" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_59" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -33, 0, -19)
-[node name="Loam_60" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_60" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 0, -13)
-[node name="Loam_61" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_61" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -33, 0, -7)
-[node name="Loam_62" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_62" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -33, 0, -1)
-[node name="Loam_63" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_63" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -33, 0, 5)
-[node name="Loam_64" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_64" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 0, 11)
-[node name="Loam_65" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_65" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -33, 0, 17)
-[node name="Loam_66" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_66" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -33, 0, 23)
-[node name="Loam_67" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_67" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -33, 0, 29)
-[node name="Loam_68" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_68" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33, 0, 35)
-[node name="Loam_69" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_69" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -33, 0, 41)
-[node name="Loam_70" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_70" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 0, -37)
-[node name="Loam_71" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_71" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -27, 0, -31)
-[node name="Loam_72" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_72" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, -25)
-[node name="Loam_73" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_73" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -27, 0, -19)
-[node name="Loam_74" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_74" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 0, -13)
-[node name="Loam_75" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_75" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -27, 0, -7)
-[node name="Loam_76" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_76" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, -1)
-[node name="Loam_77" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_77" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -27, 0, 5)
-[node name="Loam_78" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_78" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 0, 11)
-[node name="Loam_79" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_79" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -27, 0, 17)
-[node name="Loam_80" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_80" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 0, 23)
-[node name="Loam_81" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_81" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -27, 0, 29)
-[node name="Loam_82" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_82" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -27, 0, 35)
-[node name="Loam_83" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_83" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -27, 0, 41)
-[node name="Loam_84" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_84" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, -37)
-[node name="Loam_85" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_85" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -21, 0, -31)
-[node name="Loam_86" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_86" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -21, 0, -25)
-[node name="Loam_87" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_87" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -21, 0, -19)
-[node name="Loam_88" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_88" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, -13)
-[node name="Loam_89" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_89" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -21, 0, -7)
-[node name="Loam_90" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_90" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -21, 0, -1)
-[node name="Loam_91" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_91" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -21, 0, 5)
-[node name="Loam_92" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_92" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, 11)
-[node name="Loam_93" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_93" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -21, 0, 17)
-[node name="Loam_94" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_94" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -21, 0, 23)
-[node name="Loam_95" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_95" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -21, 0, 29)
-[node name="Loam_96" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_96" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, 35)
-[node name="Loam_97" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_97" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -21, 0, 41)
-[node name="Loam_98" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_98" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -15, 0, -37)
-[node name="Loam_99" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_99" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -15, 0, -31)
-[node name="Loam_100" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_100" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -25)
-[node name="Loam_101" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_101" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15, 0, -19)
-[node name="Loam_102" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_102" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -15, 0, -13)
-[node name="Loam_103" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_103" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -15, 0, -7)
-[node name="Loam_104" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_104" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -1)
-[node name="Loam_105" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_105" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15, 0, 5)
-[node name="Loam_106" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_106" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -15, 0, 11)
-[node name="Loam_107" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_107" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -15, 0, 17)
-[node name="Loam_108" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_108" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 23)
-[node name="Loam_109" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_109" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15, 0, 29)
-[node name="Loam_110" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_110" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -15, 0, 35)
-[node name="Loam_111" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_111" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -15, 0, 41)
-[node name="Loam_112" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_112" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -37)
-[node name="Loam_113" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_113" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9, 0, -31)
-[node name="Loam_114" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_114" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9, 0, -25)
-[node name="Loam_115" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_115" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9, 0, -19)
-[node name="Loam_116" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_116" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -13)
-[node name="Loam_117" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_117" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9, 0, -7)
-[node name="Loam_118" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_118" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9, 0, -1)
-[node name="Loam_119" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_119" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9, 0, 5)
-[node name="Loam_120" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_120" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 11)
-[node name="Loam_121" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_121" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9, 0, 17)
-[node name="Loam_122" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_122" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9, 0, 23)
-[node name="Loam_123" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_123" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9, 0, 29)
-[node name="Loam_124" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_124" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 35)
-[node name="Loam_125" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_125" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -9, 0, 41)
-[node name="Loam_126" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_126" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3, 0, -37)
-[node name="Loam_127" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_127" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 0, -31)
-[node name="Loam_128" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_128" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -25)
-[node name="Loam_129" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_129" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3, 0, -19)
-[node name="Loam_130" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_130" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3, 0, -13)
-[node name="Loam_131" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_131" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 0, -7)
-[node name="Loam_132" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_132" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, -1)
-[node name="Loam_133" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_133" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3, 0, 5)
-[node name="Loam_134" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_134" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3, 0, 11)
-[node name="Loam_135" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_135" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 0, 17)
-[node name="Loam_136" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_136" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 23)
-[node name="Loam_137" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_137" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3, 0, 29)
-[node name="Loam_138" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_138" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3, 0, 35)
-[node name="Loam_139" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_139" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3, 0, 41)
-[node name="Loam_140" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_140" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -37)
-[node name="Loam_141" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_141" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 0, -31)
-[node name="Loam_142" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_142" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3, 0, -25)
-[node name="Loam_143" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_143" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3, 0, -19)
-[node name="Loam_144" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_144" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -13)
-[node name="Loam_145" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_145" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 0, -7)
-[node name="Loam_146" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_146" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3, 0, -1)
-[node name="Loam_147" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_147" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3, 0, 5)
-[node name="Loam_148" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_148" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 11)
-[node name="Loam_149" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_149" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 0, 17)
-[node name="Loam_150" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_150" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3, 0, 23)
-[node name="Loam_151" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_151" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3, 0, 29)
-[node name="Loam_152" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_152" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 35)
-[node name="Loam_153" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_153" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3, 0, 41)
-[node name="Loam_154" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_154" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 9, 0, -37)
-[node name="Loam_155" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_155" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9, 0, -31)
-[node name="Loam_156" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_156" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -25)
-[node name="Loam_157" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_157" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 9, 0, -19)
-[node name="Loam_158" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_158" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 9, 0, -13)
-[node name="Loam_159" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_159" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9, 0, -7)
-[node name="Loam_160" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_160" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -1)
-[node name="Loam_161" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_161" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 9, 0, 5)
-[node name="Loam_162" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_162" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 9, 0, 11)
-[node name="Loam_163" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_163" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9, 0, 17)
-[node name="Loam_164" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_164" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 23)
-[node name="Loam_165" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_165" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 9, 0, 29)
-[node name="Loam_166" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_166" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 9, 0, 35)
-[node name="Loam_167" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_167" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9, 0, 41)
-[node name="Loam_168" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_168" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -37)
-[node name="Loam_169" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_169" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 15, 0, -31)
-[node name="Loam_170" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_170" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 15, 0, -25)
-[node name="Loam_171" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_171" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 15, 0, -19)
-[node name="Loam_172" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_172" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -13)
-[node name="Loam_173" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_173" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 15, 0, -7)
-[node name="Loam_174" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_174" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 15, 0, -1)
-[node name="Loam_175" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_175" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 15, 0, 5)
-[node name="Loam_176" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_176" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 11)
-[node name="Loam_177" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_177" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 15, 0, 17)
-[node name="Loam_178" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_178" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 15, 0, 23)
-[node name="Loam_179" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_179" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 15, 0, 29)
-[node name="Loam_180" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_180" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 35)
-[node name="Loam_181" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_181" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 15, 0, 41)
-[node name="Loam_182" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_182" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 21, 0, -37)
-[node name="Loam_183" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_183" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 21, 0, -31)
-[node name="Loam_184" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_184" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, -25)
-[node name="Loam_185" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_185" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 21, 0, -19)
-[node name="Loam_186" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_186" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 21, 0, -13)
-[node name="Loam_187" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_187" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 21, 0, -7)
-[node name="Loam_188" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_188" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, -1)
-[node name="Loam_189" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_189" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 21, 0, 5)
-[node name="Loam_190" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_190" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 21, 0, 11)
-[node name="Loam_191" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_191" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 21, 0, 17)
-[node name="Loam_192" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_192" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0, 23)
-[node name="Loam_193" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_193" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 21, 0, 29)
-[node name="Loam_194" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_194" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 21, 0, 35)
-[node name="Loam_195" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_195" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 21, 0, 41)
-[node name="Loam_196" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_196" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, -37)
-[node name="Loam_197" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_197" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 27, 0, -31)
-[node name="Loam_198" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_198" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 27, 0, -25)
-[node name="Loam_199" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_199" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 27, 0, -19)
-[node name="Loam_200" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_200" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, -13)
-[node name="Loam_201" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_201" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 27, 0, -7)
-[node name="Loam_202" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_202" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 27, 0, -1)
-[node name="Loam_203" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_203" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 27, 0, 5)
-[node name="Loam_204" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_204" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, 11)
-[node name="Loam_205" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_205" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 27, 0, 17)
-[node name="Loam_206" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_206" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 27, 0, 23)
-[node name="Loam_207" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_207" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 27, 0, 29)
-[node name="Loam_208" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_208" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, 35)
-[node name="Loam_209" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_209" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 27, 0, 41)
-[node name="Loam_210" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_210" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 33, 0, -37)
-[node name="Loam_211" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_211" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 33, 0, -31)
-[node name="Loam_212" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_212" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, -25)
-[node name="Loam_213" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_213" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 33, 0, -19)
-[node name="Loam_214" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_214" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 33, 0, -13)
-[node name="Loam_215" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_215" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 33, 0, -7)
-[node name="Loam_216" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_216" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, -1)
-[node name="Loam_217" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_217" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 33, 0, 5)
-[node name="Loam_218" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_218" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 33, 0, 11)
-[node name="Loam_219" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_219" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 33, 0, 17)
-[node name="Loam_220" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_220" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 23)
-[node name="Loam_221" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_221" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 33, 0, 29)
-[node name="Loam_222" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_222" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 33, 0, 35)
-[node name="Loam_223" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_223" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 33, 0, 41)
-[node name="Loam_224" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_224" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 0, -37)
-[node name="Loam_225" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_225" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 39, 0, -31)
-[node name="Loam_226" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_226" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 39, 0, -25)
-[node name="Loam_227" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_227" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 39, 0, -19)
-[node name="Loam_228" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_228" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 0, -13)
-[node name="Loam_229" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_229" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 39, 0, -7)
-[node name="Loam_230" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_230" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 39, 0, -1)
-[node name="Loam_231" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_231" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 39, 0, 5)
-[node name="Loam_232" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_232" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 0, 11)
-[node name="Loam_233" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_233" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 39, 0, 17)
-[node name="Loam_234" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_234" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 39, 0, 23)
-[node name="Loam_235" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_235" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 39, 0, 29)
-[node name="Loam_236" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_236" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39, 0, 35)
-[node name="Loam_237" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_237" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 39, 0, 41)
-[node name="Loam_238" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_238" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 45, 0, -37)
-[node name="Loam_239" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_239" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 45, 0, -31)
-[node name="Loam_240" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_240" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, -25)
-[node name="Loam_241" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_241" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 45, 0, -19)
-[node name="Loam_242" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_242" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 45, 0, -13)
-[node name="Loam_243" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_243" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 45, 0, -7)
-[node name="Loam_244" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_244" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, -1)
-[node name="Loam_245" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_245" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 45, 0, 5)
-[node name="Loam_246" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_246" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 45, 0, 11)
-[node name="Loam_247" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_247" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 45, 0, 17)
-[node name="Loam_248" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_248" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, 23)
-[node name="Loam_249" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_249" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 45, 0, 29)
-[node name="Loam_250" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_250" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 45, 0, 35)
-[node name="Loam_251" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_251" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 45, 0, 41)
-[node name="Loam_252" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_252" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 0, -37)
-[node name="Loam_253" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_253" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 51, 0, -31)
-[node name="Loam_254" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_254" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 51, 0, -25)
-[node name="Loam_255" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_255" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 51, 0, -19)
-[node name="Loam_256" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_256" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 0, -13)
-[node name="Loam_257" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_257" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 51, 0, -7)
-[node name="Loam_258" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_258" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 51, 0, -1)
-[node name="Loam_259" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_259" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 51, 0, 5)
-[node name="Loam_260" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_260" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 0, 11)
-[node name="Loam_261" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_261" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 51, 0, 17)
-[node name="Loam_262" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_262" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 51, 0, 23)
-[node name="Loam_263" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_263" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 51, 0, 29)
-[node name="Loam_264" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_264" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51, 0, 35)
-[node name="Loam_265" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_265" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 51, 0, 41)
-[node name="Loam_266" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_266" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 57, 0, -37)
-[node name="Loam_267" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_267" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 57, 0, -31)
-[node name="Loam_268" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_268" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 0, -25)
-[node name="Loam_269" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_269" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 57, 0, -19)
-[node name="Loam_270" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_270" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 57, 0, -13)
-[node name="Loam_271" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_271" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 57, 0, -7)
-[node name="Loam_272" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_272" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 0, -1)
-[node name="Loam_273" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_273" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 57, 0, 5)
-[node name="Loam_274" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_274" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 57, 0, 11)
-[node name="Loam_275" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_275" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 57, 0, 17)
-[node name="Loam_276" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_276" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 0, 23)
-[node name="Loam_277" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_277" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 57, 0, 29)
-[node name="Loam_278" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_278" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 57, 0, 35)
-[node name="Loam_279" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_11")]
+[node name="Loam_279" parent="SubViewportContainer/SubViewport/World3DStage/ZoneGround" instance=ExtResource("kit_12")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 57, 0, 41)
 [node name="GroundCollision" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
@@ -663,19 +677,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
 shape = SubResource("Shape_ground")
 
 [node name="Quarry" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
-[node name="QuarryFace" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_13")]
+[node name="QuarryFace" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_7")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 46, 0, 10)
-[node name="QuarryRubbleA" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_7")]
+[node name="QuarryRubbleA" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_8")]
 transform = Transform3D(0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, 0.766, 38, 0, 2)
-[node name="QuarryRubbleB" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_8")]
+[node name="QuarryRubbleB" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_9")]
 transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, 44, 0, -8)
-[node name="QuarryRubbleC" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_7")]
+[node name="QuarryRubbleC" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_8")]
 transform = Transform3D(-0.5, 0, -0.866, 0, 1, 0, 0.866, 0, -0.5, 50, 0, 18)
-[node name="QuarryRubbleD" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_8")]
+[node name="QuarryRubbleD" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_9")]
 transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, 34, 0, 20)
-[node name="QuarryRootBraceA" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_10")]
+[node name="QuarryRootBraceA" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_11")]
 transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 40, 0, -14)
-[node name="QuarryRootBraceB" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_10")]
+[node name="QuarryRootBraceB" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_11")]
 transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 52, 0, 6)
 [node name="QuarryLampA" parent="SubViewportContainer/SubViewport/World3DStage/Quarry" instance=ExtResource("kit_6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 14)
@@ -685,11 +699,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -6)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, -12)
 
 [node name="Grove" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
-[node name="GroveStumpA" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_10")]
+[node name="GroveStumpA" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_11")]
 transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, -18, 0, -14)
-[node name="GroveStumpB" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_10")]
+[node name="GroveStumpB" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_11")]
 transform = Transform3D(-0.866, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866, -28, 0, 4)
-[node name="GroveStumpC" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_10")]
+[node name="GroveStumpC" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_11")]
 transform = Transform3D(-0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, -0.342, -14, 0, 12)
 [node name="GroveTuftA" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_4")]
 transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -24, 0, -8)
@@ -703,23 +717,27 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -20, 0, 8)
 transform = Transform3D(0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, 0.9397, -8, 0, -6)
 [node name="GroveLeafA" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_3")]
 transform = Transform3D(-0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, -0.766, -26, 0, -4)
+[node name="GroveLogPileA" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_13")]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, -16, 0, -10)
+[node name="GroveLogPileB" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_13")]
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, -22, 0, 6)
 [node name="GroveLampA" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -20)
 [node name="GroveLampB" parent="SubViewportContainer/SubViewport/World3DStage/Grove" instance=ExtResource("kit_6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 0, -2)
 
 [node name="Shaft" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
-[node name="ShaftTunnel" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_12")]
+[node name="ShaftTunnel" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_14")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 14, -1.1, 6)
 [node name="ShaftInnerArch" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_1")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 11.6, 0, 6)
-[node name="ShaftPortalFrame" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_9")]
+[node name="ShaftPortalFrame" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_10")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 16.8, 0, 6)
 [node name="ShaftEmberVent" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 9.5)
-[node name="ShaftTailingsA" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_7")]
+[node name="ShaftTailingsA" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_8")]
 transform = Transform3D(0.342, 0, -0.9397, 0, 1, 0, 0.9397, 0, 0.342, 20, 0, 2)
-[node name="ShaftTailingsB" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_8")]
+[node name="ShaftTailingsB" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_9")]
 transform = Transform3D(-0.1736, 0, 0.9848, 0, 1, 0, -0.9848, 0, -0.1736, 20, 0, 12)
 [node name="ShaftLampA" parent="SubViewportContainer/SubViewport/World3DStage/Shaft" instance=ExtResource("kit_6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 1)
@@ -781,7 +799,7 @@ resource_key = "timber"
 mesh = SubResource("Mesh_timber")
 material_override = SubResource("Mat_timber")
 transform = Transform3D(0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, 0.9397, 0, 1.6, 0)
-[node name="RootBase" parent="SubViewportContainer/SubViewport/World3DStage/TimberNodeA" instance=ExtResource("kit_10")]
+[node name="RootBase" parent="SubViewportContainer/SubViewport/World3DStage/TimberNodeA" instance=ExtResource("kit_11")]
 transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, -0.15, 0)
 [node name="GrassSkirt" parent="SubViewportContainer/SubViewport/World3DStage/TimberNodeA" instance=ExtResource("kit_4")]
 transform = Transform3D(0.5196, 0, -0.3, 0, 0.6, 0, 0.3, 0, 0.5196, 0.6, 0, 0)
@@ -796,7 +814,7 @@ resource_key = "timber"
 mesh = SubResource("Mesh_timber")
 material_override = SubResource("Mat_timber")
 transform = Transform3D(-0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, -0.766, 0, 1.6, 0)
-[node name="RootBase" parent="SubViewportContainer/SubViewport/World3DStage/TimberNodeB" instance=ExtResource("kit_10")]
+[node name="RootBase" parent="SubViewportContainer/SubViewport/World3DStage/TimberNodeB" instance=ExtResource("kit_11")]
 transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, -0.15, 0)
 [node name="GrassSkirt" parent="SubViewportContainer/SubViewport/World3DStage/TimberNodeB" instance=ExtResource("kit_4")]
 transform = Transform3D(0.5196, 0, -0.3, 0, 0.6, 0, 0.3, 0, 0.5196, 0.6, 0, 0)
@@ -836,6 +854,18 @@ resource_key = "cloth"
 mesh = SubResource("Mesh_ruin")
 material_override = SubResource("Mat_ruin")
 transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 0, 1.1, 0)
+
+[node name="CommissionBoard" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 8)
+script = ExtResource("6_board")
+[node name="BoardPanel" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/World3DStage/CommissionBoard"]
+mesh = SubResource("Mesh_board")
+material_override = SubResource("Mat_board")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+[node name="BoardPost" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/World3DStage/CommissionBoard"]
+mesh = SubResource("Mesh_board_post")
+material_override = SubResource("Mat_board_post")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
 [node name="ReturnPortal" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, 10)

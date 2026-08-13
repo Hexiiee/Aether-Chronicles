@@ -31,7 +31,7 @@ static func _assert(cond: bool, msg: String) -> void:
 
 
 static func run_all_tests() -> void:
-	print("=== CHECKPOINT: DELVE BIOMES (grassland + snow destinations) ===")
+	print("=== CHECKPOINT: DELVE BIOMES (grassland + snow + aetherfall underlayer) ===")
 	_scenes_load()
 	_biome_entry_stance_and_camera()
 	_surface_gate_contract()
@@ -50,8 +50,10 @@ static func _scenes_load() -> void:
 	for path in [
 		"res://scenes/world/delve_grassland_env.tscn",
 		"res://scenes/world/delve_snow_env.tscn",
+		"res://scenes/world/delve_aetherfall_env.tscn",
 		"res://scenes/world/delve_grassland.tscn",
 		"res://scenes/world/delve_snow.tscn",
+		"res://scenes/world/delve_aetherfall.tscn",
 	]:
 		var s: PackedScene = load(path)
 		_assert(s != null, "%s loads" % path)
@@ -69,7 +71,8 @@ static func _biome_entry_stance_and_camera() -> void:
 	if gm != null and gm.world_manager != null:
 		gm.world_manager.current_region_id = "hollow_wilds"  # delve-legal context
 
-	for path in ["res://scenes/world/delve_grassland.tscn", "res://scenes/world/delve_snow.tscn"]:
+	for path in ["res://scenes/world/delve_grassland.tscn", "res://scenes/world/delve_snow.tscn",
+			"res://scenes/world/delve_aetherfall.tscn"]:
 		var scene: PackedScene = load(path)
 		var biome: Node = scene.instantiate()
 		root.add_child(biome)
@@ -136,7 +139,8 @@ static func _surface_gate_contract() -> void:
 static func _sink_and_burst() -> void:
 	print("--- T4 sink-in tween + burst flavour ---")
 	var root: Node = Engine.get_main_loop().root
-	for path in ["res://scenes/world/delve_grassland.tscn", "res://scenes/world/delve_snow.tscn"]:
+	for path in ["res://scenes/world/delve_grassland.tscn", "res://scenes/world/delve_snow.tscn",
+			"res://scenes/world/delve_aetherfall.tscn"]:
 		var biome: Node = load(path).instantiate()
 		root.add_child(biome)
 		var prot: Node3D = biome.get_node_or_null(
@@ -161,7 +165,8 @@ static func _sink_and_burst() -> void:
 static func _roamers_and_dig_loop() -> void:
 	print("--- T5 roamers + dig-gauge harvest loop ---")
 	var root: Node = Engine.get_main_loop().root
-	for path in ["res://scenes/world/delve_grassland.tscn", "res://scenes/world/delve_snow.tscn"]:
+	for path in ["res://scenes/world/delve_grassland.tscn", "res://scenes/world/delve_snow.tscn",
+			"res://scenes/world/delve_aetherfall.tscn"]:
 		var biome: Node = load(path).instantiate()
 		root.add_child(biome)
 		var stage: Node = biome.get_node_or_null(

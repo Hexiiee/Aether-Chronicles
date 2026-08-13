@@ -1251,8 +1251,9 @@ func _delve_region_allowed() -> bool:
 	if scene != null:
 		var p := scene.scene_file_path
 		if p.ends_with("guild_house.tscn") or p.ends_with("guild_resource_zone.tscn") \
-				or p.ends_with("guild_district_world.tscn") or p.ends_with("aetherling_delve_demo.tscn") \
-				or p.ends_with("delve_grassland.tscn") or p.ends_with("delve_snow.tscn"):
+				or p.ends_with("guild_district_world.tscn")				or p.ends_with("aetherling_delve_demo.tscn") \
+				or p.ends_with("delve_grassland.tscn") or p.ends_with("delve_snow.tscn") \
+				or p.ends_with("delve_aetherfall.tscn"):
 			return true
 	var gm := get_node_or_null("/root/GameManager")
 	if gm == null or gm.world_manager == null:

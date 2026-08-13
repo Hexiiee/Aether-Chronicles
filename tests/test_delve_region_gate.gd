@@ -93,6 +93,7 @@ static func _scene_path_allow() -> void:
 		"res://scenes/world/aetherling_delve_demo.tscn",
 		"res://scenes/world/delve_grassland.tscn",
 		"res://scenes/world/delve_snow.tscn",
+		"res://scenes/world/delve_aetherfall.tscn",
 	]:
 		var dummy := Node.new()
 		dummy.name = "SceneProbe"

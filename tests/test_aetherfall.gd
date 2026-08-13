@@ -284,6 +284,8 @@ func _enemies(root: Node) -> void:
 	_assert(dg != null, "zone carries a DiveGate (wilds_zone controller contract)")
 	if dg != null:
 		var dest: String = dg.get("destination_scene")
+		_assert(dest == "res://scenes/world/delve_aetherfall.tscn",
+			"Aetherfall DiveGate targets the Aetherfall underlayer (got %s)" % dest)
 		_assert(not dest.is_empty() and ResourceLoader.exists(dest),
 			"DiveGate destination exists (%s)" % dest)
 	zone.free()

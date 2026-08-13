@@ -106,7 +106,7 @@ lit_color = Color(0.5, 0.75, 0.95, 1)
 [node name="DiveGate" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -32)
 script = ExtResource("15_dive")
-destination_scene = "res://scenes/world/delve_grassland.tscn"
+destination_scene = "res://scenes/world/delve_aetherfall.tscn"
 gate_radius = 4.0
 
 [node name="Gates" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]

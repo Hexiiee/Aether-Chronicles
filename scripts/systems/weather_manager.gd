@@ -44,6 +44,7 @@ const REGION_WEATHER: Dictionary = {
 	"aetherfall": [Weather.SUNNY, Weather.RAIN],
 	"delve_grassland": [Weather.SUNNY, Weather.RAIN],
 	"delve_snow": [Weather.SUNNY, Weather.SNOW],
+	"delve_aetherfall": [Weather.SUNNY, Weather.RAIN],
 	"guild_house": [Weather.SUNNY, Weather.RAIN],
 	"guild_resource_zone": [Weather.SUNNY, Weather.RAIN],
 }

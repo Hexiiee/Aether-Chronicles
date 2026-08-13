@@ -30,8 +30,9 @@ const SHOTS := [
 	{"name": "ae7_waterfall", "pos": Vector3(0, 0, -33), "cam": Vector3(-13, 2.2, -27), "look": Vector3(0, 9, -40)},
 	# 8. Observation point — looking out over the valley from the ridge.
 	{"name": "ae8_observation", "pos": Vector3(48, 8, -10), "cam": Vector3(48, 11.5, 2), "look": Vector3(-6, 2, -8)},
-	# 9. Floating island — distant sky curiosity over the north rim.
-	{"name": "ae9_floating_island", "pos": Vector3(0, 0, 8), "cam": Vector3(0, 3.0, 18), "look": Vector3(18, 34, -58)},
+	# 9. Floating island — distant sky curiosity over the north rim. Framed
+	# with the valley + new ridge below it so the shot has depth, not blank sky.
+	{"name": "ae9_floating_island", "pos": Vector3(0, 0, 8), "cam": Vector3(-14, 6.0, 30), "look": Vector3(18, 26, -40)},
 	# 10. Village edge — abandoned hamlet framing the west path.
 	{"name": "ae10_village_edge", "pos": Vector3(-18, 0, -6), "cam": Vector3(-12, 3.4, 1), "look": Vector3(-24, 1.5, -12)},
 	# 11. Abandoned camp story — logs, dead fire, fallen lamp.

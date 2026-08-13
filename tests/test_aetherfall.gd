@@ -264,6 +264,32 @@ func _scene_content(root: Node) -> void:
 		if child.name.begins_with("Oak") or child.name.begins_with("ClusterOak"):
 			tree_count += 1
 	_assert(tree_count >= 12, "valley carries a real tree population (%d)" % tree_count)
+
+	# VARIETY (Checkpoint 3): the valley is a mixed forest — multiple distinct
+	# tree species + real mountain forms + water-worn river rocks, not one oak
+	# scaled everywhere. Each cluster rotates through the five species.
+	var species_seen := {}
+	var species_script := "res://assets/stonewarren_kit/sw_ae_tree_%s.glb"
+	for species in ["tall", "ancient", "twisted", "young", "river"]:
+		var ps: PackedScene = load(species_script % species)
+		_assert(ps != null, "variety kit tree species %s loads" % species)
+		for child in env.get_children():
+			if child.name.begins_with("ClusterOak") and child.scene_file_path == species_script % species:
+				species_seen[species] = true
+	_assert(species_seen.size() >= 4,
+		"at least 4 distinct tree species scattered in the clusters (got %d)" % species_seen.size())
+	# The Great Oak landmark uses the wide-ancient master (not the base oak).
+	var great_oak: Node = env.get_node_or_null("GreatOak")
+	_assert(great_oak != null and great_oak.scene_file_path.ends_with("sw_ae_tree_ancient.glb"),
+		"Great Oak is the wide-ancient master (landmark silhouette)")
+	# Real mountain forms on the horizon: a ridge + a jagged peak among the 14.
+	var mtn_kinds := {}
+	for i in range(1, 15):
+		var sil: Node = env.get_node_or_null("MountBack%d" % i)
+		if sil != null:
+			mtn_kinds[sil.scene_file_path] = true
+	_assert(mtn_kinds.size() >= 4,
+		"mountain horizon uses >= 4 distinct real forms (got %d)" % mtn_kinds.size())
 	env.free()
 
 

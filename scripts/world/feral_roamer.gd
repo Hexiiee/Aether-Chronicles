@@ -20,6 +20,7 @@ class_name FeralRoamer
 
 const COMBAT_ARENA_SCENE_PATH := "res://scenes/combat/combat_arena.tscn"
 const FERAL_POOL_DIR := "res://data/ferals/"
+const StepUpUtil := preload("res://scripts/world/step_up_util.gd")
 
 ## The feral this roamer embodies (FeralData resource, from data/ferals/).
 @export var feral_data: FeralData = null
@@ -171,17 +172,28 @@ func _physics_process(delta: float) -> void:
 	else:
 		_patrol(delta)
 
+	# Intended horizontal travel this frame (captured BEFORE move_and_slide —
+	# a fully blocked body has its velocity component zeroed by the slide).
+	var move_xz := Vector2(velocity.x, velocity.z)
 	# Ground-following: gravity when airborne so the roamer descends onto
-	# ramps/ledges instead of drifting at constant height, and the shared
-	# step-up lift so it climbs authored risers (flat scenes are unaffected:
-	# a grounded roamer never accumulates gravity and has nothing to climb).
+	# ramps/ledges instead of drifting at constant height (flat scenes are
+	# unaffected: a grounded roamer never accumulates gravity).
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	if is_on_floor() and (velocity.x != 0.0 or velocity.z != 0.0):
-		StepUpUtil.try_step_up(self, Vector3(velocity.x, 0.0, velocity.z).normalized(),
-			step_up_height)
 
+	var xz_before := Vector2(global_position.x, global_position.z)
 	move_and_slide()
+	# Step-up, exactly like the Aetherling: only when GROUNDED and actually
+	# BLOCKED (this frame's horizontal displacement fell well short of the
+	# expected travel) — never on open ground or while climbing a ramp. The
+	# blocked-only gate is what keeps a stair flight from double-lifting.
+	if is_on_floor() and move_xz.length() > 0.01:
+		var xz_after := Vector2(global_position.x, global_position.z)
+		var moved := xz_before.distance_to(xz_after)
+		var expected := move_xz.length() * delta
+		if moved < expected * 0.6:
+			StepUpUtil.try_step_up(self,
+				Vector3(move_xz.x, 0.0, move_xz.y).normalized(), step_up_height)
 
 
 func _patrol(delta: float) -> void:

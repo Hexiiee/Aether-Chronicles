@@ -160,7 +160,7 @@ func _report(hub: Node) -> void:
 	var prot := stage.get_node_or_null("AetherlingProtagonist25D") as Node3D
 	if prot != null:
 		print("HUB_CAPTURE: protagonist pos=" + str(prot.global_position) + " height=" + str(prot.get("world_height")))
-	for name in ["ShardBeacon", "StonewarrenElder", "GuildPortal", "HubGround", "HeroAltar", "SupplyCrate", "BurrowPatches", "StonewarrenEnv"]:
+	for name in ["ShardBeacon", "GuildPortal", "HubGround", "HeroAltar", "SupplyCrate", "BurrowPatches", "StonewarrenEnv"]:
 		var n := stage.get_node_or_null(name)
 		if n != null:
 			print("HUB_CAPTURE: node " + name + " present at " + str(n.global_position if n is Node3D else "-"))

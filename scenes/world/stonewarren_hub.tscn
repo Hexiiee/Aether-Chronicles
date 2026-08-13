@@ -104,10 +104,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/HubGround"]
 shape = SubResource("BoxShape3D_hubground")
 
-[node name="StonewarrenElder" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, -10.6)
-script = ExtResource("5_elder")
-
 [node name="MirrorfenTrader" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, -8.5)
 script = ExtResource("9_trader")

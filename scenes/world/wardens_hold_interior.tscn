@@ -1,0 +1,195 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/wardens_hold_interior.gd" id="1_interior"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_hold_interior.glb" id="2_env"]
+[ext_resource type="PackedScene" uid="uid://stts911u6iof" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
+[ext_resource type="Script" path="res://scripts/world/wilds_gate.gd" id="4_gate"]
+[ext_resource type="Script" path="res://scripts/world/stonewarren_elder.gd" id="5_elder"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(17, 0.4, 12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_backwall"]
+size = Vector3(17, 5.2, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_frontl"]
+size = Vector3(7.5, 5.2, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_frontr"]
+size = Vector3(7.5, 5.2, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fronttop"]
+size = Vector3(2.0, 1.7, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_walll"]
+size = Vector3(0.6, 5.2, 12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wallr"]
+size = Vector3(0.6, 5.2, 12)
+
+[sub_resource type="Environment" id="Environment_interior"]
+background_mode = 1
+background_color = Color(0.05, 0.04, 0.03, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.3, 0.24, 0.18, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.12
+fog_enabled = true
+fog_light_color = Color(0.25, 0.2, 0.15, 1)
+fog_density = 0.008
+
+[node name="WardensHoldInterior" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+offset_right = 1920.0
+offset_bottom = 1080.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_interior")
+region_id = "wardens_hold_interior"
+welcome_text = "The Warden's Hold — the warren's great hall, roofed in root and lit by Ember. The door back to Stonewarren is behind you."
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer"]
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="World3DStage" type="Node3D" parent="SubViewportContainer/SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewportContainer/SubViewport/World3DStage"]
+environment = SubResource("Environment_interior")
+
+[node name="DimLight" type="DirectionalLight3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 10, 0)
+light_color = Color(1, 0.85, 0.65, 1)
+light_energy = 0.45
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 4.5, 9.5)
+fov = 55.0
+
+[node name="HoldInteriorEnv" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("2_env")]
+
+[node name="Ground" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/Ground"]
+shape = SubResource("BoxShape3D_ground")
+
+[node name="WallBack" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, -5.7)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/WallBack"]
+shape = SubResource("BoxShape3D_backwall")
+
+[node name="WallFrontL" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 2.6, 5.7)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/WallFrontL"]
+shape = SubResource("BoxShape3D_frontl")
+
+[node name="WallFrontR" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 2.6, 5.7)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/WallFrontR"]
+shape = SubResource("BoxShape3D_frontr")
+
+[node name="WallFrontTop" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.35, 5.7)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/WallFrontTop"]
+shape = SubResource("BoxShape3D_fronttop")
+
+[node name="WallL" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.2, 2.6, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/WallL"]
+shape = SubResource("BoxShape3D_walll")
+
+[node name="WallR" type="StaticBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 2.6, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SubViewportContainer/SubViewport/World3DStage/WallR"]
+shape = SubResource("BoxShape3D_wallr")
+
+[node name="AetherlingProtagonist25D" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("3_prot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
+
+[node name="StonewarrenElder" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -4.0)
+script = ExtResource("5_elder")
+elder_name = "Warden Cinder"
+
+[node name="Gates" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+
+[node name="WildsGateReturn" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage/Gates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5.0)
+script = ExtResource("4_gate")
+prompt_text = "[E] Leave the Warden's Hold"
+target_region = "stonewarren"
+spawn_point = Vector3(0, 0, -5.5)
+interact_radius = 3.5
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 1900.0
+offset_bottom = 80.0
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/TopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="BackButton" type="Button" parent="HUD/TopPanel/HBoxContainer"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+size_flags_vertical = 4
+text = "← Back"
+
+[node name="RegionLabel" type="Label" parent="HUD/TopPanel/HBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 4
+text = "The Warden's Hold"
+
+[node name="InteractPrompt" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 760.0
+offset_top = 970.0
+offset_right = 1160.0
+offset_bottom = 1010.0
+text = "[E] Leave the Warden's Hold"
+horizontal_alignment = 1
+visible = false
+
+[node name="DialoguePanel" type="Panel" parent="HUD"]
+layout_mode = 0
+offset_left = 360.0
+offset_top = 850.0
+offset_right = 1560.0
+offset_bottom = 1010.0
+visible = false
+
+[node name="DialogueLabel" type="Label" parent="HUD/DialoguePanel"]
+layout_mode = 1
+offset_left = 14.0
+offset_top = 10.0
+offset_right = 1186.0
+offset_bottom = 150.0
+autowrap_mode = 2
+text = ""

@@ -203,11 +203,12 @@ static func test_region_scene_registered() -> void:
 
 
 static func test_hub_scene_structure() -> void:
-	print("--- Test D2: Stonewarren hub scene contains beacon + elder + protagonist ---")
+	print("--- Test D2: hub scene has beacon + protagonist; Elder lives in the Hold interior ---")
 	# Load-only check (no full 3D instantiation under headless) — scans the packed
 	# scene's node graph for the required nodes. The structurally-identical delve
 	# demo scene instantiates cleanly headless, so the hub is sound; the node
-	# graph here is what proves the beacon/elder/protagonist are wired in.
+	# graph here is what proves the beacon/protagonist are wired in (the Elder
+	# moved to the Warden's Hold interior scene).
 	_get_gm().set_player_flag("stonewarren_ceremony_done", true)
 	var path: String = _get_gm().world_manager.get_region_scene_path("stonewarren")
 	var scene = load(path)
@@ -217,7 +218,14 @@ static func test_hub_scene_structure() -> void:
 	for i in st.get_node_count():
 		names.append(st.get_node_name(i))
 	assert_true(names.has("ShardBeacon"), "ShardBeacon node present in hub scene")
-	assert_true(names.has("StonewarrenElder"), "StonewarrenElder node present")
+	assert_true(not names.has("StonewarrenElder"), "Elder moved to the Warden's Hold interior (no duplicate in the hub)")
+	var interior_scene = load("res://scenes/world/wardens_hold_interior.tscn")
+	assert_true(interior_scene is PackedScene, "Warden's Hold interior scene loads")
+	var ist = interior_scene.get_state()
+	var inames: Array[String] = []
+	for i in ist.get_node_count():
+		inames.append(ist.get_node_name(i))
+	assert_true(inames.has("StonewarrenElder"), "interior scene carries the StonewarrenElder")
 	assert_true(names.has("AetherlingProtagonist25D"), "Aetherling protagonist present")
 	# Reset for future runs.
 	_get_gm().set_player_flag("stonewarren_ceremony_done", false)

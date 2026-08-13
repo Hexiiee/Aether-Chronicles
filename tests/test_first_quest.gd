@@ -2,13 +2,15 @@ extends SceneTree
 
 ## "First Roamer" quest (2026-08-11 L2 slice) end-to-end verification.
 ##
-## Drives the REAL Stonewarren hub scene + the REAL GameManager/TutorialManager
-## autoloads: hook -> accept -> (simulated roamer victory) -> report-back ->
-## reward, plus the state machine guard rails (no victory without accept, no
-## completion outside the Hollow Wilds, no double reward).
+## Drives the REAL Warden's Hold interior scene (wardens_hold_interior.tscn -
+## Warden Cinder now lives INSIDE the Stone Stronghold as the quest hub) + the
+## REAL GameManager/TutorialManager autoloads: hook -> accept -> (simulated
+## roamer victory) -> report-back -> reward, plus the state machine guard rails
+## (no victory without accept, no completion outside the Hollow Wilds, no
+## double reward).
 ##
 ## The quest's own code paths are the same ones the player uses:
-##   - stonewarren_hub.interact_elder_now() / accept_first_roamer_quest()
+##   - wardens_hold_interior.interact_elder_now() / accept_first_roamer_quest()
 ##   - feral_roamer._report_quest_victory(result) (called by _on_combat_ended)
 ##   - stonewarren_elder.greeting() (state-aware)
 ##
@@ -17,7 +19,7 @@ extends SceneTree
 ##
 ## Run: godot --headless --path <project> --script res://tests/test_first_quest.gd
 
-const HUB_SCENE := "res://scenes/world/stonewarren_hub.tscn"
+const INTERIOR_SCENE := "res://scenes/world/wardens_hold_interior.tscn"
 const CEREMONY_FLAG := "stonewarren_ceremony_done"
 const QUEST_TIP_ID := "stonewarren_first_roamer"
 const SAVE_FILES: Array[String] = [
@@ -80,7 +82,7 @@ func _run_tests() -> void:
 	print("=== CHECKPOINT FIRST ROAMER QUEST (L2) ===")
 	_backup_saves()
 	await _test_state_machine_guards()
-	await _test_hub_hook_accept_and_report()
+	await _test_interior_hook_accept_and_report()
 	_restore_saves()
 	_finish()
 
@@ -131,19 +133,19 @@ func _test_state_machine_guards() -> void:
 	await create_timer(0.05).timeout
 
 
-## 2. Scene-level: hub -> hook -> accept -> report-back -> reward (clay precedent).
-func _test_hub_hook_accept_and_report() -> void:
+## 2. Scene-level: interior -> hook -> accept -> report-back -> reward (clay precedent).
+func _test_interior_hook_accept_and_report() -> void:
 	var gm := _gm()
 	gm.set_player_flag(CEREMONY_FLAG, true)
 	gm.set_player_flag(StonewarrenElder.QUEST_FLAG_ACCEPTED, false)
 	gm.set_player_flag(StonewarrenElder.QUEST_FLAG_DONE, false)
 	gm.set_player_flag(StonewarrenElder.QUEST_FLAG_REWARDED, false)
 
-	var hub = load(HUB_SCENE).instantiate()
-	root.add_child(hub)
+	var interior = load(INTERIOR_SCENE).instantiate()
+	root.add_child(interior)
 	await create_timer(0.2).timeout
-	var elder: Node = hub.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/StonewarrenElder")
-	_assert(elder != null, "hub scene carries the StonewarrenElder")
+	var elder: Node = interior.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/StonewarrenElder")
+	_assert(elder != null, "interior scene carries the StonewarrenElder")
 	if elder == null:
 		return
 
@@ -153,7 +155,7 @@ func _test_hub_hook_accept_and_report() -> void:
 		"quest not accepted yet")
 
 	# Accept (public API, same path as the accept button).
-	hub.accept_first_roamer_quest()
+	interior.accept_first_roamer_quest()
 	_assert(gm.get_player_flag(StonewarrenElder.QUEST_FLAG_ACCEPTED, false) == true,
 		"accept sets the accepted flag")
 	_assert(elder.greeting().contains("north gate"), "accepted greeting tracks progress")
@@ -169,23 +171,23 @@ func _test_hub_hook_accept_and_report() -> void:
 	# Report-back: wallet snapshot -> interact -> reward granted exactly once.
 	var coins_before: int = gm.wallet.soft_currency
 	var terra_before: int = gm.wallet.get_shard(ElementData.Element.TERRA)
-	hub.interact_elder_now()
+	interior.interact_elder_now()
 	_assert(gm.get_player_flag(StonewarrenElder.QUEST_FLAG_REWARDED, false) == true,
 		"report-back marks the quest rewarded")
 	_assert(gm.wallet.soft_currency - coins_before == 250,
 		"reward grants 250 coins (got %d)" % (gm.wallet.soft_currency - coins_before))
 	_assert(gm.wallet.get_shard(ElementData.Element.TERRA) - terra_before == 3,
 		"reward grants 3 Terra Shards (got %d)" % (gm.wallet.get_shard(ElementData.Element.TERRA) - terra_before))
-	var label: Label = hub.get_node_or_null("HUD/DialoguePanel/DialogueLabel")
+	var label: Label = interior.get_node_or_null("HUD/DialoguePanel/DialogueLabel")
 	_assert(label != null and label.text.contains("Stonewarding"),
 		"success dialogue foreshadows the Stonewarding questline")
 
 	# Idempotency: a second report-back must not double-pay.
-	hub.interact_elder_now()
+	interior.interact_elder_now()
 	_assert(gm.wallet.soft_currency - coins_before == 250,
 		"no double reward on repeat report-back")
 
 	# Close the success dialogue timer and the scene.
-	hub.queue_free()
+	interior.queue_free()
 	roamer.queue_free()
 	await create_timer(0.1).timeout

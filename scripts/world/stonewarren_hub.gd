@@ -32,7 +32,6 @@ const GuildPortal := preload("res://scripts/world/guild_portal.gd")
 @onready var camera_3d: Camera3D = $SubViewportContainer/SubViewport/World3DStage/Camera3D
 @onready var protagonist: AetherlingProtagonist25D = $SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D
 @onready var beacon: ShardBeacon = $SubViewportContainer/SubViewport/World3DStage/ShardBeacon
-@onready var elder: StonewarrenElder = $SubViewportContainer/SubViewport/World3DStage/StonewarrenElder
 # Kin NPCs 2 & 3 (The Six Kin, Phase 3): the Mirrorfen trader and Kitehollow
 # scout. Deliberately untyped (Node3D) so the hub compiles in headless runs
 # without the editor's global-class cache; greeting() is dispatched dynamically.
@@ -65,7 +64,6 @@ var _defense_active: bool = false
 var _schedule_mgr: DefenseScheduleManager = null
 var _schedule_prompted: bool = false
 var _crate_choice_ui: CanvasLayer = null
-var _quest_accept_ui: CanvasLayer = null
 var _camera_follow_enabled: bool = true
 
 func _ready() -> void:
@@ -650,13 +648,8 @@ func _check_interactions() -> void:
 	var prompt_text := ""
 	var target_action := ""
 
-	# Check Elder
-	if elder != null and ppos.distance_to(elder.global_position) < 3.0:
-		prompt_text = "[E] Speak with Warden Cinder"
-		target_action = "elder"
-
 	# Check Mirrorfen Trader (kin 2/6)
-	elif trader != null and ppos.distance_to(trader.global_position) < 3.0:
+	if trader != null and ppos.distance_to(trader.global_position) < 3.0:
 		prompt_text = "[E] Speak with Rill the Trader"
 		target_action = "trader"
 
@@ -719,8 +712,6 @@ func _check_interactions() -> void:
 
 	if not target_action.is_empty() and Input.is_action_just_pressed("char_interact"):
 		match target_action:
-			"elder":
-				interact_elder_now()
 			"trader":
 				if trader != null:
 					_show_dialogue(trader.greeting())
@@ -754,84 +745,13 @@ func _excavate_patch(patch_id: String) -> void:
 	_show_dialogue("⛏️ Excavation Success! Unearthed 250 Coins and 3 Terra Shards from Stonewarren clay.")
 
 
+
 # =============================================================================
-# "First Roamer" quest (2026-08-11 L2 slice) — hook -> accept -> objective
-# (best a Hollow Wilds roamer, see feral_roamer.gd) -> report-back reward.
-# Dialogue lives in the Elder; the hub owns the accept choice and the grant.
+# NOTE: the "First Roamer" quest (hook -> accept -> objective -> report-back
+# reward) moved with Warden Cinder into the Warden's Hold interior
+# (scripts/world/wardens_hold_interior.gd) - single source of truth. The hub
+# keeps its kin NPCs and beacon; the Elder is not duplicated here.
 # =============================================================================
-
-## Public elder interaction entry point: hook + accept choice before the quest,
-## progress/report-back + reward afterwards. Also the headless test seam (tests
-## call this instead of synthesizing input).
-func interact_elder_now() -> void:
-	if elder == null:
-		return
-	var gm := _get_gm()
-	var accepted: bool = gm != null and gm.get_player_flag(StonewarrenElder.QUEST_FLAG_ACCEPTED, false)
-	if not accepted:
-		_show_dialogue(elder.greeting())
-		_open_quest_accept_ui()
-		return
-	var done: bool = gm != null and gm.get_player_flag(StonewarrenElder.QUEST_FLAG_DONE, false)
-	var rewarded: bool = gm != null and gm.get_player_flag(StonewarrenElder.QUEST_FLAG_REWARDED, false)
-	if done and not rewarded:
-		_grant_first_roamer_reward()
-	_show_dialogue(elder.greeting())
-
-
-## Accept the "First Roamer" quest (accept button + tests). Idempotent.
-func accept_first_roamer_quest() -> void:
-	var gm := _get_gm()
-	if gm != null:
-		gm.set_player_flag(StonewarrenElder.QUEST_FLAG_ACCEPTED, true)
-	_close_quest_accept_ui()
-	_show_dialogue(elder.greeting())
-
-
-## Crate-style two-button accept choice, no new UI scene (mirrors
-## _open_crate_choice_ui). Reused dialogue panel + a small button HUD.
-func _open_quest_accept_ui() -> void:
-	if _quest_accept_ui != null and is_instance_valid(_quest_accept_ui):
-		return
-	_quest_accept_ui = CanvasLayer.new()
-	_quest_accept_ui.name = "QuestAcceptUI"
-	_quest_accept_ui.layer = 23
-	var panel := Panel.new()
-	panel.position = Vector2(660, 520)
-	panel.custom_minimum_size = Vector2(600, 120)
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
-	var face := Button.new()
-	face.text = "Face the Hollow Wilds"
-	face.focus_mode = Control.FOCUS_NONE
-	face.pressed.connect(accept_first_roamer_quest)
-	var wait := Button.new()
-	wait.text = "Not yet"
-	wait.focus_mode = Control.FOCUS_NONE
-	wait.pressed.connect(_close_quest_accept_ui)
-	vbox.add_child(face)
-	vbox.add_child(wait)
-	panel.add_child(vbox)
-	_quest_accept_ui.add_child(panel)
-	add_child(_quest_accept_ui)
-
-
-func _close_quest_accept_ui() -> void:
-	if _quest_accept_ui != null and is_instance_valid(_quest_accept_ui):
-		_quest_accept_ui.queue_free()
-	_quest_accept_ui = null
-
-
-## Report-back reward, clay-patch precedent (250 Coins + 3 Terra Shards).
-func _grant_first_roamer_reward() -> void:
-	var gm := _get_gm()
-	if gm != null and gm.wallet != null:
-		gm.wallet.add_coins(250)
-		gm.wallet.apply_drop({"shard_element": ElementData.Element.TERRA, "shard_count": 3})
-	if gm != null:
-		gm.set_player_flag(StonewarrenElder.QUEST_FLAG_REWARDED, true)
-
-
 func _show_dialogue(text: String) -> void:
 	if dialogue_panel == null or dialogue_label == null:
 		return

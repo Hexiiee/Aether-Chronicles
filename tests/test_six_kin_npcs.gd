@@ -3,17 +3,18 @@ extends SceneTree
 ## =============================================================================
 ## SIX KIN NPCs (Phase 3) — scene + registry verification.
 ##
-## The Stonewarren hub carries the first three of the six Aetherling kin as
-## Npc25D sprite NPCs (Warden Cinder/Stonewarren, Rill/Mirrorfen, Wisp/
-## Kitehollow). This suite drives the REAL hub scene and the REAL lore
+## The Stonewarren kin split across two scenes: the hub carries Rill (Mirrorfen
+## trader) + Wisp (Kitehollow scout) as Npc25D sprite NPCs, and Warden Cinder
+## (Stonewarren) lives in the Warden's Hold interior (wardens_hold_interior.tscn)
+## as the quest hub. This suite drives the REAL scenes + the REAL lore
 ## registry, mirroring the test_stonewarren_hub / test_first_quest discipline:
 ##
 ##   A. Registry integrity: NpcLoreData.validate_kin() passes; every nation
 ##      maps to a unique kin name + sigil shape; sigil colours resolve through
 ##      the nation's native element (AccessibilityManager palette contract).
-##   B. Scene: the hub instantiates all three kin NPCs, each with a working
-##      Npc25D body (Sprite child + idle frames + pixel_size + 1.10 m species
-##      height + kin name tag).
+##   B. Scene: the three kin NPCs (elder in the interior, trader + scout in the
+##      hub), each with a working Npc25D body (Sprite child + idle frames +
+##      pixel_size + 1.10 m species height + kin name tag).
 ##   C. Dialogue: Warden quest hooks intact; trader line names the Hollow
 ##      Peddler economy; scout line hooks the Hollow Wilds.
 ##   D. Runtime API: apply_nation() swaps palettes/kin name; set_part_modulate()
@@ -23,6 +24,7 @@ extends SceneTree
 ## =============================================================================
 
 const HUB_SCENE := "res://scenes/world/stonewarren_hub.tscn"
+const INTERIOR_SCENE := "res://scenes/world/wardens_hold_interior.tscn"
 const CEREMONY_FLAG := "stonewarren_ceremony_done"
 const NpcLoreData := preload("res://scripts/systems/npc_lore_data.gd")
 const Npc25DScript := preload("res://scripts/entities/npc_25d.gd")
@@ -101,26 +103,29 @@ func _test_registry_integrity() -> void:
 
 
 # -----------------------------------------------------------------------------
-# B. Scene: three kin NPCs, each a working 1.10 m Npc25D sprite
+# B. Scene: three kin NPCs across the hub + interior, each a working 1.10 m Npc25D sprite
 # -----------------------------------------------------------------------------
 
 func _test_hub_has_three_kin() -> void:
-	print("--- B1: hub carries the three kin NPCs with Npc25D bodies ---")
+	print("--- B1: elder (interior) + trader + scout (hub) carry Npc25D bodies ---")
 	var gm := _gm()
 	_assert(gm != null, "GameManager autoload present")
 	if gm == null:
 		return
 	gm.set_player_flag(CEREMONY_FLAG, true)
 
+	var interior = load(INTERIOR_SCENE).instantiate()
+	root.add_child(interior)
+	await create_timer(0.2).timeout
 	var hub = load(HUB_SCENE).instantiate()
 	root.add_child(hub)
 	await create_timer(0.2).timeout
 
 	var stage := "SubViewportContainer/SubViewport/World3DStage"
-	var elder: Node = hub.get_node_or_null(stage + "/StonewarrenElder")
+	var elder: Node = interior.get_node_or_null(stage + "/StonewarrenElder")
 	var trader: Node = hub.get_node_or_null(stage + "/MirrorfenTrader")
 	var scout: Node = hub.get_node_or_null(stage + "/KitehollowScout")
-	_assert(elder != null and trader != null and scout != null, "elder + trader + scout present")
+	_assert(elder != null and trader != null and scout != null, "elder (interior) + trader + scout present")
 
 	var elder_npc: Node = elder.get_node_or_null("Npc25D") if elder != null else null
 	_assert(elder_npc != null, "elder carries the Npc25D sprite body")
@@ -146,6 +151,7 @@ func _test_hub_has_three_kin() -> void:
 			"%s name tag names the %s kin" % [npc.name, entry[1]])
 
 	hub.queue_free()
+	interior.queue_free()
 	await create_timer(0.1).timeout
 	gm.set_player_flag(CEREMONY_FLAG, false)
 	print("PASS")
@@ -163,12 +169,15 @@ func _test_dialogue_hooks() -> void:
 	gm.set_player_flag(CEREMONY_FLAG, true)
 	gm.set_player_flag("quest_first_roamer_accepted", false)
 
+	var interior = load(INTERIOR_SCENE).instantiate()
+	root.add_child(interior)
+	await create_timer(0.2).timeout
 	var hub = load(HUB_SCENE).instantiate()
 	root.add_child(hub)
 	await create_timer(0.2).timeout
 
 	var stage := "SubViewportContainer/SubViewport/World3DStage"
-	var elder: Node = hub.get_node_or_null(stage + "/StonewarrenElder")
+	var elder: Node = interior.get_node_or_null(stage + "/StonewarrenElder")
 	var trader: Node = hub.get_node_or_null(stage + "/MirrorfenTrader")
 	var scout: Node = hub.get_node_or_null(stage + "/KitehollowScout")
 
@@ -189,6 +198,7 @@ func _test_dialogue_hooks() -> void:
 	_assert(label != null and label.text == trader.greeting(), "trader greeting reaches the dialogue panel")
 
 	hub.queue_free()
+	interior.queue_free()
 	await create_timer(0.1).timeout
 	gm.set_player_flag(CEREMONY_FLAG, false)
 	print("PASS")

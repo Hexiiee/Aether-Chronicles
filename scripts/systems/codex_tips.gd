@@ -142,6 +142,10 @@ static func _build() -> void:
 		"region_root_fen_entered", "The Root Fen",
 		"The western roots drink the seep — blighted water rising from below. The mud drinks the light, and the things that nest here came up with the water.",
 		"region_root_fen_entered", TipData.Category.PROGRESSION, "RegionData")
+	TIPS["region_wardens_hold_interior_entered"] = _mk(
+		"region_wardens_hold_interior_entered", "The Warden's Hold",
+		"The great hall inside the Stone Stronghold - root-beamed, Ember-lit, where Warden Cinder keeps the warren's heart. Safe ground in the shadow of the Gate.",
+		"region_wardens_hold_interior_entered", TipData.Category.PROGRESSION, "RegionData")
 	TIPS["quest_progression"] = _mk(
 		"quest_progression", "Quests & Unlocks",
 		"Story milestones and dungeon clears drive unlocks. Progress is tracked per save, so it survives across sessions.",

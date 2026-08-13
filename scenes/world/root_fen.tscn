@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3 uid="uid://c9rootfenz002"]
+[gd_scene load_steps=18 format=3 uid="uid://c9rootfenz002"]
 
 [ext_resource type="Script" path="res://scripts/world/wilds_zone.gd" id="1_zone"]
 [ext_resource type="PackedScene" path="res://scenes/world/root_fen_env.tscn" id="2_env"]
@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/ferals/feral_cinder_scuttler.tres" id="10_scuttler"]
 [ext_resource type="Resource" path="res://data/ferals/feral_glimmer_moth.tres" id="11_moth"]
 [ext_resource type="Script" path="res://scripts/world/shard_beacon.gd" id="12_beacon"]
+[ext_resource type="Script" path="res://scripts/world/dive_gate.gd" id="13_dive"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_fen_ground"]
 size = Vector3(124, 0.4, 112)
@@ -94,6 +95,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0, 0)
 script = ExtResource("12_beacon")
 waypoint_id = "root_fen_beacon"
 lit_color = Color(0.32, 0.52, 0.3, 1)
+
+[node name="DiveGate" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0, 12)
+script = ExtResource("13_dive")
+destination_scene = "res://scenes/world/delve_snow.tscn"
+gate_radius = 4.0
 
 [node name="Gates" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 

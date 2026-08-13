@@ -52,6 +52,12 @@ var _sink_tween: Tween = null
 var _surface_burst: CPUParticles3D = null
 var _pending_interactable: Node = null
 
+# Dig-gauge harvest HUD (the delve loop: move while delving to fill the gauge,
+# E to bank a Brick/Floor via the PlayerWallet — same Phase 1 loop as the demo).
+var _dig_bar: ProgressBar = null
+var _dig_label: Label = null
+var _brick_label: Label = null
+
 
 func _ready() -> void:
 	if back_btn != null:
@@ -70,6 +76,15 @@ func _ready() -> void:
 	# Surface gate wiring: its `surfaced` signal drives the return threshold.
 	if surface_gate != null:
 		surface_gate.surfaced.connect(_on_surface)
+
+	# Delve loop: bind the protagonist's dig gauge to a HUD + harvest action.
+	_build_dig_hud()
+
+	# Weather: settle the biome's lighting to a deterministic sunny baseline
+	# (the autoload builds its emitter against this scene's stage on demand).
+	var wm := get_node_or_null("/root/WeatherManager")
+	if wm != null and wm.has_method("set_weather"):
+		wm.set_weather(wm.Weather.SUNNY, true)
 
 	_play_sink_in()
 
@@ -114,6 +129,8 @@ func _play_sink_in() -> void:
 
 func _on_surface() -> void:
 	# Surface threshold: fade through the earth + gust, then back to the host.
+	# The return scene is the origin the DiveGate recorded (per-zone return for
+	# wilds dive gates), falling back to this scene's default (the demo).
 	var root := get_tree().root
 	RegionCrossingFx.fade_to_dark(root, 0.3)
 	var gm := get_node_or_null("/root/GameManager")
@@ -121,9 +138,12 @@ func _on_surface() -> void:
 		gm.play_gust()
 	elif get_node_or_null("/root/AudioManager") != null:
 		get_node("/root/AudioManager").play_gust()
+	var dest := return_scene
+	if gm != null and not gm.get("dive_return_scene").is_empty():
+		dest = gm.get("dive_return_scene")
 	await get_tree().create_timer(0.3).timeout
-	if ResourceLoader.exists(return_scene):
-		get_tree().change_scene_to_file(return_scene)
+	if ResourceLoader.exists(dest):
+		get_tree().change_scene_to_file(dest)
 
 
 func _on_back_pressed() -> void:
@@ -180,6 +200,72 @@ func _check_interactions() -> void:
 	if _pending_interactable != null and _pending_interactable.is_active() and Input.is_action_just_pressed("char_interact"):
 		_pending_interactable.try_interact()
 	_pending_interactable = null
+
+
+## Build the dig-gauge + Brick/Floor HUD as a runtime bottom-left VBox (same
+## pattern as the delve demo; no .tscn edit).
+func _build_dig_hud() -> void:
+	if not has_node("HUD"):
+		return
+	var panel := VBoxContainer.new()
+	panel.name = "DigPanel"
+	panel.anchors_preset = Control.PRESET_BOTTOM_LEFT
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	panel.offset_left = 12
+	panel.offset_top = -110
+	panel.offset_right = 270
+	panel.offset_bottom = -12
+
+	_dig_label = Label.new()
+	_dig_label.name = "DigLabel"
+	_dig_label.text = "Dig Gauge 0%"
+	panel.add_child(_dig_label)
+
+	_dig_bar = ProgressBar.new()
+	_dig_bar.name = "DigBar"
+	_dig_bar.max_value = 1.0
+	_dig_bar.value = 0.0
+	_dig_bar.custom_minimum_size = Vector2(240, 14)
+	panel.add_child(_dig_bar)
+
+	_brick_label = Label.new()
+	_brick_label.name = "BrickLabel"
+	_brick_label.text = "Bricks: 0   Floor pieces: 0"
+	panel.add_child(_brick_label)
+
+	get_node("HUD").add_child(panel)
+
+	if protagonist != null:
+		protagonist.dig_gauge_changed.connect(_on_dig_gauge_changed)
+		protagonist.dig_harvested.connect(_on_dig_harvested)
+	_on_dig_gauge_changed(0.0)
+	_refresh_resource_counts()
+
+
+func _on_dig_gauge_changed(ratio: float) -> void:
+	if _dig_bar != null:
+		_dig_bar.value = ratio
+	if _dig_label != null:
+		_dig_label.text = "Dig Gauge %d%%  (E to harvest Brick)" % int(ratio * 100.0)
+
+
+func _on_dig_harvested(_bricks: int) -> void:
+	if status_label != null:
+		status_label.text = "%s Delve — harvested a Brick from the dig gauge!" % biome_name
+	_refresh_resource_counts()
+
+
+func _refresh_resource_counts() -> void:
+	if _brick_label == null:
+		return
+	var bricks := 0
+	var floors := 0
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.wallet != null:
+		bricks = gm.wallet.bricks
+		floors = gm.wallet.floor_pieces
+	_brick_label.text = "Bricks: %d   Floor pieces: %d" % [bricks, floors]
 
 
 ## One-shot dirt or snow puff at the sink point.

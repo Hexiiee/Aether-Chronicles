@@ -27,6 +27,7 @@ LoginRewardManager="*res://scripts/systems/login_reward_manager.gd"
 AccessibilityManager="*res://scripts/systems/accessibility_manager.gd"
 TutorialManager="*res://scripts/systems/tutorial_manager.gd"
 AudioManager="*res://scripts/systems/audio_manager.gd"
+WeatherManager="*res://scripts/systems/weather_manager.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [display]

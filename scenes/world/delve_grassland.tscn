@@ -1,9 +1,12 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/delve_biome.gd" id="1_ctrl"]
 [ext_resource type="PackedScene" path="res://scenes/world/delve_grassland_env.tscn" id="2_env"]
 [ext_resource type="PackedScene" uid="uid://stts911u6iof" path="res://scenes/entities/aetherling_protagonist_25d.tscn" id="3_prot"]
 [ext_resource type="Script" path="res://scripts/world/delve_surface_gate.gd" id="4_gate"]
+[ext_resource type="Script" path="res://scripts/world/feral_roamer.gd" id="5_roamer"]
+[ext_resource type="Resource" path="res://data/ferals/feral_stonewarren_crawler.tres" id="feral_0"]
+[ext_resource type="Resource" path="res://data/ferals/feral_gale_wisp.tres" id="feral_1"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat_grassland"]
 sky_top_color = Color(0.35, 0.42, 0.55, 1)
@@ -75,6 +78,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
 script = ExtResource("4_gate")
 return_scene = "res://scenes/world/aetherling_delve_demo.tscn"
+
+[node name="FeralGrassA" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 6)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("feral_0")
+patrol_points = Array[Vector3]([Vector3(-14, 0, 6), Vector3(-10, 0, 4), Vector3(-12, 0, 1), Vector3(-16, 0, 3)])
+aggro_radius = 7
+
+[node name="FeralGrassB" type="CharacterBody3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -8)
+script = ExtResource("5_roamer")
+feral_data = ExtResource("feral_1")
+patrol_points = Array[Vector3]([Vector3(12, 0, -8), Vector3(16, 0, -10), Vector3(14, 0, -13), Vector3(10, 0, -11)])
+aggro_radius = 7
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3 uid="uid://b5w4ds2kf8h3x"]
+[gd_scene load_steps=18 format=3 uid="uid://b5w4ds2kf8h3x"]
 
 [ext_resource type="Script" path="res://scripts/world/hollow_wilds.gd" id="1_wilds"]
 [ext_resource type="PackedScene" path="res://scenes/world/hollow_wilds_env.tscn" id="2_env"]
@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/ferals/feral_cinder_scuttler.tres" id="10_scuttler"]
 [ext_resource type="Resource" path="res://data/ferals/feral_glimmer_moth.tres" id="11_moth"]
 [ext_resource type="Script" path="res://scripts/world/shard_beacon.gd" id="12_beacon"]
+[ext_resource type="Script" path="res://scripts/world/dive_gate.gd" id="13_dive"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_wildsground"]
 size = Vector3(124, 0.4, 112)
@@ -91,6 +92,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -48)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -46)
 script = ExtResource("12_beacon")
 waypoint_id = "hollow_wilds_beacon"
+
+[node name="DiveGate" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -44)
+script = ExtResource("13_dive")
+destination_scene = "res://scenes/world/delve_grassland.tscn"
+gate_radius = 4.0
 
 [node name="Gates" type="Node3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 

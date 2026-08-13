@@ -50,6 +50,9 @@ var world_climb_progress: Dictionary = {}
 var dive_run_active: bool = false
 var dive_depth: int = 0
 var encounter_meter_fill: float = 0.0
+## Origin scene a dive left from (set by DiveGate before swapping to a delve
+## biome); the biome's surface gate returns HERE. Session-only (not saved).
+var dive_return_scene: String = ""
 
 var _world_snapshot: Dictionary = {}
 var _active_climb_zone: Node = null

@@ -36,6 +36,7 @@ static func run_all_tests() -> void:
 	_biome_entry_stance_and_camera()
 	_surface_gate_contract()
 	_sink_and_burst()
+	_roamers_and_dig_loop()
 	_demo_destination_wiring()
 	print()
 	print("Passed: %d | Failed: %d" % [_passed, _failed])
@@ -155,7 +156,37 @@ static func _sink_and_burst() -> void:
 
 
 # -----------------------------------------------------------------------------
-# 5. Demo destination chooser constants resolve; DiveGate carries the export.
+# 5. Roaming ferals + dig-gauge harvest loop in the biomes (real gameplay).
+# -----------------------------------------------------------------------------
+static func _roamers_and_dig_loop() -> void:
+	print("--- T5 roamers + dig-gauge harvest loop ---")
+	var root: Node = Engine.get_main_loop().root
+	for path in ["res://scenes/world/delve_grassland.tscn", "res://scenes/world/delve_snow.tscn"]:
+		var biome: Node = load(path).instantiate()
+		root.add_child(biome)
+		var stage: Node = biome.get_node_or_null(
+			"SubViewportContainer/SubViewport/World3DStage")
+		var roamers := 0
+		if stage != null:
+			for child in stage.get_children():
+				if child is CharacterBody3D and child.name.begins_with("Feral"):
+					roamers += 1
+					_assert(child.get("feral_data") != null,
+						"%s: roamer %s carries FeralData (no invented stats)" % [path, child.name])
+					_assert((child.get("patrol_points") as Array).size() >= 2,
+						"%s: roamer %s has a patrol loop" % [path, child.name])
+		_assert(roamers >= 2, "%s: at least 2 roaming ferals, got %d" % [path, roamers])
+		# Dig-gauge HUD built at runtime by the controller.
+		var dig_bar: Node = biome.get_node_or_null("HUD/DigPanel/DigBar")
+		var brick_label: Node = biome.get_node_or_null("HUD/DigPanel/BrickLabel")
+		_assert(dig_bar != null, "%s: dig-gauge HUD built (real delve loop)" % path)
+		_assert(brick_label != null, "%s: Brick/Floor HUD built" % path)
+		root.remove_child(biome)
+		biome.free()
+
+
+# -----------------------------------------------------------------------------
+# 6. Demo destination chooser constants resolve; DiveGate carries the export.
 # -----------------------------------------------------------------------------
 static func _demo_destination_wiring() -> void:
 	print("--- T5 demo destination chooser wiring ---")

@@ -35,6 +35,10 @@ const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
 @onready var dialogue_panel: Panel = $HUD/DialoguePanel
 @onready var dialogue_label: Label = $HUD/DialoguePanel/DialogueLabel
 @onready var beacon: ShardBeacon = $SubViewportContainer/SubViewport/World3DStage/ShardBeacon
+## Optional DiveGate (the zone scene may place one; when present it lets the
+## player dive straight into a delve biome from the wilds — the dive returns
+## to THIS zone via the gate's recorded origin scene).
+@onready var dive_gate: Node = $SubViewportContainer/SubViewport/World3DStage/DiveGate
 
 var _dialogue_timer: float = 0.0
 var _pending_interactable: Node = null
@@ -72,6 +76,21 @@ func _ready() -> void:
 	# Shard Beacon: a returning player sees it lit to match the persistent flag.
 	if beacon != null:
 		beacon.refresh()
+
+	# Weather: start each zone on a deterministic sunny baseline (the autoload
+	# builds its rain emitter against this zone's stage + tween refs on demand).
+	var wm := get_node_or_null("/root/WeatherManager")
+	if wm != null and wm.has_method("set_weather"):
+		wm.set_weather(wm.Weather.SUNNY, true)
+
+	# Dive Gate: hand it the protagonist and mirror its live prompt into the
+	# HUD (same wiring as the delve demo).
+	if dive_gate != null:
+		dive_gate.set_protagonist(protagonist)
+		if interact_prompt != null:
+			dive_gate.prompt_changed.connect(func(text: String):
+				if interact_prompt != null:
+					interact_prompt.text = text)
 
 	if not welcome_text.is_empty():
 		_show_dialogue(welcome_text)
@@ -153,6 +172,16 @@ func _check_interactions() -> void:
 	# the hub's hardcoded beacon branch). Genshin reach-to-unlock: approaching
 	# lights it; [E] opens the world map.
 	if _check_beacon(ppos):
+		return
+
+	# Dive Gate: the second special slot — when the player stands on the gate's
+	# ring, [E] starts a dive into the configured delve biome.
+	if dive_gate != null and dive_gate.protagonist_in_range():
+		if interact_prompt != null:
+			interact_prompt.visible = true
+			interact_prompt.text = dive_gate.current_prompt()
+		if Input.is_action_just_pressed("char_interact"):
+			dive_gate.toggle_run()
 		return
 
 	var best: Interactable = null

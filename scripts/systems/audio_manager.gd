@@ -38,6 +38,7 @@ const CALL_WILDS_DB := -30.0             # distant — barely-there howls
 const CALL_ASH_DB := -24.0               # closer, more insistent
 const CALL_FEN_DB := -34.0               # farthest, sunk in the water
 const GUST_SECONDS := 1.4
+const RAIN_DB := -16.0                   # weather layer — sits over any region bed
 
 ## Bed keys. Safe keys all begin with "safe" (used by is_safe_bed_active).
 const KEY_SAFE := "safe"                                  # generic safe fallback
@@ -50,6 +51,7 @@ const KEY_SAFE_DAWNVAULT := "safe_dawnvault"
 const KEY_WILDS := "wilds"
 const KEY_ASH := "ash"
 const KEY_FEN := "fen"
+const KEY_RAIN := "rain"
 
 const SAFE_NATION_KEYS := [
 	KEY_SAFE_STONEWARREN, KEY_SAFE_EMBERHOLD, KEY_SAFE_MIRRORFEN,
@@ -67,9 +69,11 @@ var _amb_b: AudioStreamPlayer = null
 var _active: int = 0                     # 0 = player A is the audible bed, 1 = B
 var _layer_player: AudioStreamPlayer = null
 var _gust_player: AudioStreamPlayer = null
+var _rain_player: AudioStreamPlayer = null
 var _crossfade_tween: Tween = null
 var _current_bed_key: String = KEY_SAFE
 var _current_is_safe: bool = true
+var _rain_active: bool = false
 
 
 func _ready() -> void:
@@ -78,6 +82,8 @@ func _ready() -> void:
 	for key in WILDS_KEYS:
 		_call_layers[key] = _build_call_layer(key)
 	_gust = _build_gust()
+	var rain_bed := _build_bed(KEY_RAIN)
+	_beds[KEY_RAIN] = rain_bed
 
 	_amb_a = AudioStreamPlayer.new()
 	_amb_a.name = "AmbientA"
@@ -99,6 +105,12 @@ func _ready() -> void:
 	_gust_player.stream = _gust
 	_gust_player.volume_db = -12.0
 	add_child(_gust_player)
+	_rain_player = AudioStreamPlayer.new()
+	_rain_player.name = "Rain"
+	_rain_player.stream = rain_bed
+	_rain_player.volume_db = -80.0
+	add_child(_rain_player)
+	_rain_player.play()
 
 	# Start the safe bed audible so a crossfade always has a real source.
 	_current_bed_key = KEY_SAFE
@@ -135,6 +147,26 @@ func play_gust() -> void:
 ## Current ambient-bed state (test hook): true = a warm safe bed is audible.
 func is_safe_bed_active() -> bool:
 	return _current_is_safe
+
+
+## Weather layer: fade the procedural rain bed in/out over whatever region bed
+## is playing. WeatherManager calls this on its state changes.
+func set_rain(raining: bool) -> void:
+	_rain_active = raining
+	if _rain_player == null:
+		return
+	var target := RAIN_DB if raining else -80.0
+	if _crossfade_tween != null and _crossfade_tween.is_valid():
+		_crossfade_tween.kill()
+		_crossfade_tween = null
+	_crossfade_tween = create_tween()
+	_crossfade_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_crossfade_tween.tween_property(_rain_player, "volume_db", target, 1.2)
+
+
+## Is the rain bed audible? (test hook)
+func is_rain_active() -> bool:
+	return _rain_active
 
 
 ## Current bed key (test hook): "safe*" | "wilds" | "ash" | "fen".
@@ -328,6 +360,20 @@ func _build_bed(key: String) -> AudioStreamWAV:
 			lap_rate = 1.1
 			gain = 0.85
 			lp_alpha = 0.12
+		KEY_RAIN:
+			# Rain: dense high-pitched noise-like patter — many partials with a
+			# fast LFO flicker, band-passed feel (no low drone; reads as weather
+			# on top of the region bed, not a new region).
+			partials = [
+				{"f": 920.0, "a": 0.16},
+				{"f": 1310.0, "a": 0.14},
+				{"f": 1680.0, "a": 0.10},
+				{"f": 2140.0, "a": 0.07},
+				{"f": 860.0, "a": 0.12},
+			]
+			lfo_rate = 9.0
+			beat_rate = 0.0
+			gain = 0.7
 	var lp_state := 0.0
 	for i in frames:
 		var t := float(i) / float(MIX_RATE)

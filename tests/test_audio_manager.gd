@@ -24,6 +24,7 @@ const KEY_SAFE_DAWNVAULT := "safe_dawnvault"
 const KEY_WILDS := "wilds"
 const KEY_ASH := "ash"
 const KEY_FEN := "fen"
+const KEY_RAIN := "rain"
 
 static var _passed: int = 0
 static var _failed: int = 0
@@ -56,6 +57,7 @@ static func run_all_tests() -> void:
 	test_per_nation_beds()
 	test_call_layers()
 	test_spectrum_bands()
+	test_rain_bed()
 	test_gust_stream_exists()
 	test_enter_region_wiring()
 	test_region_data_classification()
@@ -206,6 +208,25 @@ static func test_spectrum_bands() -> void:
 		var v := _dominant_freq_hz(volt)
 		_assert(v < 300.0 and v >= 40.0,
 			"voltspire hum dominant %.1f Hz sits in the mains range" % v)
+
+
+static func test_rain_bed() -> void:
+	var am := _autoload()
+	if am == null:
+		return
+	# Rain bed is synthesised and sits in the high register (weather, not a
+	# region bed) — dominant above ~600 Hz, unlike fen (<100) or safe (>=100).
+	var rain: AudioStreamWAV = am.get_bed_stream(KEY_RAIN)
+	_assert(rain != null, "rain bed synthesised")
+	if rain != null:
+		_assert(rain.data.size() > 0, "rain bed has audio data")
+		var f := _dominant_freq_hz(rain)
+		_assert(f > 600.0, "rain bed dominant %.1f Hz sits high (patter, not a bed)" % f)
+	# set_rain toggles the layer + flag; safe to call headless.
+	am.set_rain(true)
+	_assert(am.is_rain_active(), "set_rain(true) marks the rain layer active")
+	am.set_rain(false)
+	_assert(not am.is_rain_active(), "set_rain(false) clears the rain layer")
 
 
 static func test_gust_stream_exists() -> void:

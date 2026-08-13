@@ -123,8 +123,11 @@ func _start_run() -> bool:
 	_refresh_prompt()
 	# Optional destination: a configured delve biome takes over from the
 	# in-world run — the destination scene plays the sink-into-the-earth
-	# entrance (delve_biome.gd), so this is just the scene handoff.
+	# entrance (delve_biome.gd), so this is just the scene handoff. The origin
+	# scene is recorded in GameManager so the biome's surface gate returns HERE
+	# (per-zone return, not the demo default).
 	if not destination_scene.is_empty() and ResourceLoader.exists(destination_scene):
+		_record_origin()
 		dive_entering.emit(destination_scene)
 		# Short beat lets the emitted run_started + prompt land, then swap.
 		get_tree().create_timer(0.12).timeout.connect(func():
@@ -283,6 +286,14 @@ func _sync_save(run_active_value: bool) -> void:
 	var gm := _game_manager()
 	if gm != null:
 		gm.set("dive_run_active", run_active_value)
+
+
+func _record_origin() -> void:
+	## Record the scene a dive left from so the delve biome's surface gate can
+	## return HERE (per-zone return) instead of the demo default. Session-only.
+	var gm := _game_manager()
+	if gm != null and get_tree().current_scene != null:
+		gm.dive_return_scene = get_tree().current_scene.scene_file_path
 
 
 func _game_manager() -> Node:

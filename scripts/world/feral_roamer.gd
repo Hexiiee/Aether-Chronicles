@@ -13,14 +13,21 @@ class_name FeralRoamer
 ## (region "hollow_wilds" = danger_tier 2 band, max 250). No invented enemy
 ## stats anywhere: this is the test bed for open-world combat, not a new system.
 ##
-## Visuals are a placeholder kit-style primitive creature (element-tinted body +
-## thorn spines + name/HP labels), matching how the rest of the slice shows
-## enemies — the real feral art lands later on the same node.
+## Visuals are the 3D feral character (build_feral_roamer.py -> feral_roamer.glb):
+## a low-poly stone-quarry quadruped with a 12-bone rig and six clips (idle/walk/
+## run loops + attack/hurt/death one-shots). The model is element-tinted per
+## feral (body + spine zones) and stands on the ground with feet at y=0, facing
+## the way the roamer walks. Name/HP label unchanged.
 ## =============================================================================
 
 const COMBAT_ARENA_SCENE_PATH := "res://scenes/combat/combat_arena.tscn"
 const FERAL_POOL_DIR := "res://data/ferals/"
 const StepUpUtil := preload("res://scripts/world/step_up_util.gd")
+## The feral's true-3D character model (glTF: build_feral_roamer.py). Carries the
+## AnimationPlayer with idle/walk/run/attack/hurt/death clips and Mat_Fr_* zones.
+const FERAL_MODEL_GLB := preload("res://assets/stonewarren_kit/feral_roamer.glb")
+## Ambient loops play continuously; the rest are one-shots that return to idle.
+const _LOOP_CLIPS := {&"idle": true, &"walk": true, &"run": true}
 
 ## The feral this roamer embodies (FeralData resource, from data/ferals/).
 @export var feral_data: FeralData = null
@@ -56,12 +63,21 @@ var _active_arena: Node = null
 ## Region the battle started in (captured at launch). Only a Hollow Wilds
 ## victory advances Warden Cinder's "First Roamer" quest (see _report_quest_victory).
 var _battle_region_id := "hollow_wilds"
-var _body: MeshInstance3D = null
+## Live instance of FERAL_MODEL_GLB (null before _ready).
+var _model: Node3D = null
+## The GLB's AnimationPlayer (6 clips: idle/walk/run/attack/hurt/death).
+var _model_player: AnimationPlayer = null
+## Per-instance duplicated Mat_Fr_* materials keyed by zone name, so tinting one
+## roamer never bleeds into another.
+var _model_mats: Dictionary = {}
+## Ambient clip currently playing on the model player (idle/walk/run).
+var _anim_clip: StringName = &"idle"
 var _label: Label3D = null
 
 
 func _ready() -> void:
 	_build_visuals()
+	_play_loop(&"idle")
 	if patrol_points.is_empty() and feral_data != null:
 		# Default: shuffle-step around the spawn point so a bare placement still
 		# reads as a roamer.
@@ -79,51 +95,23 @@ func _build_visuals() -> void:
 		element = int(feral_data.primary_element)
 	var color: Color = ElementData.get_color(element) if element >= 0 else Color(0.5, 0.4, 0.3)
 
-	# Body: low-poly kit-style placeholder (dark underbelly + element-tinted body).
-	_body = MeshInstance3D.new()
-	_body.name = "Body"
-	var sph := SphereMesh.new()
-	sph.radius = 0.55
-	sph.height = 1.1
-	_body.mesh = sph
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = color.darkened(0.25)
-	body_mat.roughness = 0.9
-	_body.material_override = body_mat
-	_body.position = Vector3(0, 0.55, 0)
-	add_child(_body)
-
-	# Thorn spines — wilds silhouette, three short cones on the back.
-	for i in 3:
-		var spine := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.02
-		cone.bottom_radius = 0.09
-		cone.height = 0.5
-		spine.mesh = cone
-		var spine_mat := StandardMaterial3D.new()
-		spine_mat.albedo_color = color.darkened(0.45)
-		spine_mat.roughness = 1.0
-		spine.material_override = spine_mat
-		spine.position = Vector3(-0.2 + i * 0.2, 1.0, -0.15)
-		spine.rotation_degrees.x = -20.0
-		add_child(spine)
-
-	# Glowing eyes: the only warm light on a feral in the dark wilds.
-	for side in [-1.0, 1.0]:
-		var eye := MeshInstance3D.new()
-		var es := SphereMesh.new()
-		es.radius = 0.06
-		es.height = 0.12
-		eye.mesh = es
-		var eye_mat := StandardMaterial3D.new()
-		eye_mat.albedo_color = Color(1.0, 0.5, 0.2)
-		eye_mat.emission_enabled = true
-		eye_mat.emission = Color(1.0, 0.45, 0.15)
-		eye_mat.emission_energy_multiplier = 1.5
-		eye.material_override = eye_mat
-		eye.position = Vector3(0.22 * side, 0.72, -0.42)
-		add_child(eye)
+	# True 3D feral model (build_feral_roamer.py -> feral_roamer.glb): low-poly
+	# quadruped, 12-bone rig, six clips. Feet sit at the origin, so the model
+	# stands on the ground as a direct child. Facing is inherited from the
+	# roamer's own yaw (model forward = glTF -Z, matching _face()).
+	_model = FERAL_MODEL_GLB.instantiate()
+	_model.name = "Model"
+	add_child(_model)
+	# glTF import nests the AnimationPlayer directly under the scene root.
+	_model_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _model_player != null:
+		# The glTF export leaves every clip LOOP_NONE; mark the ambient loops so
+		# idle/walk/run play continuously while attack/hurt/death stay one-shots.
+		for clip in _model_player.get_animation_list():
+			var anim := _model_player.get_animation(clip)
+			anim.loop_mode = Animation.LOOP_LINEAR if _is_loop_clip(clip) else Animation.LOOP_NONE
+	_duplicate_fr_materials()
+	_tint_fr_materials(color)
 
 	# Name/HP label (open-world readability).
 	_label = Label3D.new()
@@ -143,6 +131,94 @@ func _build_visuals() -> void:
 	col.shape = cap
 	col.position = Vector3(0, 0.55, 0)
 	add_child(col)
+
+
+## glTF zones SHARE one material resource across L/R meshes, so duplicate per
+## instance before the first tint — mutating the shared material would bleed
+## across roamers and across the mirrored halves.
+func _duplicate_fr_materials() -> void:
+	_model_mats.clear()
+	if _model == null:
+		return
+	for child in _model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_inst := child as MeshInstance3D
+		if mesh_inst == null or mesh_inst.mesh == null:
+			continue
+		for s in mesh_inst.mesh.get_surface_count():
+			var mat := mesh_inst.get_active_material(s)
+			if mat == null or not String(mat.resource_name).begins_with("Mat_Fr_"):
+				continue
+			var key := String(mat.resource_name)
+			var dup: StandardMaterial3D = _model_mats.get(key)
+			if dup == null:
+				dup = mat.duplicate() as StandardMaterial3D
+				_model_mats[key] = dup
+			mesh_inst.set_surface_override_material(s, dup)
+
+
+## Element tint on the model zones — body darkened 0.25, spine quills darkened
+## 0.45 — the same palette the placeholder primitives used, so a feral still
+## reads by its element at a glance in the dark wilds.
+func _tint_fr_materials(color: Color) -> void:
+	var body: StandardMaterial3D = _model_mats.get("Mat_Fr_Body")
+	if body != null:
+		body.albedo_color = color.darkened(0.25)
+		body.roughness = 0.9
+	var spine: StandardMaterial3D = _model_mats.get("Mat_Fr_Spine")
+	if spine != null:
+		spine.albedo_color = color.darkened(0.45)
+		spine.roughness = 1.0
+
+
+## Ambient clip from the movement state: idle while paused/in combat, walk while
+## patrolling, run while chasing. Switch-only-on-change keeps the loop clean.
+func _update_anim() -> void:
+	if _model_player == null:
+		return
+	var clip: StringName = &"idle"
+	if not _in_combat:
+		var move_xz := Vector2(velocity.x, velocity.z)
+		if move_xz.length() > 0.1:
+			clip = &"run" if _chasing else &"walk"
+	_play_loop(clip)
+
+
+func _play_loop(clip: StringName) -> void:
+	if _model_player == null or clip == _anim_clip:
+		return
+	if not _model_player.has_animation(clip):
+		return
+	_anim_clip = clip
+	_model_player.play(clip)
+
+
+## Play a one-shot clip (attack/hurt/death). Returns false — and falls back to
+## idle — when the clip is missing. Loops passed here just play as-is.
+func play_action(anim: StringName) -> bool:
+	if _model_player == null:
+		return false
+	if not _model_player.has_animation(anim):
+		_play_loop(&"idle")
+		return false
+	if not _model_player.is_connected("animation_finished", _on_action_finished):
+		_model_player.animation_finished.connect(_on_action_finished)
+	if _is_loop_clip(anim):
+		_play_loop(anim)
+	else:
+		_anim_clip = anim
+		_model_player.play(anim)
+	return true
+
+
+## Auto-return to idle after a one-shot clip finishes (loops never fire
+## animation_finished, so this only triggers for one-shots).
+func _on_action_finished(anim_name: StringName) -> void:
+	if not _is_loop_clip(anim_name):
+		_play_loop(&"idle")
+
+
+func _is_loop_clip(anim: StringName) -> bool:
+	return anim in _LOOP_CLIPS
 
 
 func _physics_process(delta: float) -> void:
@@ -194,6 +270,9 @@ func _physics_process(delta: float) -> void:
 		if moved < expected * 0.6:
 			StepUpUtil.try_step_up(self,
 				Vector3(move_xz.x, 0.0, move_xz.y).normalized(), step_up_height)
+
+	# Ambient animation from the movement state (idle/walk/run).
+	_update_anim()
 
 
 func _patrol(delta: float) -> void:

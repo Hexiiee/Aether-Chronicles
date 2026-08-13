@@ -31,6 +31,7 @@ const KIT := {
 	"sw_flora_grass_tuft.glb": "giant grass tuft (2.6m)",
 	"sw_flora_mushroom_cluster.glb": "giant mushroom cluster",
 	"sw_flora_fallen_leaf.glb": "giant fallen leaf",
+	"feral_roamer.glb": "feral roamer creature (12-bone rig, 6 clips)",
 }
 
 

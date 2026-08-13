@@ -9,7 +9,7 @@ oversized so ordinary elements (roots, rocks, grass, mushrooms) loom over the
 character — that's what makes a small handcrafted zone feel vast. All assets are
 authored at that scale; place them with their base at y = 0.
 
-## Files (19 GLBs, ~6,250 tris total)
+## Files (32 GLBs in assets/stonewarren_kit/)
 
 ### Terrain
 | File | Notes |
@@ -151,3 +151,32 @@ the same soft chibi Aetherling that walks the Stonewarren loam tiles.
   routed via `set_part_modulate()` → `Mat_Ae_*` with per-instance material
   duplication so tints never bleed between Aetherlings. Verified by
   `res://tests/test_aetherling_3d_model.gd`.
+
+## Feral Roamer (enemy creature)
+`feral_roamer.glb` is the true-3D body for the Hollow Wilds' first open-world
+enemy (`feral_roamer.gd`) — replacing the placeholder primitive creature with a
+real animated quadruped. It lives in this kit folder (not `data/assets/`) because
+the wilds and its biome scenes only use this kit's assets.
+- Low-poly quarry quadruped, **393 tris**, feet on Y = 0 (glTF Y-up), ~0.88 m
+  tall at the spine tips and ~1.2 m long — hunched and wide so the 1.1 m
+  Aetherling towers over it. Faces **glTF −Z** (matches `feral_roamer._face()`
+  yaw, same as the old placeholder eyes).
+- Rigged with a **12-bone** skeleton (`body_bone` root → head/jaw/arm_l+r/
+  foot_l+r/leg_l+r/hfoot_l+r/tail) and ships **6 clips**: **loops** `idle`,
+  `walk`, `run`; **one-shots** `attack` (phased lunge+snap per the combat
+  animation timing doc), `hurt` (recoil), `death` (crumple). Every bone is
+  keyed in every clip (the aetherling's export once dropped bone tracks — this
+  build exports with force-sampling + NLA strips so the GLB carries all 12
+  bones × TRS per clip; verified by `verify_feral_roamer.py`).
+- Palette is the kit's flat roles with a creature suffix: `Mat_Fr_Body` (Root),
+  `Mat_Fr_Under` (LoamDark), `Mat_Fr_Spine` (StoneDark quills), `Mat_Fr_Claw`,
+  `Mat_Fr_Maw`/`Mat_Fr_Fang`, `Mat_Fr_Eyes` (Ember, emissive). `feral_roamer.gd`
+  element-tints Body darkened 0.25 + Spine darkened 0.45 per feral, with
+  per-instance material duplication so two roamers never bleed into each other.
+- In-engine: `feral_roamer.gd` instantiates the GLB under `Model`, drives
+  idle/walk/run from the movement state (patrol → walk, chase → run, pause →
+  idle), and exposes `play_action(&"attack"/"hurt"/"death")` one-shots that
+  auto-return to idle on finish.
+- Source: `build_feral_roamer.py` + `feral_roamer.blend` in the Blender
+  workspace; rebuild with `blender --background --python build_feral_roamer.py`
+  and copy the GLB here.

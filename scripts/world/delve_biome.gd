@@ -23,6 +23,7 @@ extends Control
 ## =============================================================================
 
 const MAIN_MENU_SCENE_PATH := "res://scenes/main.tscn"
+const COMBAT_ARENA_SCENE_PATH := "res://scenes/combat/combat_arena.tscn"
 ## Preloaded (not global) so frozen-cache --script test runs resolve it.
 const RegionCrossingFx := preload("res://scripts/world/region_crossing_fx.gd")
 
@@ -33,6 +34,14 @@ const RegionCrossingFx := preload("res://scripts/world/region_crossing_fx.gd")
 ## Where the SurfaceGate returns (defaults to the dive demo, the scene you
 ## dived from).
 @export var return_scene: String = "res://scenes/world/aetherling_delve_demo.tscn"
+## Per-biome tall-grass encounter table: real FeralData resources the
+## EncounterMeter eruption draws from (2-3 per fight, same handoff as the
+## demo). Empty = fall back to a scan of res://data/ferals/.
+@export var encounter_ferals: Array[Resource] = []
+## AudioManager bed key for this biome's delve ambience (delve_grass /
+## delve_snow / delve_aether — see audio_manager._build_bed). Empty = the
+## region bed keeps playing.
+@export var ambient_key: String = ""
 
 @onready var camera_3d: Camera3D = $SubViewportContainer/SubViewport/World3DStage/Camera3D
 @onready var protagonist: AetherlingProtagonist25D = $SubViewportContainer/SubViewport/World3DStage/AetherlingProtagonist25D
@@ -51,6 +60,8 @@ const HEAD_AIM_HEIGHT := 0.78
 var _sink_tween: Tween = null
 var _surface_burst: CPUParticles3D = null
 var _pending_interactable: Node = null
+var _in_combat: bool = false
+var _active_arena: Node = null
 
 # Dig-gauge harvest HUD (the delve loop: move while delving to fill the gauge,
 # E to bank a Brick/Floor via the PlayerWallet — same Phase 1 loop as the demo).
@@ -79,6 +90,19 @@ func _ready() -> void:
 
 	# Delve loop: bind the protagonist's dig gauge to a HUD + harvest action.
 	_build_dig_hud()
+
+	# Tall-grass encounters: a full EncounterMeter eruption erupts a real Feral
+	# into combat (the demo's exact handoff — combat_arena + CombatManager,
+	# real FeralData, EnemyLevelScaler through GameManager). This is the same
+	# loop the dive demo runs; here it fires inside EVERY delve biome.
+	if protagonist != null:
+		protagonist.eruption.connect(_on_eruption)
+
+	# Per-biome delve ambience: the biome's own bed over the region bed.
+	if not ambient_key.is_empty():
+		var am := get_node_or_null("/root/AudioManager")
+		if am != null and am.has_method("set_delve_bed"):
+			am.set_delve_bed(ambient_key)
 
 	# Weather: settle the biome's lighting to a deterministic sunny baseline
 	# (the autoload builds its emitter against this scene's stage on demand).
@@ -165,11 +189,140 @@ func _process(delta: float) -> void:
 		camera_3d.global_position = camera_3d.global_position.lerp(target, 6.0 * delta)
 		camera_3d.look_at(protagonist.global_position + Vector3(0, HEAD_AIM_HEIGHT, 0), Vector3(0, 1, 0))
 
-	_check_interactions()
+	if not _in_combat:
+		_check_interactions()
 
 	if status_label != null and protagonist != null:
 		var delving := "DELVING — head above the earth" if protagonist.is_delving else "SURFACED"
 		status_label.text = "%s Delve — %s  |  WASD to move, E at the glowing ring to surface" % [biome_name, delving]
+
+
+## Tall-grass eruption handoff (mirrors aetherling_delve_demo.gd): a full
+## EncounterMeter fires a real Feral into combat_arena via CombatManager.
+func _on_eruption(encounter_data: Dictionary) -> void:
+	_launch_feral_encounter(encounter_data)
+
+
+## Build a real feral battle from the eruption and switch into the combat
+## scene. Returns true if the arena was launched. Falls back to a status note
+## if the battle scene or combatants are unavailable, so the loop never
+## silently dies.
+func _launch_feral_encounter(encounter_data: Dictionary) -> bool:
+	if _in_combat:
+		return false
+	if not ResourceLoader.exists(COMBAT_ARENA_SCENE_PATH):
+		_set_status("A Feral erupted — but no battle scene is available.")
+		return false
+
+	var arena: Node = load(COMBAT_ARENA_SCENE_PATH).instantiate()
+	var combat_manager: CombatManager = arena as CombatManager
+	if combat_manager == null:
+		arena.queue_free()
+		_set_status("A Feral erupted — but the battle failed to start.")
+		return false
+
+	var enemy_team := _build_feral_team()
+	var player_team := _build_player_team()
+	if enemy_team.is_empty() or player_team.is_empty():
+		arena.queue_free()
+		_set_status("A Feral erupted — not enough combatants to fight.")
+		return false
+
+	# Swap the delve view for the battle arena (same path main_menu + demo use).
+	if has_node("SubViewportContainer"):
+		$SubViewportContainer.visible = false
+	if has_node("HUD"):
+		$HUD.visible = false
+	add_child(arena)
+	_active_arena = arena
+	_in_combat = true
+	_set_status("A Feral erupted from the earth — battle!")
+
+	var region_id := ""
+	var difficulty := "Normal"
+	var enemy_lvl := 1
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null:
+		region_id = gm.world_manager.current_region_id if gm.world_manager != null else ""
+		enemy_lvl = gm.resolve_enemy_level(player_team, region_id)
+		difficulty = gm.get_selected_difficulty() if gm.has_method("get_selected_difficulty") else "Normal"
+	combat_manager.start_combat(player_team, enemy_team, 1, region_id, difficulty, enemy_lvl)
+	# Burrow Ambush first-strike: the player's team opens the fight.
+	if encounter_data.get("first_strike", false):
+		combat_manager.player_first_strike = true
+
+	combat_manager.combat_ended.connect(_on_combat_ended)
+	var combat_ui := arena.get_node_or_null("CombatUI")
+	if combat_ui != null and combat_ui.has_method("initialize"):
+		combat_ui.initialize(combat_manager)
+	return true
+
+
+## Restore the delve view once the battle concludes; the player can keep
+## burrowing and trigger the next eruption.
+func _on_combat_ended(_result: String) -> void:
+	if _active_arena != null:
+		_active_arena.queue_free()
+		_active_arena = null
+	_in_combat = false
+	if has_node("SubViewportContainer"):
+		$SubViewportContainer.visible = true
+	if has_node("HUD"):
+		$HUD.visible = true
+	_set_status("Safe to burrow on — Delve again to hunt more Ferals.")
+
+
+## 2-3 FeralData drawn from this biome's encounter table (real data, no
+## invented stats); falls back to a scan of res://data/ferals/ like the demo.
+func _build_feral_team() -> Array:
+	var pool: Array = []
+	for res in encounter_ferals:
+		if res is FeralData:
+			pool.append(res)
+	if pool.is_empty():
+		var dir := DirAccess.open("res://data/ferals/")
+		if dir != null:
+			dir.list_dir_begin()
+			var file := dir.get_next()
+			while file != "":
+				if file.ends_with(".tres") or file.ends_with(".res"):
+					var res = load("res://data/ferals/" + file)
+					if res is FeralData:
+						pool.append(res)
+				file = dir.get_next()
+	if pool.is_empty():
+		return []
+	pool.shuffle()
+	var size := randi_range(2, 3)
+	var team: Array = []
+	for i in range(min(size, pool.size())):
+		team.append(pool[i])
+	return team
+
+
+## Player's active team (GameManager.team), or a fallback of up to 3 heroes
+## from res://data/heroes/ when no team is set.
+func _build_player_team() -> Array:
+	var gm := get_node_or_null("/root/GameManager")
+	if gm != null and gm.team.size() >= 1:
+		return gm.team.duplicate()
+	var pool: Array = []
+	var dir := DirAccess.open("res://data/heroes/")
+	if dir != null:
+		dir.list_dir_begin()
+		var file := dir.get_next()
+		while file != "" and pool.size() < 3:
+			if file.ends_with(".tres") or file.ends_with(".res"):
+				var res = load("res://data/heroes/" + file)
+				if res is HeroData:
+					pool.append(res)
+			file = dir.get_next()
+	return pool
+
+
+func _set_status(text: String) -> void:
+	if status_label != null:
+		status_label.text = text
 
 
 ## Standard interactable poll (same as the wilds zones): the SurfaceGate is the

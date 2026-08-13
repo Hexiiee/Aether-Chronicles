@@ -38,6 +38,7 @@ static func run_all_tests() -> void:
 	_sink_and_burst()
 	_roamers_and_dig_loop()
 	_demo_destination_wiring()
+	_encounter_tables_and_ambience()
 	print()
 	print("Passed: %d | Failed: %d" % [_passed, _failed])
 
@@ -212,3 +213,39 @@ static func _demo_destination_wiring() -> void:
 		"DiveGate carries the destination_scene export")
 	_assert("dive_entering" in gate_script.new(),
 		"DiveGate emits dive_entering(destination) for the biome handoff")
+
+
+# -----------------------------------------------------------------------------
+# 7. Per-biome tall-grass encounter tables + delve ambience beds are wired on
+#    the controller (same FeralData the roamers use — no invented stats), and
+#    the AudioManager accepts each biome's ambient key.
+# -----------------------------------------------------------------------------
+static func _encounter_tables_and_ambience() -> void:
+	print("--- T6 per-biome encounter tables + delve ambience beds ---")
+	var expected := {
+		"res://scenes/world/delve_grassland.tscn": "delve_grass",
+		"res://scenes/world/delve_snow.tscn": "delve_snow",
+		"res://scenes/world/delve_aetherfall.tscn": "delve_aether",
+	}
+	var root: Node = Engine.get_main_loop().root
+	for path in expected:
+		var biome: Node = load(path).instantiate()
+		root.add_child(biome)
+		var ctrl: Node = biome.get_node_or_null(".")
+		if ctrl == null:
+			root.remove_child(biome)
+			biome.free()
+			continue
+		var table: Array = ctrl.get("encounter_ferals")
+		_assert(table.size() >= 2, "%s: encounter table carries >= 2 ferals, got %d" % [path, table.size()])
+		for res in table:
+			_assert(res is FeralData, "%s: encounter entry is real FeralData, got %s" % [path, res.get_class() if res != null else "null"])
+		_assert(ctrl.get("ambient_key") == expected[path],
+			"%s: ambient_key = %s (expected %s)" % [path, ctrl.get("ambient_key"), expected[path]])
+		# AudioManager must own a bed stream for the biome's key.
+		var am := root.get_node_or_null("AudioManager")
+		if am != null and am.has_method("get_bed_stream"):
+			_assert(am.get_bed_stream(expected[path]) != null,
+				"%s: AudioManager builds the %s bed" % [path, expected[path]])
+		root.remove_child(biome)
+		biome.free()

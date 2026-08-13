@@ -34,6 +34,10 @@ const SHOTS := [
 	{"name": "ae9_floating_island", "pos": Vector3(0, 0, 8), "cam": Vector3(0, 3.0, 18), "look": Vector3(18, 34, -58)},
 	# 10. Village edge — abandoned hamlet framing the west path.
 	{"name": "ae10_village_edge", "pos": Vector3(-18, 0, -6), "cam": Vector3(-12, 3.4, 1), "look": Vector3(-24, 1.5, -12)},
+	# 11. Abandoned camp story — logs, dead fire, fallen lamp.
+	{"name": "ae11_abandoned_camp", "pos": Vector3(-30, 0, -2), "cam": Vector3(-24, 3.2, 4), "look": Vector3(-34, 0.8, -3)},
+	# 12. Great oak + standing stones — the density landmarks south of the falls.
+	{"name": "ae12_great_oak", "pos": Vector3(5, 0, -12), "cam": Vector3(-4, 3.0, -4), "look": Vector3(7, 4, -15)},
 ]
 
 var _outdir := "C:/Users/joshu/3D Blending/aetherfall_capture"

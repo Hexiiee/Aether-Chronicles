@@ -38,6 +38,8 @@ grow_vertical = 2
 script = ExtResource("1_ctrl")
 biome_name = "Grassland Delve"
 return_scene = "res://scenes/world/aetherling_delve_demo.tscn"
+encounter_ferals = Array[Resource]([ExtResource("feral_0"), ExtResource("feral_1")])
+ambient_key = "delve_grass"
 
 [node name="SubViewportContainer" type="SubViewportContainer" parent="."]
 layout_mode = 1

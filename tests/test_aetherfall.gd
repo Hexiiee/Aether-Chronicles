@@ -243,6 +243,27 @@ func _scene_content(root: Node) -> void:
 				if child is StaticBody3D or child is CollisionShape3D:
 					has_col = true
 			_assert(not has_col, "MountBack%d is visual-only" % i)
+
+	# Visual density (Checkpoint B): clusters, river detail, storytelling,
+	# landmarks and mist are present — the valley is composed, not empty.
+	_assert(env.get_node_or_null("ClusterOak1") != null, "forest clusters present")
+	_assert(env.get_node_or_null("ClusterOak12") != null, "clusters cover both meadows")
+	_assert(env.get_node_or_null("FordStone1") != null, "ford stones in the river")
+	_assert(env.get_node_or_null("BankBush1") != null, "riverbank vegetation present")
+	_assert(env.get_node_or_null("AbandonedCamp/CampFire") != null,
+		"abandoned camp story (dead fire) present")
+	_assert(env.get_node_or_null("FallenStatue/BrokenPillar") != null,
+		"fallen statue at the ruin (broken pillar)")
+	_assert(env.get_node_or_null("GreatOak") != null, "giant old tree landmark present")
+	_assert(env.get_node_or_null("StandingStone1") != null, "standing stones frame the shrine path")
+	_assert(env.get_node_or_null("ValleyMist") != null, "valley mist layer present")
+	_assert(env.get_node_or_null("MountBack14") != null, "denser far-horizon silhouettes")
+	# Density is quantitative too: cluster oaks + path oaks + landmarks.
+	var tree_count := 0
+	for child in env.get_children():
+		if child.name.begins_with("Oak") or child.name.begins_with("ClusterOak"):
+			tree_count += 1
+	_assert(tree_count >= 12, "valley carries a real tree population (%d)" % tree_count)
 	env.free()
 
 

@@ -39,6 +39,8 @@ script = ExtResource("1_ctrl")
 biome_name = "Snow Delve"
 is_snow = true
 return_scene = "res://scenes/world/aetherling_delve_demo.tscn"
+encounter_ferals = Array[Resource]([ExtResource("feral_0"), ExtResource("feral_1")])
+ambient_key = "delve_snow"
 
 [node name="SubViewportContainer" type="SubViewportContainer" parent="."]
 layout_mode = 1

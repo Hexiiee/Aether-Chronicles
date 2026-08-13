@@ -54,6 +54,10 @@ const KEY_FEN := "fen"
 const KEY_AETHERFALL := "aetherfall"
 const KEY_RAIN := "rain"
 const KEY_SNOW := "snow"
+## Delve-biome ambience beds (layer over the region bed, like rain).
+const KEY_DELVE_GRASS := "delve_grass"
+const KEY_DELVE_SNOW := "delve_snow"
+const KEY_DELVE_AETHER := "delve_aether"
 
 const SAFE_NATION_KEYS := [
 	KEY_SAFE_STONEWARREN, KEY_SAFE_EMBERHOLD, KEY_SAFE_MIRRORFEN,
@@ -72,6 +76,7 @@ var _active: int = 0                     # 0 = player A is the audible bed, 1 = 
 var _layer_player: AudioStreamPlayer = null
 var _gust_player: AudioStreamPlayer = null
 var _rain_player: AudioStreamPlayer = null
+var _delve_player: AudioStreamPlayer = null
 var _crossfade_tween: Tween = null
 var _current_bed_key: String = KEY_SAFE
 var _current_is_safe: bool = true
@@ -88,6 +93,9 @@ func _ready() -> void:
 	var rain_bed := _build_bed(KEY_RAIN)
 	_beds[KEY_RAIN] = rain_bed
 	_beds[KEY_SNOW] = _build_bed(KEY_SNOW)
+	_beds[KEY_DELVE_GRASS] = _build_bed(KEY_DELVE_GRASS)
+	_beds[KEY_DELVE_SNOW] = _build_bed(KEY_DELVE_SNOW)
+	_beds[KEY_DELVE_AETHER] = _build_bed(KEY_DELVE_AETHER)
 
 	_amb_a = AudioStreamPlayer.new()
 	_amb_a.name = "AmbientA"
@@ -115,6 +123,12 @@ func _ready() -> void:
 	_rain_player.volume_db = -80.0
 	add_child(_rain_player)
 	_rain_player.play()
+	_delve_player = AudioStreamPlayer.new()
+	_delve_player.name = "DelveAmbience"
+	_delve_player.stream = _beds[KEY_DELVE_AETHER]
+	_delve_player.volume_db = -80.0
+	add_child(_delve_player)
+	_delve_player.play()
 
 	# Start the safe bed audible so a crossfade always has a real source.
 	_current_bed_key = KEY_SAFE
@@ -199,6 +213,43 @@ func is_rain_active() -> bool:
 ## Is the snow bed audible? (test hook)
 func is_snow_active() -> bool:
 	return _snow_active
+
+
+## Delve-biome ambience layer: crossfade the biome's own bed (delve_grass /
+## delve_snow / delve_aether) over the region bed while underground. Unknown
+## or empty keys fade the layer silent, letting the region bed carry on.
+func set_delve_bed(key: String) -> void:
+	if _delve_player == null:
+		return
+	var stream: AudioStreamWAV = _beds.get(key)
+	if stream == null:
+		# Leave the region bed alone; kill the delve layer.
+		if _crossfade_tween != null and _crossfade_tween.is_valid():
+			_crossfade_tween.kill()
+			_crossfade_tween = null
+		_crossfade_tween = create_tween()
+		_crossfade_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_crossfade_tween.tween_property(_delve_player, "volume_db", -80.0, 1.2)
+		return
+	_delve_player.stream = stream
+	if not _delve_player.playing:
+		_delve_player.play()
+	if _crossfade_tween != null and _crossfade_tween.is_valid():
+		_crossfade_tween.kill()
+		_crossfade_tween = null
+	_crossfade_tween = create_tween()
+	_crossfade_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_crossfade_tween.tween_property(_delve_player, "volume_db", BED_WILDS_DB, 1.2)
+
+
+## The current delve-bed key (test hook). "" = silent/off.
+func get_delve_bed_key() -> String:
+	if _delve_player == null or _delve_player.volume_db < -40.0:
+		return ""
+	for key in [KEY_DELVE_GRASS, KEY_DELVE_SNOW, KEY_DELVE_AETHER]:
+		if _delve_player.stream == _beds.get(key):
+			return key
+	return ""
 
 
 ## Current bed key (test hook): "safe*" | "wilds" | "ash" | "fen".
@@ -435,6 +486,44 @@ func _build_bed(key: String) -> AudioStreamWAV:
 			beat_rate = 0.0
 			gain = 0.65
 			lp_alpha = 0.18
+		KEY_DELVE_GRASS:
+			# Grass-rustle: soft mid rustle — close partials with a lively
+			# fast LFO, low volume. "The earth is alive here."
+			partials = [
+				{"f": 180.0, "a": 0.2},
+				{"f": 262.0, "a": 0.14},
+				{"f": 340.0, "a": 0.08},
+				{"f": 95.0, "a": 0.16},
+			]
+			lfo_rate = 1.6
+			beat_rate = 0.0
+			gain = 0.6
+		KEY_DELVE_SNOW:
+			# Frost-silence: sparse, thin high partials under a strong lowpass
+			# at very low gain. "The earth here is cold and still."
+			partials = [
+				{"f": 392.0, "a": 0.08},
+				{"f": 587.0, "a": 0.05},
+				{"f": 880.0, "a": 0.03},
+			]
+			lfo_rate = 0.2
+			beat_rate = 0.0
+			gain = 0.4
+			lp_alpha = 0.35
+		KEY_DELVE_AETHER:
+			# Root-hum: deep earth drone with a slow detuned beating and a hint
+			# of the valley's amber shimmer — the underlayer's voice.
+			partials = [
+				{"f": 55.0,  "a": 0.4},
+				{"f": 82.5,  "a": 0.26},
+				{"f": 110.0, "a": 0.2},
+				{"f": 220.0, "a": 0.06},
+			]
+			lfo_rate = 0.3
+			beat_rate = 3.7
+			beat_depth = 0.1
+			gain = 0.75
+			lp_alpha = 0.12
 	var lp_state := 0.0
 	for i in frames:
 		var t := float(i) / float(MIX_RATE)

@@ -23,6 +23,7 @@ const SHOTS := {
 	"ad3_falls_pool": {"pos": Vector3(0, 0, -14), "look": Vector3(3, 0.4, -15)},
 	"ad4_buried_ruin": {"pos": Vector3(10, 0, -2), "look": Vector3(21, 1.6, -7)},
 	"ad5_crystal_pocket": {"pos": Vector3(14, 0, -12), "look": Vector3(15, 1.0, -13)},
+	"ad6_eruption_combat": {"pos": Vector3(0, 0, -2), "look": Vector3(-3, 0.8, 4)},
 }
 
 
@@ -63,6 +64,23 @@ func _call() -> void:
 	var headless := DisplayServer.get_name() == "headless"
 	if headless:
 		print("AEL_CAPTURE: headless — skipping frames")
+		get_tree().quit(0)
+		return
+
+	# Eruption shot: top the EncounterMeter through the protagonist's public
+	# API; the controller's tall-grass handoff swaps the delve view for the
+	# combat arena (added to the root viewport, so it renders live).
+	if _shot == "ad6_eruption_combat":
+		var meter: EncounterMeter = prot.get("encounter_meter")
+		if meter != null:
+			meter.spike(9999.0)
+		for i in 60:
+			await get_tree().process_frame
+		var root_img := get_viewport().get_texture().get_image()
+		var root_out: String = _outdir + "/ad6_eruption_combat.png"
+		root_img.save_png(root_out)
+		print("AEL_CAPTURE: wrote " + root_out)
+		get_tree().current_scene = prev_scene
 		get_tree().quit(0)
 		return
 

@@ -104,6 +104,8 @@ func _process(delta: float) -> void:
 		_dialogue_timer -= delta
 		if _dialogue_timer <= 0.0 and dialogue_panel != null:
 			dialogue_panel.visible = false
+			if elder != null:
+				elder.stop_speaking()
 
 	var gm := _get_gm()
 	if gm != null and protagonist != null and gm.has_method("register_world_state_node"):
@@ -121,6 +123,7 @@ func _check_interactions() -> void:
 
 	# Warden Cinder takes the prompt when the player approaches her dais.
 	if elder != null and ppos.distance_to(elder.global_position) < 3.0:
+		elder.face_direction(ppos.x - elder.global_position.x)
 		if interact_prompt != null:
 			interact_prompt.visible = true
 			interact_prompt.text = "[E] Speak with Warden Cinder"
@@ -159,6 +162,7 @@ func interact_elder_now() -> void:
 		return
 	var gm := _get_gm()
 	var accepted: bool = gm != null and gm.get_player_flag(StonewarrenElder.QUEST_FLAG_ACCEPTED, false)
+	elder.speak()
 	if not accepted:
 		_show_dialogue(elder.greeting())
 		_open_quest_accept_ui()
@@ -175,7 +179,21 @@ func accept_first_roamer_quest() -> void:
 	if gm != null:
 		gm.set_player_flag(StonewarrenElder.QUEST_FLAG_ACCEPTED, true)
 	_close_quest_accept_ui()
+	if elder != null:
+		elder.emote_happy()
+	_speak_after_happy()
 	_show_dialogue(elder.greeting())
+
+
+## The happy one-shot plays for KIN_CLIP_SPEC.happy.len (1.4 s); pick the talk
+## loop back up after it lands so the accept/reward line reads with a talking
+## elder instead of a silent one.
+func _speak_after_happy() -> void:
+	if elder == null:
+		return
+	await get_tree().create_timer(1.4).timeout
+	if is_instance_valid(elder):
+		elder.speak()
 
 
 func _open_quest_accept_ui() -> void:
@@ -215,6 +233,9 @@ func _grant_first_roamer_reward() -> void:
 		gm.wallet.apply_drop({"shard_element": ElementData.Element.TERRA, "shard_count": 3})
 	if gm != null:
 		gm.set_player_flag(StonewarrenElder.QUEST_FLAG_REWARDED, true)
+	if elder != null:
+		elder.emote_happy()
+	_speak_after_happy()
 
 
 func _show_dialogue(text: String) -> void:

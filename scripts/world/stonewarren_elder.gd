@@ -7,9 +7,12 @@ class_name StonewarrenElder
 ##
 ## PHASE 3 RESTYLE (The Six Kin): the placeholder capsule-and-sphere body is
 ## replaced by a Npc25D sprite — Warden Cinder is a STONEWARREN KIN
-## (root-caller, moss-touched, earthen sigil; lore in npc_lore_data.gd). NPCs
-## stay 2.5D sprites by canon: Blender builds their props and banners, never
-## their bodies. The species height contract (1.10 m) is enforced by Npc25D.
+## (root-caller, moss-touched, earthen sigil; lore in npc_lore_data.gd).
+## Since the 2026-08 NPC-animation slice (task 3) Npc25D defaults to the true-3D
+## Kin body (sw_kin_npc.glb); this wrapper forwards the animation verbs
+## (speak/emote_happy/wave/face_direction) to the child so the interior scene
+## talks to the Elder, not its internals. The species height contract (1.10 m)
+## is enforced by Npc25D.
 ##
 ## The hub surfaces one greeting line when the player walks up and presses
 ## interact — and the greeting is STATE-AWARE: it hooks the player toward the
@@ -72,3 +75,41 @@ func greeting() -> String:
 
 func _get_gm() -> Node:
 	return get_node_or_null("/root/GameManager")
+
+
+## --- NPC animation verb forwarders (2026-08 slice: true-3D Kin body) ---
+
+func _npc() -> Npc25D:
+	var child := get_node_or_null(^"Npc25D") as Npc25D
+	return child
+
+
+## Start the talk clip while dialogue is open (see wardens_hold_interior.gd).
+func speak() -> bool:
+	var npc := _npc()
+	return npc != null and npc.speak()
+
+
+## Settle back to idle when the dialogue panel closes.
+func stop_speaking() -> void:
+	var npc := _npc()
+	if npc != null:
+		npc.stop_speaking()
+
+
+## Quest accept/reward bounce (happy one-shot).
+func emote_happy() -> bool:
+	var npc := _npc()
+	return npc != null and npc.emote_happy()
+
+
+func wave() -> bool:
+	var npc := _npc()
+	return npc != null and npc.wave()
+
+
+## Turn the Elder's model toward the player (rotation yaw, never negative scale).
+func face_direction(dir_x: float) -> void:
+	var npc := _npc()
+	if npc != null:
+		npc.face_direction(dir_x)

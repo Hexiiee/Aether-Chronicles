@@ -6,10 +6,16 @@ extends Character25D
 ##
 ## A 2.5D Aetherling NPC built on Character25D (the Phase-A base class): a 3D
 ## body driving a billboarded AnimatedSprite3D with the shared character
-## shader. NPCs STAY SPRITES by canon — ARCHITECTURE_25D.md renders every
-## character as a billboard, and Blender builds their props/banners, not their
-## bodies. This class is the engine-side body for the Six Kin lore
-## (scripts/systems/npc_lore_data.gd):
+## shader. Since the 2026-08 NPC-animation slice (task 3) the RENDERER defaults
+## to a true-3D rigged GLB — the shared Kin NPC body `assets/stonewarren_kit/
+## sw_kin_npc.glb` (authored by build_kin_npc.py in the Blender workspace:
+## 1.10 m, feet on Y = 0, idle/talk/happy/wave clips, Mat_Kin_* zone materials)
+## — while the procedural billboard stays live (hidden, never freed) as the
+## `use_3d_model = false` fallback, mirroring AetherlingProtagonist25D's
+## renderer swap. `speak()`/`emote_happy()`/`wave()` are the gameplay-facing
+## animation verbs; per-nation colours route through set_part_modulate() into
+## the GLB's Mat_Kin_* zones. This class is the engine-side body for the Six
+## Kin lore (scripts/systems/npc_lore_data.gd):
 ##
 ##     Stonewarren Kin are root-callers · Emberhold Kin are ash-dusters
 ##     Mirrorfen  Kin are reed-breathers · Kitehollow Kin are plume-hoppers
@@ -32,6 +38,15 @@ extends Character25D
 ## + `nation_id = "..."` (+ `npc_name`). The hub currently shows three of the
 ## six (Warden Cinder/Stonewarren, MirrorfenTrader, KitehollowScout); the
 ## framework is ready for all six.
+## =============================================================================
+##
+## TRUE-3D RENDERER (this file's lower half): the GLB's AnimationPlayer clips
+## are re-authored on load by _rebuild_glb_clips() because the Blender 5.2 glTF
+## exporter collapses every quaternion rotation channel to 2 static rest keys
+## (verified across raw/force-sampled/NLA exports — the shipped aetherling.glb
+## and feral_roamer.glb carry the same quirk). The GLB supplies bone rest poses
+## + clip names/lengths; _clip_curve() reproduces the build_kin_npc.py curves
+## so the NPC actually moves. Same in-engine pattern as AetherlingProtagonist25D.
 ## =============================================================================
 
 ## Shared species height (m). ALL Aetherlings — protagonist, heroes, NPCs.
@@ -57,6 +72,50 @@ const BOB := 3
 ## by colour hex so set_part_modulate() re-tints are cache hits.
 static var _frame_cache: Dictionary = {}
 
+## True-3D renderer: the shared Kin NPC body (build_kin_npc.py -> sw_kin_npc.glb).
+## 1.10 m, feet on Y = 0, faces glTF -Z, rigged with the cutout bone names and
+## 4 clips (idle/talk loops + happy/wave one-shots), Mat_Kin_* zone materials.
+const MODEL3D_SCENE: PackedScene = preload("res://assets/stonewarren_kit/sw_kin_npc.glb")
+
+## RENDERER SWAP TOGGLE (default ON for NPCs — task-3 deliverable). When ON, the
+## 2D billboard + ShadowMesh are hidden (never freed) and the GLB is driven; the
+## species height contract still holds via world_height on the 2D path.
+@export var use_3d_model: bool = true
+
+## Live instance of MODEL3D_SCENE (null while use_3d_model is off).
+var model: Node3D = null
+## The GLB's AnimationPlayer (4 clips rebuilt per-bone in _rebuild_glb_clips).
+var model_player: AnimationPlayer = null
+var _skel3d: Skeleton3D = null
+## Clip names authored to loop; every other clip is a one-shot that returns to
+## idle on finish (play_action). One source for loop-mode + auto-return.
+const _LOOP_CLIPS: Array[StringName] = [&"idle", &"talk"]
+## Per-instance duplicated Mat_Kin_* materials, keyed by name, so tinting one
+## NPC never mutates the shared glTF materials. Built once in _setup_3d_model().
+var _model_mats: Dictionary = {}
+## Tint adapter: part-modulate slots -> GLB zone materials (tail rides body).
+const SLOT_TO_KIN_MAT := {
+	"body": ["Mat_Kin_Body"],
+	"ear": ["Mat_Kin_Ear"],
+	"eye": ["Mat_Kin_Eye"],
+	"sigil": ["Mat_Kin_Sigil"],
+}
+## The GLB exports facing glTF -Z (artist +Y); the side-view model is yawed to
+## face along the walk axis. Rotation only — never negative scale.
+const MODEL_FACE_RIGHT := -PI / 2.0
+const MODEL_FACE_LEFT := PI / 2.0
+## glTF root + Skeleton3D names in the imported scene (armature object name).
+const KIN_RIG_ROOT := "KinNpcRig"
+## Clip timing spec (len s / keyframe count) — mirrors build_kin_npc.py. The
+## GLB is the timing source; _rebuild_glb_clips() re-authors the tracks because
+## the Blender 5.2 glTF exporter collapses quaternion rotation channels.
+const KIN_CLIP_SPEC := {
+	"idle": {"len": 2.0, "frames": 60},
+	"talk": {"len": 2.0, "frames": 60},
+	"happy": {"len": 1.4, "frames": 42},
+	"wave": {"len": 1.4, "frames": 42},
+}
+
 @export_group("NPC Identity")
 ## RegionData nation id ("stonewarren", "mirrorfen", ...). Choose before the
 ## node enters the tree (or call apply_nation() later).
@@ -78,6 +137,8 @@ func _ready() -> void:
 	world_height = AETHERLING_WORLD_HEIGHT
 	reference_animation = &"idle"
 	apply_nation(nation_id)
+	if use_3d_model:
+		_setup_3d_model()
 
 
 ## (Re)apply the lore palette for a nation and rebuild the sprite + name tag.
@@ -92,6 +153,8 @@ func apply_nation(nation_id_new: String) -> void:
 	sigil_color = NpcLoreData.get_sigil_color(nation_id)
 	_rebuild_frames()
 	_update_label()
+	if use_3d_model:
+		_apply_model_tints()
 
 
 # --------------------------------------------------------------------------
@@ -116,6 +179,8 @@ func set_part_modulate(slot: String, color: Color) -> bool:
 			return false
 	_rebuild_frames()
 	_update_label()
+	if use_3d_model:
+		_tint_model_slot(slot, color)
 	return true
 
 
@@ -133,6 +198,368 @@ func greeting(index: int = 0) -> String:
 ## The nation's soil lore line (how the Gate shaped this kin).
 func get_soil_lore() -> String:
 	return NpcLoreData.get_soil_lore(nation_id)
+
+
+# --------------------------------------------------------------------------
+# NPC animation verbs (true-3D renderer)
+# --------------------------------------------------------------------------
+
+## Speak during dialogue (talk clip, loop). No-op returning false on the 2D
+## path. Call stop_speaking() when the dialogue panel closes.
+func speak() -> bool:
+	if not use_3d_model:
+		return false
+	return play_animation(&"talk")
+
+
+## End dialogue talking and settle back to idle.
+func stop_speaking() -> void:
+	if use_3d_model and model_player != null and model_player.current_animation == &"talk":
+		play_animation(&"idle")
+
+
+## Quest accept/reward bounce (happy one-shot, auto-returns to idle).
+func emote_happy() -> bool:
+	if not use_3d_model:
+		return false
+	return play_action(&"happy")
+
+
+## Greeting wave (wave one-shot, auto-returns to idle).
+func wave() -> bool:
+	if not use_3d_model:
+		return false
+	return play_action(&"wave")
+
+
+func is_speaking() -> bool:
+	return use_3d_model and model_player != null and model_player.current_animation == &"talk"
+
+
+# --------------------------------------------------------------------------
+# True-3D renderer (use_3d_model = true)
+# --------------------------------------------------------------------------
+
+## Swap the renderer to the shared Kin GLB: hide (never free) the 2D billboard
+## and blob shadow, instantiate the model, rebuild the animation tracks (the
+## glTF export collapses quaternion channels), duplicate the zone materials per
+## instance, apply the stored nation tints, and start the idle loop.
+func _setup_3d_model() -> void:
+	var sprite_node := get_node_or_null(^"Sprite")
+	if sprite_node != null:
+		sprite_node.visible = false
+	var shadow_node := get_node_or_null(^"ShadowMesh")
+	if shadow_node != null:
+		shadow_node.visible = false
+	model = MODEL3D_SCENE.instantiate()
+	model.name = "Model3D"
+	add_child(model)
+	# glTF import nests the AnimationPlayer directly under the scene root.
+	model_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	_skel3d = model.find_child("Skeleton3D", true, false) as Skeleton3D
+
+	# The glTF export collapsed every quaternion rotation channel to 2 static
+	# rest keys (see the class doc). Rebuild ALL bone tracks from the same curve
+	# math as build_kin_npc.py so idle/talk/happy/wave actually animate.
+	_rebuild_glb_clips()
+
+	_duplicate_kin_materials()
+	# Nation colours stored before the model existed must reach the zones.
+	_apply_model_tints()
+	play_animation(&"idle")
+
+
+## Rebuild every GLB clip so each one drives ALL rig bones (and the body bob).
+## The Blender 5.2 glTF exporter collapses quaternion rotation channels to 2
+## static rest keys regardless of export config, so the exported tracks are
+## thrown away and re-authored from _clip_curve() — identical keyframe math to
+## build_kin_npc.py — with the correct loop mode. The GLB remains the source of
+## timing (clip length + frame count) and bone rest poses.
+func _rebuild_glb_clips() -> void:
+	if model_player == null or _skel3d == null:
+		return
+	for clip in KIN_CLIP_SPEC.keys():
+		var s: Dictionary = KIN_CLIP_SPEC[clip]
+		var anim := model_player.get_animation(clip)
+		if anim == null:
+			continue
+		anim.loop_mode = Animation.LOOP_LINEAR if _is_loop_clip(clip) else Animation.LOOP_NONE
+		while anim.get_track_count() > 0:
+			anim.remove_track(0)
+		var n: int = s.frames
+		var sample0: Dictionary = _clip_curve(clip, 0.0)
+		for bname in sample0.keys():
+			var track_path := "%s/Skeleton3D:%s" % [KIN_RIG_ROOT, bname]
+			var d: Dictionary = sample0[bname]
+			if d.has("rot"):
+				var ti := anim.add_track(Animation.TYPE_ROTATION_3D)
+				anim.track_set_path(ti, track_path)
+				for f in n:
+					var t := float(f) / float(n - 1)
+					var dd: Dictionary = _clip_curve(clip, t)[bname]
+					var ax: Vector3 = dd["rot"][0]
+					var ang: float = dd["rot"][1]
+					anim.track_insert_key(ti, t * s.len, _q_world_skel(bname, ax, ang))
+			if d.has("pos"):
+				var ti := anim.add_track(Animation.TYPE_POSITION_3D)
+				anim.track_set_path(ti, track_path)
+				for f in n:
+					var t := float(f) / float(n - 1)
+					var dd: Dictionary = _clip_curve(clip, t)[bname]
+					anim.track_insert_key(ti, t * s.len, Vector3(0, 0, dd["pos"]))
+
+
+## Keyframe curves for the Kin clips (same math as build_kin_npc.py). Returns
+## { bone_name: {"rot":[axis,angle], "pos":z} } at normalized t in [0,1].
+static func _clip_curve(clip: String, t: float) -> Dictionary:
+	var w := 2.0 * PI * t
+	var w2 := 4.0 * PI * t
+	match clip:
+		"idle":
+			return {
+				"body_bone": {"pos": 0.012 * sin(2.0 * w), "rot": [Vector3(0, 1, 0), 0.015 * sin(w)]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), 0.015 * sin(w + 0.5)]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.06 * sin(w)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.06 * sin(w)]},
+				"arm_l_bone": {"rot": [Vector3(0, 1, 0), 0.03 * sin(w + 1.0)]},
+				"arm_r_bone": {"rot": [Vector3(0, 1, 0), -0.03 * sin(w + 1.0)]},
+				"leg_l_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"leg_r_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"foot_l_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"foot_r_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.12 * sin(w + 1.2)]},
+			}
+		"talk":
+			return {
+				"body_bone": {"pos": 0.020 * abs(sin(w2)), "rot": [Vector3(0, 1, 0), 0.03 * sin(w)]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), 0.07 * sin(w2) + 0.02 * sin(w)]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.09 * sin(w)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.09 * sin(w)]},
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), 0.12 * sin(w2 + 1.0)]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), 0.35 * sin(w2)]},
+				"leg_l_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"leg_r_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"foot_l_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"foot_r_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.18 * sin(w2)]},
+			}
+		"happy":
+			var body_z: float
+			var arm_l: float
+			var arm_r: float
+			var head_x: float
+			var ear: float
+			var tail: float
+			var yaw: float
+			if t < 0.25:
+				var u := t / 0.25
+				body_z = -0.05 * u
+				arm_l = 0.25 * u
+				arm_r = -0.25 * u
+				head_x = 0.10 * u
+				ear = 0.15 * u
+				tail = 0.10 * u
+				yaw = -0.04 * u
+			elif t < 0.60:
+				var u := (t - 0.25) / 0.35
+				var arc := sin(PI * u)
+				body_z = -0.05 + 0.20 * arc
+				arm_l = 0.25 + 0.75 * arc
+				arm_r = -0.25 - 0.85 * arc
+				head_x = 0.10 - 0.16 * arc
+				ear = 0.15 + 0.25 * arc
+				tail = 0.10 + 0.30 * arc
+				yaw = -0.04 + 0.08 * arc
+			elif t < 0.85:
+				var u := (t - 0.60) / 0.25
+				var arc := cos(PI * u)
+				body_z = 0.15 - 0.12 * arc
+				arm_l = 1.00 - 0.10 * u
+				arm_r = -1.10 + 0.10 * u
+				head_x = -0.06 + 0.03 * u
+				ear = 0.40 * (1.0 - u)
+				tail = 0.40 - 0.10 * u
+				yaw = 0.04 * (1.0 - u)
+			else:
+				var u := (t - 0.85) / 0.15
+				body_z = 0.03 * (1.0 - u)
+				arm_l = 0.90 * (1.0 - u)
+				arm_r = -1.00 * (1.0 - u)
+				head_x = -0.03 * (1.0 - u)
+				ear = 0.30 * (1.0 - u)
+				tail = 0.30 * (1.0 - u)
+				yaw = 0.0
+			return {
+				"body_bone": {"pos": body_z, "rot": [Vector3(0, 1, 0), yaw]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), head_x]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), ear]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -ear]},
+				"arm_l_bone": {"rot": [Vector3(0, 1, 0), arm_l]},
+				"arm_r_bone": {"rot": [Vector3(0, 1, 0), arm_r]},
+				"leg_l_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"leg_r_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"foot_l_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"foot_r_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), tail]},
+			}
+		"wave":
+			var arm_r: float
+			var arm_l: float
+			var head_x: float
+			var ear: float
+			var tail: float
+			var yaw: float
+			var body_z: float
+			if t < 0.28:
+				var u := t / 0.28
+				arm_r = -1.30 * u
+				arm_l = 0.10 * u
+				head_x = 0.04 * u
+				yaw = 0.03 * u
+				body_z = 0.02 * u
+				ear = 0.0
+				tail = 0.0
+			elif t < 0.78:
+				var u := (t - 0.28) / 0.50
+				var wob := sin(6.0 * PI * u)
+				arm_r = -1.30 + 0.30 * wob
+				arm_l = 0.10
+				head_x = 0.04 + 0.03 * wob
+				yaw = 0.03 * (1.0 - u)
+				body_z = 0.02 + 0.015 * abs(wob)
+				ear = 0.20 * wob
+				tail = 0.25 * wob
+			else:
+				var u := (t - 0.78) / 0.22
+				arm_r = -1.30 * (1.0 - u)
+				arm_l = 0.10 * (1.0 - u)
+				head_x = 0.04 * (1.0 - u)
+				yaw = 0.0
+				body_z = 0.02 * (1.0 - u)
+				ear = 0.0
+				tail = 0.0
+			return {
+				"body_bone": {"pos": body_z, "rot": [Vector3(0, 1, 0), yaw]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), head_x]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), ear]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -ear]},
+				"arm_l_bone": {"rot": [Vector3(0, 1, 0), arm_l]},
+				"arm_r_bone": {"rot": [Vector3(0, 1, 0), arm_r]},
+				"leg_l_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"leg_r_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"foot_l_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"foot_r_bone": {"rot": [Vector3(1, 0, 0), 0.0]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), tail]},
+			}
+	return {}
+
+
+## Local-quaternion for a rotation track given the bone's glTF rest pose, so the
+## clip rotates the bone relative to its authored rest (matches build_kin_npc.py).
+func _q_world_skel(bone_name: String, axis: Vector3, angle: float) -> Quaternion:
+	var bi := _skel3d.find_bone(bone_name)
+	var rest := _skel3d.get_bone_rest(bi)
+	var rest_q := rest.basis.get_rotation_quaternion()
+	return rest_q.inverse() * Quaternion(axis, angle)
+
+
+## Duplicate every Mat_Kin_* zone material PER INSTANCE before the first tint.
+## The imported glTF zones share one material resource across meshes; mutating
+## it would bleed tints across instances and across L/R meshes.
+func _duplicate_kin_materials() -> void:
+	_model_mats.clear()
+	for child in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_inst := child as MeshInstance3D
+		if mesh_inst == null or mesh_inst.mesh == null:
+			continue
+		for s in mesh_inst.mesh.get_surface_count():
+			var mat := mesh_inst.get_active_material(s)
+			if mat == null or not String(mat.resource_name).begins_with("Mat_Kin_"):
+				continue
+			var key := String(mat.resource_name)
+			var dup: StandardMaterial3D = _model_mats.get(key)
+			if dup == null:
+				dup = mat.duplicate() as StandardMaterial3D
+				_model_mats[key] = dup
+			mesh_inst.set_surface_override_material(s, dup)
+
+
+## Push the current nation palette into the GLB zone materials (idempotent).
+func _apply_model_tints() -> void:
+	if not use_3d_model:
+		return
+	_tint_model_slot("body", body_color)
+	_tint_model_slot("ear", ear_color)
+	_tint_model_slot("eye", eye_color)
+	_tint_model_slot("sigil", sigil_color)
+
+
+## Re-tint the GLB zone material(s) for one part-modulate slot.
+func _tint_model_slot(slot: String, color: Color) -> void:
+	for key in SLOT_TO_KIN_MAT.get(slot, []):
+		var mat: StandardMaterial3D = _model_mats.get(key)
+		if mat != null:
+			mat.albedo_color = color
+
+
+## 3D-path play_animation override: drive the GLB AnimationPlayer (clips rebuilt
+## complete + loopable); 2D path falls back to the billboard.
+func play_animation(anim: StringName, restart: bool = false) -> bool:
+	if use_3d_model:
+		if model_player == null:
+			return false
+		if not model_player.has_animation(anim):
+			if model_player.has_animation(reference_animation):
+				model_player.play(reference_animation)
+			return false
+		if restart or model_player.current_animation != anim:
+			model_player.play(anim)
+		elif not model_player.is_playing():
+			model_player.play(anim)
+		return true
+	return super.play_animation(anim, restart)
+
+
+## True if the clip is authored to loop (idle/talk). One-shots return to idle.
+func _is_loop_clip(clip: StringName) -> bool:
+	return clip in _LOOP_CLIPS
+
+
+## One-shot action playback (3D path): plays a non-looping clip (happy/wave) and
+## automatically returns to idle when it finishes. Loops passed in here just play
+## as-is. Returns false — and falls back to idle — if the model path is off.
+func play_action(anim: StringName) -> bool:
+	if not use_3d_model or model_player == null:
+		return false
+	if not model_player.has_animation(anim):
+		play_animation(&"idle")
+		return false
+	if not model_player.is_connected("animation_finished", _on_action_finished):
+		model_player.animation_finished.connect(_on_action_finished)
+	if _is_loop_clip(anim):
+		play_animation(anim)
+	else:
+		model_player.play(anim)
+	return true
+
+
+## Auto-return to idle after a one-shot clip finishes (loops never fire
+## animation_finished, so this only triggers for one-shots).
+func _on_action_finished(anim_name: StringName) -> void:
+	if use_3d_model and not _is_loop_clip(anim_name):
+		play_animation(&"idle")
+
+
+## Rotation-based facing for the 3D path: a yaw flips the model left/right.
+## Negative scale would mirror the skinned glTF normals, so the 3D path never
+## uses it. The 2D billboard keeps its flip_h.
+func face_direction(dir_x: float) -> void:
+	if use_3d_model:
+		if model == null or is_zero_approx(dir_x):
+			return
+		model.rotation.y = MODEL_FACE_LEFT if dir_x < 0.0 else MODEL_FACE_RIGHT
+		return
+	super.face_direction(dir_x)
 
 
 # --------------------------------------------------------------------------

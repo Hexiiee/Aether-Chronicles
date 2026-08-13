@@ -627,6 +627,10 @@ func _process(delta: float) -> void:
 		_dialogue_timer -= delta
 		if _dialogue_timer <= 0.0 and dialogue_panel != null:
 			dialogue_panel.visible = false
+			if trader != null and trader.has_method("stop_speaking"):
+				trader.stop_speaking()
+			if scout != null and scout.has_method("stop_speaking"):
+				scout.stop_speaking()
 
 	# Keep the unified save's world-state envelope current: where the player is
 	# standing and which region they're in, so a reload drops them back exactly.
@@ -650,11 +654,15 @@ func _check_interactions() -> void:
 
 	# Check Mirrorfen Trader (kin 2/6)
 	if trader != null and ppos.distance_to(trader.global_position) < 3.0:
+		if trader.has_method("face_direction"):
+			trader.face_direction(ppos.x - trader.global_position.x)
 		prompt_text = "[E] Speak with Rill the Trader"
 		target_action = "trader"
 
 	# Check Kitehollow Scout (kin 3/6)
 	elif scout != null and ppos.distance_to(scout.global_position) < 3.0:
+		if scout.has_method("face_direction"):
+			scout.face_direction(ppos.x - scout.global_position.x)
 		prompt_text = "[E] Speak with Wisp the Scout"
 		target_action = "scout"
 
@@ -714,9 +722,11 @@ func _check_interactions() -> void:
 		match target_action:
 			"trader":
 				if trader != null:
+					trader.speak()
 					_show_dialogue(trader.greeting())
 			"scout":
 				if scout != null:
+					scout.speak()
 					_show_dialogue(scout.greeting())
 			"beacon":
 				if beacon != null:

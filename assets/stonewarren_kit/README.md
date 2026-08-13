@@ -9,7 +9,7 @@ oversized so ordinary elements (roots, rocks, grass, mushrooms) loom over the
 character — that's what makes a small handcrafted zone feel vast. All assets are
 authored at that scale; place them with their base at y = 0.
 
-## Files (32 GLBs in assets/stonewarren_kit/)
+## Files (33 GLBs in assets/stonewarren_kit/)
 
 ### Terrain
 | File | Notes |
@@ -180,3 +180,40 @@ the wilds and its biome scenes only use this kit's assets.
 - Source: `build_feral_roamer.py` + `feral_roamer.blend` in the Blender
   workspace; rebuild with `blender --background --python build_feral_roamer.py`
   and copy the GLB here.
+
+## Kin NPC (shared Aetherling body)
+`sw_kin_npc.glb` is the true-3D body for EVERY Kin NPC (The Six Kin, Phase 3 /
+2026-08 NPC-animation slice) — Warden Cinder's Elder, Rill the Mirrorfen trader,
+Wisp the Kitehollow scout, and any future nation NPC. It replaces the static
+procedural billboard with a rigged, animated 1.10 m Aetherling so hub/interior
+dialogue reads as alive. The `Npc25D` class (scripts/entities/npc_25d.gd) swaps
+renderers at runtime (`use_3d_model`, default ON): the billboard stays hidden,
+never freed, so the species-height contract (1.10 m) survives both paths.
+- Chibi Aetherling cut-out, **236 tris**, feet on Y = 0 (glTF Y-up), ~1.09 m
+  tall — the same proportions and silhouette as the protagonist but no
+  wardrobe (nation palettes are tints, not texture packs). Faces **glTF −Z**.
+- Rigged with an **11-bone** skeleton (`body_bone` root → head/ear_l+r/arm_l+r/
+  leg_l+r/foot_l+r/tail) and ships **4 clips**: **loops** `idle` (2.0 s),
+  `talk` (2.0 s); **one-shots** `happy` (1.4 s quest accept/reward bounce),
+  `wave` (1.4 s greeting). `_LOOP_CLIPS` in Npc25D marks the loops; one-shots
+  auto-return to idle on finish via `play_action()`.
+- Palette is the kit's flat roles: `Mat_Kin_Body` (Loam), `Mat_Kin_Ear`
+  (Root), `Mat_Kin_Eye`, `Mat_Kin_Sigil` (the nation element colour — never
+  authored, read through the AccessibilityManager palette). `Npc25D` duplicates
+  all four per instance and routes `set_part_modulate()` slots to the right
+  zones, so two NPCs can never bleed tints into each other.
+- EXPORT QUIRK (verified): the Blender 5.2 glTF exporter collapses every
+  quaternion rotation channel to 2 static rest keys regardless of export config
+  (raw, force-sampled, or NLA strips). The GLB ships as a rest-pose + timing
+  source; `Npc25D._rebuild_glb_clips()` re-authors ALL bone tracks on load from
+  the same keyframe math as `build_kin_npc.py`. Verified by
+  `verify_kin_npc.py` (Blender workspace) + `tests/test_kin_npc_3d.gd`.
+- In-engine: `Npc25D.speak()`/`stop_speaking()` drive the talk loop around
+  dialogue; `emote_happy()` fires on First Roamer accept/reward;
+  `face_direction()` yaws the model (never negative scale) toward the player on
+  approach — wired in `wardens_hold_interior.gd` (Elder) and
+  `stonewarren_hub.gd` (trader/scout). `StonewarrenElder` forwards the verbs to
+  its Npc25D child.
+- Source: `build_kin_npc.py` + `sw_kin_npc.blend` in the Blender workspace;
+  rebuild with `blender --background --python build_kin_npc.py` and copy the
+  GLB here.

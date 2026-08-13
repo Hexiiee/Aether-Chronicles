@@ -15,6 +15,13 @@ extends Node
 ##   SUNNY — full day lighting (sun energy up, warm tint, light fog).
 ##   RAIN  — dimmer cooler sun, heavier fog, a rain curtain + a rain ambient
 ##           bed in AudioManager (see audio_manager.set_rain).
+##   SNOW  — pale cold sun + cool ambient, soft fog, a drifting snow flake
+##           curtain + a muffled wind bed (audio_manager.set_snow).
+##
+## Per-region weather profiles (REGION_WEATHER) configure which states each
+## region can present — the same shared system drives every surface + delve
+## zone, no per-scene weather copies. weather_allowed() is the single check
+## zone controllers use to pick a region-appropriate state.
 ##
 ## Headless-safe: all lookups are defensive, the tween is guarded, and state
 ## can be driven by tests without rendering.
@@ -22,7 +29,25 @@ extends Node
 
 signal weather_changed(weather: int)
 
-enum Weather { SUNNY, RAIN }
+enum Weather { SUNNY, RAIN, SNOW }
+
+## Per-region weather profiles (Phase 9 — region-specific weather by
+## configuration, not duplicated scripts). Unknown regions fall back to the
+## DEFAULT_REGION_WEATHER. `delve_snow` is the one existing zone whose
+## geography legitimately supports snow; everything else is sunny/rain until a
+## colder region exists.
+const REGION_WEATHER: Dictionary = {
+	"stonewarren": [Weather.SUNNY, Weather.RAIN],
+	"hollow_wilds": [Weather.SUNNY, Weather.RAIN],
+	"ash_reaches": [Weather.SUNNY, Weather.RAIN],
+	"root_fen": [Weather.SUNNY, Weather.RAIN],
+	"aetherfall": [Weather.SUNNY, Weather.RAIN],
+	"delve_grassland": [Weather.SUNNY, Weather.RAIN],
+	"delve_snow": [Weather.SUNNY, Weather.SNOW],
+	"guild_house": [Weather.SUNNY, Weather.RAIN],
+	"guild_resource_zone": [Weather.SUNNY, Weather.RAIN],
+}
+const DEFAULT_REGION_WEATHER: Array = [Weather.SUNNY, Weather.RAIN]
 
 const SUNNY_ENERGY := 1.0
 const SUNNY_COLOR := Color(1.0, 0.92, 0.78)
@@ -38,12 +63,20 @@ const RAIN_AMBIENT_COLOR := Color(0.34, 0.36, 0.42)
 const RAIN_FOG_DENSITY := 0.03
 const RAIN_FOG_COLOR := Color(0.3, 0.32, 0.36)
 
+const SNOW_ENERGY := 0.62
+const SNOW_COLOR := Color(0.82, 0.87, 0.97)
+const SNOW_AMBIENT_ENERGY := 0.42
+const SNOW_AMBIENT_COLOR := Color(0.62, 0.66, 0.76)
+const SNOW_FOG_DENSITY := 0.02
+const SNOW_FOG_COLOR := Color(0.72, 0.78, 0.86)
+
 const TRANSITION_SECONDS := 2.0
 
 ## Current weather state (test hook).
 var current_weather: int = Weather.SUNNY
 
 var _emitter: CPUParticles3D = null
+var _emitter_mat: StandardMaterial3D = null
 var _tween: Tween = null
 var _env: Environment = null
 var _sun: DirectionalLight3D = null
@@ -75,27 +108,56 @@ func set_weather(w: int, immediate: bool = false) -> void:
 	if _sun != null:
 		_tween_sun(targets, immediate)
 
-	# Rain curtain: visible + emitting only while raining.
+	# Weather curtain: visible + emitting only while rain or snow is up; the
+	# emitter is reconfigured (streaks vs flakes) per state.
 	if _emitter != null:
-		_emitter.visible = w == Weather.RAIN
-		_emitter.emitting = w == Weather.RAIN
+		_configure_emitter(w)
+		var has_fall := w == Weather.RAIN or w == Weather.SNOW
+		_emitter.visible = has_fall
+		_emitter.emitting = has_fall
 
-	# Rain ambient bed (AudioManager layer over the region bed).
+	# Weather ambient bed (AudioManager layer over the region bed): rain and
+	# snow are mutually exclusive states of the one weather layer.
 	var am := get_node_or_null("/root/AudioManager")
-	if am != null and am.has_method("set_rain"):
+	if am != null and am.has_method("set_rain") and am.has_method("set_snow"):
 		am.set_rain(w == Weather.RAIN)
+		am.set_snow(w == Weather.SNOW)
 
 	weather_changed.emit(w)
 
 
 ## Current weather as a readable string (test/hook helper).
 func get_weather_name() -> String:
-	return "rain" if current_weather == Weather.RAIN else "sunny"
+	match current_weather:
+		Weather.RAIN:
+			return "rain"
+		Weather.SNOW:
+			return "snow"
+		_:
+			return "sunny"
 
 
 ## Is the rain curtain live? (test hook)
 func is_raining() -> bool:
 	return current_weather == Weather.RAIN
+
+
+## Is the snow curtain live? (test hook)
+func is_snowing() -> bool:
+	return current_weather == Weather.SNOW
+
+
+## Phase 9 — can `region_id` present weather state `w`? Zone controllers call
+## this instead of inventing per-scene weather logic; unknown regions get the
+## safe default (sunny/rain).
+func weather_allowed(region_id: String, w: int) -> bool:
+	var opts: Array = REGION_WEATHER.get(region_id, DEFAULT_REGION_WEATHER)
+	return w in opts
+
+
+## The weather profile for a region (test/hook helper).
+func get_region_profile(region_id: String) -> Array:
+	return REGION_WEATHER.get(region_id, DEFAULT_REGION_WEATHER)
 
 
 ## Find + build the scene refs if missing. Called on demand so the manager
@@ -161,9 +223,38 @@ func _build_emitter() -> void:
 	m.albedo_color = Color(0.75, 0.82, 0.95, 0.55)
 	mesh.material = m
 	p.mesh = mesh
+	_emitter_mat = m
 	_stage.add_child(p)
 	p.global_position = Vector3(0, 14.0, 0)
 	_emitter = p
+
+
+## Reconfigure the shared emitter between rain streaks and snow flakes. The
+## node is built once per stage (see _build_emitter); this is pure parameter
+## swap so there is never a second weather system per scene.
+func _configure_emitter(w: int) -> void:
+	if _emitter == null:
+		return
+	if w == Weather.SNOW:
+		_emitter.color = Color(0.92, 0.95, 1.0, 0.8)
+		_emitter.initial_velocity_min = 1.0
+		_emitter.initial_velocity_max = 2.0
+		_emitter.gravity = Vector3(0, -0.7, 0)
+		_emitter.spread = 22.0
+		_emitter.scale_amount_min = 0.05
+		_emitter.scale_amount_max = 0.09
+		if _emitter_mat != null:
+			_emitter_mat.albedo_color = Color(0.92, 0.95, 1.0, 0.85)
+	else:
+		_emitter.color = Color(0.75, 0.82, 0.95, 0.5)
+		_emitter.initial_velocity_min = 22.0
+		_emitter.initial_velocity_max = 26.0
+		_emitter.gravity = Vector3(0, -9.8, 0)
+		_emitter.spread = 4.0
+		_emitter.scale_amount_min = 0.03
+		_emitter.scale_amount_max = 0.05
+		if _emitter_mat != null:
+			_emitter_mat.albedo_color = Color(0.75, 0.82, 0.95, 0.55)
 
 
 func _targets_for(w: int) -> Dictionary:
@@ -172,6 +263,12 @@ func _targets_for(w: int) -> Dictionary:
 			"sun_energy": RAIN_ENERGY, "sun_color": RAIN_COLOR,
 			"ambient_energy": RAIN_AMBIENT_ENERGY, "ambient_color": RAIN_AMBIENT_COLOR,
 			"fog_density": RAIN_FOG_DENSITY, "fog_color": RAIN_FOG_COLOR,
+		}
+	if w == Weather.SNOW:
+		return {
+			"sun_energy": SNOW_ENERGY, "sun_color": SNOW_COLOR,
+			"ambient_energy": SNOW_AMBIENT_ENERGY, "ambient_color": SNOW_AMBIENT_COLOR,
+			"fog_density": SNOW_FOG_DENSITY, "fog_color": SNOW_FOG_COLOR,
 		}
 	return {
 		"sun_energy": SUNNY_ENERGY, "sun_color": SUNNY_COLOR,

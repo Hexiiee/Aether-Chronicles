@@ -61,8 +61,8 @@ static func _region_gate() -> void:
 	hero.toggle_delve()
 	_assert(not hero.is_delving, "toggle off still works in a wilds region")
 
-	# Second wilds + ash + fen all allow.
-	for r in ["ash_reaches", "root_fen"]:
+	# The remaining wilds all allow (ash, fen, and the Aetherfall Valley).
+	for r in ["ash_reaches", "root_fen", "aetherfall"]:
 		gm.world_manager.current_region_id = r
 		hero.toggle_delve()
 		_assert(hero.is_delving, "%s allows delve" % r)

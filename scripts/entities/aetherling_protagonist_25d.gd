@@ -1258,7 +1258,7 @@ func _delve_region_allowed() -> bool:
 	if gm == null or gm.world_manager == null:
 		return true
 	var region: String = gm.world_manager.current_region_id
-	return region in ["hollow_wilds", "ash_reaches", "root_fen"]
+	return region in ["hollow_wilds", "ash_reaches", "root_fen", "aetherfall"]
 
 
 ## §14.2 — toggle Brave Walk: force upright walking outside a safe zone. Burns

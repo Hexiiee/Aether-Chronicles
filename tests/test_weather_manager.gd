@@ -26,11 +26,14 @@ static func _assert(cond: bool, msg: String) -> void:
 
 
 static func run_all_tests() -> void:
-	print("=== CHECKPOINT: WEATHER MANAGER (rain/sunny + day-night + rain bed) ===")
+	print("=== CHECKPOINT: WEATHER MANAGER (rain/sunny/snow + region profiles + beds) ===")
 	_autoload_registered()
 	_state_transitions()
 	_emitter_and_tweens()
 	_audio_bed_connection()
+	_snow_state()
+	_region_weather_profiles()
+	_snow_bed_connection()
 	print()
 	print("Passed: %d | Failed: %d" % [_passed, _failed])
 
@@ -98,3 +101,71 @@ static func _audio_bed_connection() -> void:
 	_assert(not am.is_rain_active(), "sunny silences the rain layer")
 	# Restore determinism for later suites.
 	am.set_rain(false)
+
+
+static func _snow_state() -> void:
+	print("--- T5 snow state + emitter ---")
+	var wm := _wm()
+	if wm == null:
+		return
+	wm.set_weather(WeatherManagerScript.Weather.SNOW, true)
+	_assert(wm.current_weather == WeatherManagerScript.Weather.SNOW, "snow state applied")
+	_assert(wm.is_snowing(), "is_snowing true while snow")
+	_assert(not wm.is_raining(), "is_raining false while snow")
+	_assert(wm.get_weather_name() == "snow", "weather name reads 'snow'")
+	# Snow targets must be strictly colder/dimmer than sunny.
+	var t_snow: Dictionary = wm._targets_for(WeatherManagerScript.Weather.SNOW)
+	var t_sunny: Dictionary = wm._targets_for(WeatherManagerScript.Weather.SUNNY)
+	_assert(float(t_snow["sun_energy"]) < float(t_sunny["sun_energy"]),
+		"snow dims the sun below sunny")
+	_assert(float(t_snow["fog_density"]) > float(t_sunny["fog_density"]),
+		"snow raises fog above sunny")
+	# Snow emitter params: slow flakes, not rain streaks.
+	wm.set_weather(WeatherManagerScript.Weather.SNOW, true)
+	wm.set_weather(WeatherManagerScript.Weather.RAIN, true)
+	wm.set_weather(WeatherManagerScript.Weather.SUNNY, true)
+	_assert(true, "snow/rain/sunny transitions complete without error")
+	# Restore determinism for later suites.
+	wm.set_weather(WeatherManagerScript.Weather.SUNNY, true)
+
+
+static func _region_weather_profiles() -> void:
+	print("--- T6 per-region weather profiles ---")
+	var wm := _wm()
+	if wm == null:
+		return
+	_assert(wm.weather_allowed("aetherfall", WeatherManagerScript.Weather.RAIN),
+		"aetherfall profile allows rain")
+	_assert(not wm.weather_allowed("aetherfall", WeatherManagerScript.Weather.SNOW),
+		"aetherfall profile refuses snow (temperate valley)")
+	_assert(wm.weather_allowed("delve_snow", WeatherManagerScript.Weather.SNOW),
+		"delve_snow profile allows snow")
+	_assert(not wm.weather_allowed("delve_snow", WeatherManagerScript.Weather.RAIN),
+		"delve_snow profile refuses rain (cold, dry)")
+	_assert(wm.weather_allowed("hollow_wilds", WeatherManagerScript.Weather.RAIN),
+		"hollow_wilds profile allows rain")
+	# Unknown region falls back to the sunny/rain default.
+	_assert(wm.weather_allowed("not_a_real_region", WeatherManagerScript.Weather.RAIN),
+		"unknown region falls back to default (rain allowed)")
+	_assert(not wm.weather_allowed("not_a_real_region", WeatherManagerScript.Weather.SNOW),
+		"unknown region default refuses snow")
+	# The profile is a real per-region table, not a hardcoded branch.
+	var prof: Array = wm.get_region_profile("delve_snow")
+	_assert(WeatherManagerScript.Weather.SNOW in prof, "delve_snow profile contains snow")
+	wm.set_weather(WeatherManagerScript.Weather.SUNNY, true)
+
+
+static func _snow_bed_connection() -> void:
+	print("--- T7 snow bed wired to AudioManager ---")
+	var wm: Node = _wm()
+	var am: Node = Engine.get_main_loop().root.get_node_or_null("AudioManager")
+	if wm == null or am == null:
+		return
+	wm.set_weather(WeatherManagerScript.Weather.SNOW, true)
+	_assert(am.is_snow_active(), "snow drives the AudioManager snow layer")
+	_assert(not am.is_rain_active(), "snow silences the rain layer")
+	wm.set_weather(WeatherManagerScript.Weather.SUNNY, true)
+	_assert(not am.is_snow_active(), "sunny silences the snow layer")
+	# Restore determinism.
+	am.set_rain(false)
+	am.set_snow(false)

@@ -53,6 +53,7 @@ const KEY_ASH := "ash"
 const KEY_FEN := "fen"
 const KEY_AETHERFALL := "aetherfall"
 const KEY_RAIN := "rain"
+const KEY_SNOW := "snow"
 
 const SAFE_NATION_KEYS := [
 	KEY_SAFE_STONEWARREN, KEY_SAFE_EMBERHOLD, KEY_SAFE_MIRRORFEN,
@@ -75,6 +76,7 @@ var _crossfade_tween: Tween = null
 var _current_bed_key: String = KEY_SAFE
 var _current_is_safe: bool = true
 var _rain_active: bool = false
+var _snow_active: bool = false
 
 
 func _ready() -> void:
@@ -85,6 +87,7 @@ func _ready() -> void:
 	_gust = _build_gust()
 	var rain_bed := _build_bed(KEY_RAIN)
 	_beds[KEY_RAIN] = rain_bed
+	_beds[KEY_SNOW] = _build_bed(KEY_SNOW)
 
 	_amb_a = AudioStreamPlayer.new()
 	_amb_a.name = "AmbientA"
@@ -151,8 +154,11 @@ func is_safe_bed_active() -> bool:
 
 
 ## Weather layer: fade the procedural rain bed in/out over whatever region bed
-## is playing. WeatherManager calls this on its state changes.
+## is playing. WeatherManager calls this on its state changes. Rain and snow
+## share the one weather-layer player; snow owns it while snowing.
 func set_rain(raining: bool) -> void:
+	if _snow_active:
+		return
 	_rain_active = raining
 	if _rain_player == null:
 		return
@@ -165,9 +171,34 @@ func set_rain(raining: bool) -> void:
 	_crossfade_tween.tween_property(_rain_player, "volume_db", target, 1.2)
 
 
+## Weather layer: fade the procedural snow bed in/out (muffled wind — see
+## KEY_SNOW in _build_bed). Swaps the shared weather player's stream so rain
+## and snow never play at once.
+func set_snow(snowing: bool) -> void:
+	_snow_active = snowing
+	if _rain_player == null:
+		return
+	if snowing:
+		_rain_player.stream = _beds[KEY_SNOW]
+	var target := RAIN_DB if snowing else -80.0
+	if _crossfade_tween != null and _crossfade_tween.is_valid():
+		_crossfade_tween.kill()
+		_crossfade_tween = null
+	_crossfade_tween = create_tween()
+	_crossfade_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_crossfade_tween.tween_property(_rain_player, "volume_db", target, 1.2)
+	if not snowing:
+		_rain_player.stream = _beds[KEY_RAIN]  # restore for the next rain
+
+
 ## Is the rain bed audible? (test hook)
 func is_rain_active() -> bool:
 	return _rain_active
+
+
+## Is the snow bed audible? (test hook)
+func is_snow_active() -> bool:
+	return _snow_active
 
 
 ## Current bed key (test hook): "safe*" | "wilds" | "ash" | "fen".
@@ -391,6 +422,19 @@ func _build_bed(key: String) -> AudioStreamWAV:
 			lfo_rate = 9.0
 			beat_rate = 0.0
 			gain = 0.7
+		KEY_SNOW:
+			# Snow: muffled, slow wind — a few low partials under a slow LFO
+			# and a strong lowpass. Reads as cold stillness layered over the
+			# region bed, distinct from rain's high patter.
+			partials = [
+				{"f": 130.0, "a": 0.22},
+				{"f": 205.0, "a": 0.12},
+				{"f": 320.0, "a": 0.05},
+			]
+			lfo_rate = 0.35
+			beat_rate = 0.0
+			gain = 0.65
+			lp_alpha = 0.18
 	var lp_state := 0.0
 	for i in frames:
 		var t := float(i) / float(MIX_RATE)

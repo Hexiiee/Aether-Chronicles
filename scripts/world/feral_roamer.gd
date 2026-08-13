@@ -24,11 +24,19 @@ const FERAL_POOL_DIR := "res://data/ferals/"
 ## The feral this roamer embodies (FeralData resource, from data/ferals/).
 @export var feral_data: FeralData = null
 
-## Patrol loop (world positions, y ignored — roamer walks the ground plane).
+## Patrol loop (world positions — the roamer walks the ground plane, so only
+## XZ matters for reaching a point; y is the ground it stands on). Authored
+## waypoint STRIPS (a chain up a ramp / stair flight) give uneven-ground
+## patrols without any navmesh: gravity + the shared step-up lift follow the
+## terrain exactly like the Aetherling (see step_up_util.gd).
 @export var patrol_points: Array[Vector3] = []
 @export var patrol_speed: float = 1.6
 ## Seconds paused at each waypoint before moving on.
 @export var waypoint_pause: float = 1.0
+## Downward pull when airborne (keeps the roamer glued to ramps/ledges).
+@export var gravity: float = 12.0
+## Steps/ledges this creature can hop up (shared cast-based lift).
+@export var step_up_height: float = 1.0
 ## The protagonist within this range triggers a chase.
 @export var aggro_radius: float = 8.0
 ## Close enough to touch the protagonist -> launch combat.
@@ -162,6 +170,16 @@ func _physics_process(delta: float) -> void:
 			_patrol(delta)
 	else:
 		_patrol(delta)
+
+	# Ground-following: gravity when airborne so the roamer descends onto
+	# ramps/ledges instead of drifting at constant height, and the shared
+	# step-up lift so it climbs authored risers (flat scenes are unaffected:
+	# a grounded roamer never accumulates gravity and has nothing to climb).
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	if is_on_floor() and (velocity.x != 0.0 or velocity.z != 0.0):
+		StepUpUtil.try_step_up(self, Vector3(velocity.x, 0.0, velocity.z).normalized(),
+			step_up_height)
 
 	move_and_slide()
 

@@ -1,0 +1,123 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/water_flow.gd" id="water_flow"]
+
+[sub_resource type="BoxMesh" id="m_1"]
+size = Vector3(40, 0.5, 30)
+
+[sub_resource type="StandardMaterial3D" id="mat_2"]
+albedo_color = Color(0.45, 0.4, 0.32, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="shape_3"]
+size = Vector3(40, 0.5, 30)
+
+[sub_resource type="BoxMesh" id="m_4"]
+size = Vector3(30, 6, 2)
+
+[sub_resource type="StandardMaterial3D" id="mat_5"]
+albedo_color = Color(0.3, 0.26, 0.21, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="shape_6"]
+size = Vector3(30, 6, 2)
+
+[sub_resource type="StandardMaterial3D" id="wmat_1002"]
+albedo_color = Color(0.25, 0.42, 0.42, 0.75)
+roughness = 0.15
+emission_enabled = true
+emission = Color(0.05, 0.11, 0.08, 1)
+emission_energy_multiplier = 0.6
+transparency = 1
+
+[sub_resource type="PlaneMesh" id="river_1001"]
+size = Vector2(20.0, 4.0)
+material = SubResource("wmat_1002")
+
+[sub_resource type="BoxShape3D" id="wbox_1003"]
+size = Vector3(20.0, 0.5, 4.0)
+
+[sub_resource type="StandardMaterial3D" id="wmat_1005"]
+albedo_color = Color(0.16, 0.3, 0.32, 0.8)
+roughness = 0.15
+emission_enabled = true
+emission = Color(0.05, 0.08, 0.06, 1)
+emission_energy_multiplier = 0.6
+transparency = 1
+
+[sub_resource type="PlaneMesh" id="river_1004"]
+size = Vector2(8.0, 4.0)
+material = SubResource("wmat_1005")
+
+[sub_resource type="StandardMaterial3D" id="wmat_1007"]
+albedo_color = Color(0.25, 0.42, 0.42, 0.75)
+roughness = 0.35
+emission_enabled = true
+emission = Color(0.08, 0.16, 0.14, 1)
+emission_energy_multiplier = 0.6
+transparency = 1
+
+[sub_resource type="QuadMesh" id="wf_1006"]
+size = Vector2(8.0, 6.0)
+material = SubResource("wmat_1007")
+[node name="WaterFoundationDemo" type="Node3D"]
+[node name="World3DStage" type="Node3D" parent="."]
+
+[node name="BaseGround" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, -0.25, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/BaseGround"]
+mesh = SubResource("m_1")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/BaseGround"]
+shape = SubResource("shape_3")
+
+[node name="WaterfallCliff" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -15)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/WaterfallCliff"]
+mesh = SubResource("m_4")
+surface_material_override/0 = SubResource("mat_5")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/WaterfallCliff"]
+shape = SubResource("shape_6")
+
+[node name="RiverFord" type="MeshInstance3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("river_1001")
+script = ExtResource("water_flow")
+flow_direction = Vector3(1.0, 0.0, 0)
+flow_speed = 0.06
+
+[node name="RiverFordCol" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+[node name="Shape" type="CollisionShape3D" parent="World3DStage/RiverFordCol"]
+shape = SubResource("wbox_1003")
+
+[node name="BasePool" type="MeshInstance3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -11.0)
+mesh = SubResource("river_1004")
+script = ExtResource("water_flow")
+flow_direction = Vector3(0.4, 0.3, 0)
+flow_speed = 0.03
+
+[node name="Waterfall" type="MeshInstance3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, -13.4)
+mesh = SubResource("wf_1006")
+script = ExtResource("water_flow")
+flow_direction = Vector3(0.0, -1.0, 0)
+flow_speed = 0.25
+
+[node name="WaterfallMist" type="CPUParticles3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -13.4)
+emitting = true
+amount = 22
+lifetime = 1.4
+spread = 70.0
+gravity = Vector3(0, -1.2, 0)
+initial_velocity_min = 0.4
+initial_velocity_max = 1.1
+scale_amount_min = 0.4
+scale_amount_max = 1.1
+color = Color(0.8, 0.85, 0.9, 0.3)

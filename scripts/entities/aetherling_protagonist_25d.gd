@@ -163,6 +163,26 @@ var vigor: VigorPoolScript = null
 var is_sprinting: bool = false
 const VIGOR_SPRINT_SOURCE := "sprint"
 
+## Prereq 2 — controlled vertical traversal (Aetherfall readiness). The
+## Aetherling steps up ledges up to `step_up_height` via floor snapping and
+## can make a short controlled surface jump (Vigor-free, modest apex) to
+## clear ravines / small obstacles / gap bridges. Delve and climb lock the
+## jump so cliff faces remain ClimbZone territory; the jump never drains
+## Vigor (sprint/delve/climb already spend the shared pool).
+@export var jump_velocity: float = 5.4         ## ~1.5 m apex under 9.8 gravity
+@export var jump_cooldown: float = 0.3         ## s between jumps (anti-spam)
+@export var step_up_height: float = 1.2        ## floor snap: stairs/ledges up to this
+@export var max_floor_angle_deg: float = 48.0  ## walkable slope ceiling
+var is_jumping: bool = false
+var _jump_cooldown_left: float = 0.0
+## Persistent vertical velocity while airborne. The XZ velocity is rebuilt
+## from input every frame (y zeroed), so jump/fall momentum must live here
+## or a jump impulse would be wiped the next frame. Terminal cap keeps
+## falls from turning into a tunnelling railgun.
+var _air_vy: float = 0.0
+const FALL_SPEED_MAX := -12.0
+signal jump_started
+
 ## §14.2 — COURAGE: the Brave Walk resource. Distinct from Vigor (which gates
 ## *movement*): Courage gates *bravery* — forcing upright walking outside a safe
 ## zone. Resolved from the GameManager autoload by _resolve_courage(); null in
@@ -172,11 +192,65 @@ var courage: CourageMeterScript = null
 ## zones; it drains Courage and multiplies the Encounter Meter fill rate (×2.2).
 var is_brave_walk: bool = false
 
+## §14.6 Delve Verbs — state + tuning. Each verb reuses an already-built system:
+##   * Periscope Peek  — freezes the Aetherling; zero movement, zero meter fill.
+##   * Dive-Dash       — short speed burst + big Encounter Meter spike; spends Vigor.
+##   * Burrow Ambush   — erupts beneath a *detected* feral (meter near full) with a
+##                       first-strike advantage into the combat hand-off.
+##   * Hold Breath     — freezes to let a hunting feral pass; drains Courage.
+##   * Mound Bait      — drops a decoy that raises the meter's stealth_bonus
+##                       (quieter delve) for a while; a mid-game consumable.
+## All verbs are NO-OPS unless the Aetherling is actually Delving (outside a safe
+## zone), mirroring how Delve Stance itself is entered.
+var is_periscoping: bool = false
+var is_holding_breath: bool = false
+var _dash_timer: float = 0.0
+var _dash_cooldown: float = 0.0
+var _dash_dir: Vector3 = Vector3.ZERO
+var _bait_decoy_timer: float = 0.0
+var _bait_base_stealth: float = 1.0
+## §14.6 Mound Bait consumable count. Defaults to a small starting stock so the
+## verb is usable; future progression (§14.8 ladder) grants more. Persistable via
+## the GameManager world envelope if a flag is added later.
+var mound_bait_count: int = 3
+
+## §14.6 Dive-Dash — the panic button: a short burst of speed plus a big hidden
+## Encounter Meter spike (so dashing loudly is risky). Vigor-gated.
+const DIVE_DASH_SPEED_MULT := 2.6
+const DIVE_DASH_DURATION := 0.4
+const DIVE_DASH_COOLDOWN := 1.2
+const DIVE_DASH_VIGOR_COST := 6.0
+const DIVE_DASH_SPIKE := 55.0            ## Encounter Meter fill added by the burst
+
+## §14.6 Burrow Ambush — the meter must be near full (a feral "spotted" first);
+## erupting beneath it grants the first-strike advantage into combat.
+const AMBUSH_MIN_RATIO := 0.8
+const AMBUSH_OPENING_BONUS := 1.25      ## documented flat opening-damage bonus
+
+## §14.6 Hold Breath — drains Courage while frozen; if a feral is right on top of
+## you (meter near full) when you start holding, it slips by instead of erupting.
+const HOLD_BREATH_DETECT_RATIO := 0.9
+
+## §14.6 Mound Bait — a decoy trail that makes the delve quieter (bigger
+## stealth_bonus is divided into the fill rate) for a while.
+const BAIT_STEALTH_MULT := 2.5
+const BAIT_DURATION := 12.0
+
 ## §14.2 — fear-stagger: a brief "scared" pose played when Courage empties and
 ## forces the Aetherling back into Delve Stance.
 signal courage_changed(current: float, max_value: float)
 signal brave_walk_changed(is_brave: bool)
 signal courage_depleted                       ## forced back into Delve Stance (fear-stagger)
+
+## §14.6 Delve Verbs — player actions layered on top of Delve Stance. Each fires
+## its state signal so the demo/HUD and the Codex can react without poking the
+## protagonist internals.
+signal periscope_changed(is_peeking: bool)    ## Periscope Peek (scout, no fill)
+signal dive_dash_used(boost: float)           ## Dive-Dash (panic speed + meter spike)
+signal burrow_ambush_used(first_strike: bool) ## Burrow Ambush (erupt w/ first-strike)
+signal hold_breath_changed(is_holding: bool)  ## Hold Breath (freeze, drain Courage)
+signal feral_passed                            ## Hold Breath let a hunting feral slip by
+signal mound_bait_dropped(remaining: int)     ## Mound Bait (decoy trail, quieter delve)
 
 
 ## §14.3 depth stance (player-controlled risk/reward dial). Drives the
@@ -259,6 +333,11 @@ var _last_move_dir: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
+	# Prereq 2 — traversal floor config: step-up for stairs/ledges and a
+	# walkable slope ceiling (steeper faces become walls for ClimbZones).
+	floor_snap_length = step_up_height
+	floor_max_angle = deg_to_rad(max_floor_angle_deg)
+
 	world_height = 1.1
 	# The Moplet source art is cropped per pose, so each animation is sized
 	# against its own opaque height rather than inheriting idle's pixels/m.
@@ -698,6 +777,12 @@ func _on_courage_forced_delve() -> void:
 	if is_brave_walk:
 		is_brave_walk = false
 		brave_walk_changed.emit(false)
+	if is_holding_breath:
+		is_holding_breath = false
+		hold_breath_changed.emit(false)
+	if is_periscoping:
+		is_periscoping = false
+		periscope_changed.emit(false)
 	if encounter_meter != null:
 		encounter_meter.stance_is_brave_walk = false
 	if not is_delving:
@@ -838,6 +923,17 @@ func toggle_delve() -> void:
 			encounter_meter.stance_is_brave_walk = false
 		brave_walk_changed.emit(false)
 	is_delving = not is_delving
+	# §14.6 — surfacing cancels any in-progress delve verb (peek/hold breath/dash).
+	if not is_delving:
+		if is_periscoping:
+			is_periscoping = false
+			periscope_changed.emit(false)
+		if is_holding_breath:
+			is_holding_breath = false
+			if courage != null:
+				courage.is_hold_breath = false
+			hold_breath_changed.emit(false)
+		_dash_timer = 0.0
 	update_visuals()
 	emit_signal("stance_changed", is_delving)
 
@@ -901,6 +997,126 @@ func cycle_delve_depth() -> void:
 	emit_signal("delve_depth_changed", delve_depth)
 	_update_encounter_context()
 	_sync_dive_state_to_game_manager()
+
+
+# ── §14.6 Delve Verbs ────────────────────────────────────────────────────────
+# Each verb is a public method (callable from input OR from HUD buttons/tests).
+# They are deliberately NO-OPs unless Delving, and never touch combat/balance
+# directly — they only drive the Encounter Meter, Vigor, and Courage systems.
+
+## §14.6 Periscope Peek — surface just the head to scout. Zero movement, zero
+## Encounter Meter fill. A toggle: press again (or another verb) to stand down.
+func periscope_peek() -> void:
+	if not is_delving or is_climbing or is_holding_breath:
+		return
+	if is_periscoping:
+		end_periscope()
+		return
+	is_periscoping = true
+	periscope_changed.emit(true)
+	_notify_codex("first_periscope_peek")
+
+
+func end_periscope() -> void:
+	if not is_periscoping:
+		return
+	is_periscoping = false
+	periscope_changed.emit(false)
+
+
+## §14.6 Dive-Dash — short burst of speed + a big Encounter Meter spike (the panic
+## button). Vigor-gated: no Vigor (or an empty pool) means no dash. Has a cooldown.
+func dive_dash() -> void:
+	if not is_delving or is_climbing or is_periscoping:
+		return
+	if _dash_cooldown > 0.0:
+		return
+	if vigor != null and not vigor.can_delve():
+		delve_blocked.emit()
+		return
+	if vigor != null and vigor.current < DIVE_DASH_VIGOR_COST:
+		delve_blocked.emit()
+		return
+	if vigor != null:
+		vigor.spend(DIVE_DASH_VIGOR_COST)
+	_dash_timer = DIVE_DASH_DURATION
+	_dash_cooldown = DIVE_DASH_COOLDOWN
+	_dash_dir = Vector3(_last_move_dir.x, 0.0, _last_move_dir.z)
+	if _dash_dir.length() < 0.1:
+		_dash_dir = Vector3(1.0, 0.0, 0.0) if current_gender == Gender.MALE else Vector3(-1.0, 0.0, 0.0)
+	dive_dash_used.emit(DIVE_DASH_SPEED_MULT)
+	# The panic button spikes the hidden meter — dashing loudly is risky. Done
+	# BEFORE _notify_codex so a Codex/notify failure can never block the verb.
+	if encounter_meter != null:
+		encounter_meter.spike(DIVE_DASH_SPIKE)
+	_notify_codex("first_dive_dash")
+
+
+## §14.6 Burrow Ambush — erupt beneath a *detected* feral (the meter must be near
+## full so the player "spotted it first"). Grants the first-strike advantage into
+## the combat hand-off, then forces the eruption.
+func burrow_ambush() -> void:
+	if not is_delving or is_climbing or is_periscoping:
+		return
+	if encounter_meter == null or encounter_meter.is_in_grace():
+		return
+	if encounter_meter.get_ratio() < AMBUSH_MIN_RATIO:
+		return
+	encounter_meter.queue_first_strike()
+	burrow_ambush_used.emit(true)
+	# Force the eruption (spike past full) BEFORE _notify_codex, so a Codex/notify
+	# failure can never swallow the verb's core action. _trigger_eruption reads
+	# the queued first_strike flag.
+	encounter_meter.spike(EncounterMeter.MAX_FILL)
+	_notify_codex("first_burrow_ambush")
+
+
+## §14.6 Hold Breath — freeze in place to let a hunting feral pass. Drains Courage
+## (via CourageMeter.is_hold_breath). If a feral is right on top of you when you
+## start holding (meter near full), it slips by instead of erupting. A toggle.
+func hold_breath() -> void:
+	if not is_delving or is_climbing or is_periscoping:
+		return
+	if is_holding_breath:
+		release_hold_breath()
+		return
+	if courage == null or courage.is_depleted():
+		return
+	is_holding_breath = true
+	if courage != null:
+		courage.is_hold_breath = true
+	hold_breath_changed.emit(true)
+	# A feral right on top of you: it passes instead of erupting. Done BEFORE
+	# _notify_codex so a Codex/notify failure can never swallow the verb.
+	if encounter_meter != null and not encounter_meter.is_in_grace() \
+			and encounter_meter.get_ratio() >= HOLD_BREATH_DETECT_RATIO:
+		encounter_meter.suppress_eruption()
+		feral_passed.emit()
+	_notify_codex("first_hold_breath")
+
+
+func release_hold_breath() -> void:
+	if not is_holding_breath:
+		return
+	is_holding_breath = false
+	if courage != null:
+		courage.is_hold_breath = false
+	hold_breath_changed.emit(false)
+
+
+## §14.6 Mound Bait — drop a decoy trail that makes the delve quieter (raises the
+## meter's stealth_bonus, which is divided into the fill rate) for a while. A
+## mid-game consumable; refused when none remain.
+func drop_mound_bait() -> void:
+	if not is_delving or mound_bait_count <= 0:
+		return
+	mound_bait_count -= 1
+	if encounter_meter != null:
+		_bait_base_stealth = encounter_meter.stealth_bonus
+		encounter_meter.stealth_bonus = _bait_base_stealth * BAIT_STEALTH_MULT
+		_bait_decoy_timer = BAIT_DURATION
+	mound_bait_dropped.emit(mound_bait_count)
+	_notify_codex("first_mound_bait")
 
 
 ## Push the current §14.3 depth stance and the active world region (§14.4
@@ -1029,6 +1245,18 @@ func _physics_process(delta: float) -> void:
 	# safe zone, burning Courage and multiplying the Encounter Meter fill rate.
 	if Input.is_action_just_pressed("char_brave"):
 		toggle_brave_walk()
+
+	# §14.6 Delve Verbs (edge-triggered so holding the key cannot re-fire).
+	if Input.is_action_just_pressed("char_peek"):
+		periscope_peek()
+	if Input.is_action_just_pressed("char_dash"):
+		dive_dash()
+	if Input.is_action_just_pressed("char_ambush"):
+		burrow_ambush()
+	if Input.is_action_just_pressed("char_hold"):
+		hold_breath()
+	if Input.is_action_just_pressed("char_bait"):
+		drop_mound_bait()
 	if Input.is_action_just_pressed("char_interact"):
 		# Phase 1 — a full Dig gauge harvests into a Brick (the wallet then
 		# auto-combines 4 Bricks -> 1 Floor piece). This reuses the existing
@@ -1045,28 +1273,82 @@ func _physics_process(delta: float) -> void:
 					play_animation(&"idle"))
 
 	move_dir = move_dir.normalized()
+
+	# §14.6 — advance verb timers (Dive-Dash burst + Mound Bait decoy window).
+	if _dash_timer > 0.0:
+		_dash_timer = maxf(0.0, _dash_timer - delta)
+	if _dash_cooldown > 0.0:
+		_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	if _bait_decoy_timer > 0.0:
+		_bait_decoy_timer -= delta
+		if _bait_decoy_timer <= 0.0 and encounter_meter != null:
+			encounter_meter.stealth_bonus = _bait_base_stealth
+
 	var current_speed := surface_speed
+	var dashing := false
+
+	# §14.6 Dive-Dash burst overrides normal locomotion while it lasts (panic speed).
+	if _dash_timer > 0.0 and is_delving:
+		dashing = true
+		if _dash_dir.length() > 0.1:
+			move_dir = _dash_dir.normalized()
+		current_speed = delve_speed * DIVE_DASH_SPEED_MULT
+
+	# §14.6 Periscope Peek / Hold Breath freeze the Aetherling in place (no fill).
+	if is_periscoping or is_holding_breath:
+		move_dir = Vector3.ZERO
+		current_speed = 0.0
+		dashing = false
 
 	# Phase 1 — surface sprint: hold char_sprint while moving to spend Vigor
 	# (8/s) on speed. Locked out while delving (the pool is being spent
 	# underground) and while the pool is dry.
 	is_sprinting = false
-	if not is_delving and not is_climbing:
+	if not is_delving and not is_climbing and not dashing:
 		if Input.is_action_pressed("char_sprint") and move_dir.length() > 0.1 and _can_sprint():
 			is_sprinting = true
 			current_speed = surface_speed * sprint_multiplier
 
-	if is_delving:
+	if not dashing and is_delving:
 		# §14.3 — depth stance scales delve speed (Skim fastest, Deep slowest).
 		current_speed = delve_speed * float(DEPTH_SPEED_MULT.get(delve_depth, 1.0))
 	velocity = move_dir * current_speed
 
 	if not is_on_floor():
-		velocity.y -= 9.8 * delta
+		_air_vy = maxf(_air_vy - 9.8 * delta, FALL_SPEED_MAX)
+		velocity.y = _air_vy
 	else:
+		_air_vy = 0.0
 		velocity.y = 0.0
 
+	# Prereq 2 — controlled surface jump (edge-triggered). Runs AFTER the
+	# floor velocity zero so the jump impulse is not wiped same-frame.
+	var can_jump := is_on_floor() and not is_delving and not is_climbing
+	can_jump = can_jump and not is_periscoping and not is_holding_breath
+	if Input.is_action_just_pressed("char_jump") and can_jump and _jump_cooldown_left <= 0.0:
+		_air_vy = jump_velocity
+		velocity.y = _air_vy
+		is_jumping = true
+		_jump_cooldown_left = jump_cooldown
+		jump_started.emit()
+	if _jump_cooldown_left > 0.0:
+		_jump_cooldown_left -= delta
+
+	var xz_before := Vector2(global_position.x, global_position.z)
 	move_and_slide()
+	# Landing clears the airborne flag (kept true during flight).
+	if is_on_floor():
+		is_jumping = false
+	# Step-up: when grounded and horizontally blocked, a lift onto a low
+	# ledge/step (stair riser) if the space at step height is clear.
+	if is_on_floor() and move_dir.length() > 0.05:
+		var xz_after := Vector2(global_position.x, global_position.z)
+		var moved := xz_before.distance_to(xz_after)
+		var expected := current_speed * delta
+		if moved < expected * 0.6:
+			_try_step_up(move_dir, step_up_height)
+
+
 
 	# Phase 1 — shared pool tick. Sources this frame: "delve" (burrowing),
 	# "sprint" (surface sprint), "wall" (climbing — handled in _physics_climb
@@ -1131,6 +1413,43 @@ func _physics_process(delta: float) -> void:
 # hand. Each real ledge / grip-knot in the kit geometry is a pause point; the
 # top of the face pulls the character over onto the landing. SPACE drops off.
 
+## Prereq 2 — step/ledge support. When grounded and the horizontal sweep was
+## blocked (a step riser / ledge face), lift the body by up to `step_height`
+## IF a small sphere at that height clears the way and a landing spot is
+## free. Gravity + floor snapping then settle the hero onto the top. The
+## casts make the lift safe (no clipping into terrain), and it only fires
+## when actually blocked, so open-ground walking never bobs.
+func _try_step_up(move_dir: Vector3, step_height: float) -> void:
+	var space := get_world_3d().direct_space_state
+	# Confirm the block is a near-vertical face (step riser / ledge face), not a
+	# steep slope: ray forward at shin height. A 60 deg ramp reads as a non-wall
+	# (normal.y high) and keeps its floor_max_angle behaviour — no climb-by-lift.
+	var from := global_position + Vector3(0, 0.05, 0)
+	var to := from + move_dir.normalized() * 0.7
+	var ray := PhysicsRayQueryParameters3D.create(from, to)
+	ray.collision_mask = collision_mask
+	ray.exclude = [self]
+	var hit := space.intersect_ray(ray)
+	if hit.is_empty():
+		return
+	if (hit["normal"] as Vector3).y >= 0.35:
+		return
+	var sphere := PhysicsShapeQueryParameters3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 0.3
+	sphere.shape = shape
+	sphere.collision_mask = collision_mask
+	sphere.exclude = [self]
+	# Clearance at step height (directly above the body).
+	sphere.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0, step_height + 0.45, 0))
+	if not space.intersect_shape(sphere, 8).is_empty():
+		return
+	# Landing spot at step height, half a metre ahead.
+	sphere.transform = Transform3D(Basis.IDENTITY,
+		global_position + move_dir.normalized() * 0.5 + Vector3(0, step_height + 0.45, 0))
+	if not space.intersect_shape(sphere, 8).is_empty():
+		return
+	global_position.y += step_height
 func _can_sprint() -> bool:
 	return vigor == null or vigor.can_sprint()
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://c8ashreach3s01"]
+[gd_scene load_steps=19 format=3 uid="uid://c8ashreach3s01"]
 
 [ext_resource type="Script" path="res://scripts/world/wilds_zone.gd" id="1_zone"]
 [ext_resource type="PackedScene" path="res://scenes/world/ash_reaches_env.tscn" id="2_env"]
@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://data/ferals/feral_glimmer_moth.tres" id="11_moth"]
 [ext_resource type="Script" path="res://scripts/world/shard_beacon.gd" id="12_beacon"]
 [ext_resource type="Script" path="res://scripts/world/dive_gate.gd" id="13_dive"]
+[ext_resource type="Script" path="res://scripts/world/exploratory_camera.gd" id="14_cam"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_reaches_ground"]
 size = Vector3(124, 0.4, 112)
@@ -78,6 +79,10 @@ shadow_enabled = true
 [node name="Camera3D" type="Camera3D" parent="SubViewportContainer/SubViewport/World3DStage"]
 transform = Transform3D(1, 0, 0, 0, 0.951057, 0.309017, 0, -0.309017, 0.951057, 0, 4.5, 9.5)
 fov = 55.0
+script = ExtResource("14_cam")
+orbit_enabled = true
+zoom_enabled = true
+look_enabled = true
 
 [node name="HollowWildsEnv" parent="SubViewportContainer/SubViewport/World3DStage" instance=ExtResource("2_env")]
 

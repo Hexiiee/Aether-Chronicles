@@ -15,4 +15,3 @@ Element-tinted gradient/pattern backdrops placed behind the hero portrait.
 These are OPTIONAL. HeroCardView generates backgrounds procedurally via
 CardBackground ColorRect if no texture is assigned. Final art replaces the
 procedural fill for higher visual quality.
-

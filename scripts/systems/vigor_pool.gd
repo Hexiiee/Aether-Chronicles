@@ -156,6 +156,18 @@ func vent_refill(delta: float) -> void:
 	changed.emit(current, target)
 
 
+## One-shot Vigor spend (e.g. a Dive-Dash burst). Emits changed; locks the pool
+## at 0 the same way a mid-drain empty would, so delving stays gated until a vent.
+func spend(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	current = maxf(0.0, current - amount)
+	if current <= 0.0 and not exhausted_lock:
+		exhausted_lock = true
+		exhausted.emit()
+	changed.emit(current, effective_max())
+
+
 ## Instant full refill (debug / test / future rest-objects).
 func refill_full() -> void:
 	var was_locked := exhausted_lock

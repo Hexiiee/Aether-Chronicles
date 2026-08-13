@@ -89,6 +89,11 @@ var combat_region_id: String = ""
 # a tier sees unchanged behaviour.
 var difficulty_tier: String = "Normal"
 
+# §14.6 Burrow Ambush — when the Aetherling erupts beneath a detected feral, the
+# eruption hand-off sets this so the player's whole team acts FIRST (a guaranteed
+# opening turn). Set before start_combat; default false keeps normal SPD ordering.
+var player_first_strike: bool = false
+
 const DifficultyManager := preload("res://scripts/systems/difficulty_manager.gd")
 
 func start_combat(player_heroes: Array, enemy_heroes: Array, level: int = 1, region_id: String = "", difficulty: String = "Normal", enemy_level: int = -1, boss_indices: Array = []) -> void:
@@ -313,6 +318,21 @@ func _generate_turn_order() -> void:
 	for unit in enemy_team:
 		if unit.alive:
 			turn_order.append(unit)
+	# §14.6 Burrow Ambush first-strike: the player's whole team opens the fight
+	# before any feral acts. Otherwise the normal SPD/LCK ordering below stands.
+	if player_first_strike:
+		var players: Array = []
+		var enemies: Array = []
+		for u in turn_order:
+			if u.team == Team.PLAYER:
+				players.append(u)
+			else:
+				enemies.append(u)
+		turn_order.clear()
+		turn_order.append_array(players)
+		turn_order.append_array(enemies)
+		current_turn_index = 0
+		return
 	# Turn order: SPD desc, then LCK desc, then a deterministic insertion-order
 	# tiebreak (player team first, then enemy team). The index tiebreak makes
 	# equal-SPD/equal-LCK units resolve in a stable, reproducible order instead

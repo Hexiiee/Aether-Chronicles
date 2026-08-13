@@ -62,7 +62,29 @@ var zone_danger_tier: float = 1.0
 var stealth_bonus: float = 1.0
 var grace_duration: float = DEFAULT_GRACE
 
+## §14.6 Burrow Ambush — when set, the next eruption carries a first-strike
+## advantage into combat (consumed on eruption). Set via queue_first_strike()
+## before forcing the eruption with spike().
+var queued_first_strike: bool = false
+
 var _grace_remaining: float = 0.0
+
+
+## §14.6 Burrow Ambush — arm the next eruption with a first-strike advantage.
+## The flag is read by _trigger_eruption and cleared once it fires.
+func queue_first_strike() -> void:
+	queued_first_strike = true
+
+
+## §14.6 Hold Breath — a hunting feral slipped by: clear the meter and open the
+## chain-ambush grace window WITHOUT spawning combat. Models "freeze in place so
+## the feral passes you" — standing still already stops the fill, this converts
+## an *imminent* eruption into a clean pass.
+func suppress_eruption(grace: float = DEFAULT_GRACE) -> void:
+	fill = 0.0
+	_grace_remaining = maxf(0.0, grace)
+	grace_started.emit(_grace_remaining)
+	meter_changed.emit(get_ratio())
 
 
 func get_ratio() -> float:
@@ -152,9 +174,13 @@ func _trigger_eruption(_fill_rate_before: float) -> void:
 		"medium": medium,
 		"zone_danger_tier": zone_danger_tier,
 		"brave_walk": stance_is_brave_walk,
+		# §14.6 Burrow Ambush — consumed here so the hand-off into combat knows
+		# the player erupted beneath a detected feral (opening turn + bonus).
+		"first_strike": queued_first_strike,
 	}
 	eruption.emit(encounter)
 	fill = 0.0
+	queued_first_strike = false
 	_grace_remaining = grace_duration
 	grace_started.emit(grace_duration)
 	meter_changed.emit(get_ratio())

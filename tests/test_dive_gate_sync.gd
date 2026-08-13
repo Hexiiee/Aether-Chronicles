@@ -448,10 +448,13 @@ func _test_interactables_untouched() -> void:
 					"prompt": child.prompt_text,
 					"pos": child.position,
 				}
-	_assert(found.size() == 5, "5 env interactables (Hall slot + 4 wilds gates), got %d" % found.size())
+	# Hall slot + 4 wilds gates + StrongholdGate (the Warden's Hold / §14.8
+	# Stonewarding gate added by the Warden's Hold interior work).
+	_assert(found.size() == 6, "6 env interactables (Hall slot + 4 wilds gates + StrongholdGate), got %d" % found.size())
 	_assert(found.has("WarrenHallSlot"), "WarrenHallSlot preserved")
 	_assert(found.has("WildsGateN") and found.has("WildsGateS")
 		and found.has("WildsGateE") and found.has("WildsGateW"), "all four wilds gates preserved")
+	_assert(found.has("StrongholdGate"), "StrongholdGate (Warden's Hold / §14.8) preserved")
 	if found.has("WarrenHallSlot"):
 		_assert(found["WarrenHallSlot"]["prompt"] == "[E] Enter the Warren Hall",
 			"Warren Hall prompt unchanged")

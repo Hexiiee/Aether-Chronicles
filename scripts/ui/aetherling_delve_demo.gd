@@ -92,6 +92,19 @@ func _ready() -> void:
 		protagonist.brave_walk_changed.connect(_on_brave_walk_changed)
 		protagonist.courage_depleted.connect(func():
 			_grace_note("Out of Courage — forced back into Delve Stance (fear-stagger)!"))
+		# §14.6 Delve Verbs — surface each verb's moment in the HUD.
+		protagonist.periscope_changed.connect(func(p: bool):
+			_grace_note("Periscope Peek — scouting, no encounter fill." if p else "Periscope down."))
+		protagonist.dive_dash_used.connect(func(_b: float):
+			_grace_note("Dive-Dash! Burst of speed — the Encounter Meter spiked."))
+		protagonist.burrow_ambush_used.connect(func(_fs: bool):
+			_grace_note("Burrow Ambush! Erupting beneath the feral — first strike!"))
+		protagonist.hold_breath_changed.connect(func(h: bool):
+			_grace_note("Holding Breath — freezing to let the feral pass." if h else "Breath released."))
+		protagonist.feral_passed.connect(func():
+			_grace_note("The hunting feral slipped right by — safe."))
+		protagonist.mound_bait_dropped.connect(func(r: int):
+			_grace_note("Mound Bait dropped — a decoy trail pulls the patrol away (%d left)." % r))
 
 	# Bind the HUD Vigor bar to the protagonist's shared pool (resolved during
 	# the child's _ready, so it is available here).
@@ -123,6 +136,9 @@ func _ready() -> void:
 
 	# Delve-biome destination chooser: bottom-centre cycle button.
 	_build_destination_hud()
+
+	# §14.6 Delve Verbs: runtime buttons (no .tscn edit) so the demo is playable.
+	_build_verbs_hud()
 
 	update_status()
 	_on_meter_changed(0.0)
@@ -176,6 +192,29 @@ func _build_destination_hud() -> void:
 
 	if has_node("HUD"):
 		get_node("HUD").add_child(panel)
+
+
+## §14.6 Delve Verbs — runtime buttons in the Controls panel so the demo is fully
+## playable without a keyboard. Each calls the protagonist's public verb method
+## (the same path the char_peek/char_dash/char_ambush/char_hold/char_bait input
+## actions use), so button + key stay in lockstep.
+func _build_verbs_hud() -> void:
+	var box := get_node_or_null("HUD/ControlsPanel/HBoxContainer")
+	if box == null or protagonist == null:
+		return
+	var defs := [
+		["Peek (P)", func(): protagonist.periscope_peek()],
+		["Dash (F)", func(): protagonist.dive_dash()],
+		["Ambush (G)", func(): protagonist.burrow_ambush()],
+		["Hold (H)", func(): protagonist.hold_breath()],
+		["Bait (V)", func(): protagonist.drop_mound_bait()],
+	]
+	for d in defs:
+		var btn := Button.new()
+		btn.text = d[0]
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.pressed.connect(d[1])
+		box.add_child(btn)
 
 
 func _on_back_pressed() -> void:
@@ -258,7 +297,10 @@ func _on_eruption(encounter_data: Dictionary) -> void:
 ## Build a real feral battle from the eruption and switch into the combat scene.
 ## Returns true if the arena was launched. Falls back to a grace note if the
 ## battle scene or combatants are unavailable, so the loop never silently dies.
-func _launch_feral_encounter(_encounter_data: Dictionary) -> bool:
+## §14.6 eruption hand-off: the eruption data carries verb context (e.g. a
+## Burrow Ambush's first_strike). We hand it to the CombatManager so the player's
+## team opens the fight when they ambushed a detected feral.
+func _launch_feral_encounter(encounter_data: Dictionary) -> bool:
 	if _in_combat:
 		return false
 	if not ResourceLoader.exists(COMBAT_ARENA_SCENE_PATH):
@@ -299,6 +341,9 @@ func _launch_feral_encounter(_encounter_data: Dictionary) -> bool:
 		enemy_lvl = gm.resolve_enemy_level(player_team, region_id)
 		difficulty = gm.get_selected_difficulty() if gm.has_method("get_selected_difficulty") else "Normal"
 	combat_manager.start_combat(player_team, enemy_team, 1, region_id, difficulty, enemy_lvl)
+	# §14.6 Burrow Ambush first-strike: the player's whole team acts first.
+	if encounter_data.get("first_strike", false):
+		combat_manager.player_first_strike = true
 
 	combat_manager.combat_ended.connect(_on_combat_ended)
 	var combat_ui = arena.get_node_or_null("CombatUI")
@@ -511,7 +556,7 @@ func update_status() -> void:
 	var courage_str := "n/a"
 	if protagonist.courage != null:
 		courage_str = "%.0f/%.0f" % [protagonist.courage.current, protagonist.courage.effective_max()]
-	status_label.text = "Protagonist: %s  |  Stance: %s  |  Vigor: %s  |  Courage: %s (%s)  |  Controls: WASD / Arrows to Move, SPACEBAR to Delve, SHIFT to Sprint, Q for Depth, B for Brave Walk" % [g_str, s_str, vigor_str, courage_str, brave_str]
+	status_label.text = "Protagonist: %s  |  Stance: %s  |  Vigor: %s  |  Courage: %s (%s)  |  Controls: WASD Move, SPACE Delve, SHIFT Sprint, Q Depth, B Brave Walk, P Peek, F Dash, G Ambush, H Hold Breath, V Bait" % [g_str, s_str, vigor_str, courage_str, brave_str]
 
 func _process(delta: float) -> void:
 	if camera_3d and protagonist:

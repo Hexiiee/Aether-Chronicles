@@ -1,5 +1,9 @@
 extends Control
 
+## Exploratory camera rig: when a scene swaps its Camera3D for the rig
+## (see exploratory_camera.gd), the rig self-drives — skip the legacy follow.
+const ExploratoryCameraScript := preload("res://scripts/world/exploratory_camera.gd")
+
 ## Preloaded (not global) so frozen-cache --script test runs resolve it.
 const RegionCrossingFx := preload("res://scripts/world/region_crossing_fx.gd")
 
@@ -60,6 +64,11 @@ func _ready() -> void:
 	# hunt POI) brought the player here lands them in THIS zone's fringe, not a
 	# shared spot. No override = the scene default (the protagonist transform).
 	_apply_spawn_override()
+
+	# Exploratory camera rig (if the scene uses one): point it at the hero so
+	# it self-drives orbit/zoom/look; legacy scenes skip this and keep lerp.
+	if camera_3d is ExploratoryCameraScript:
+		camera_3d.attach(protagonist)
 
 	# Feed the protagonist transform into the unified save so a reload drops the
 	# player back where they stood (mirrors the hub and hollow_wilds.gd).
@@ -141,9 +150,10 @@ func _process(delta: float) -> void:
 	# Camera follow identical to the hub / hollow wilds: keep the protagonist in
 	# frame from a fixed +Y/+Z offset, re-aimed every frame.
 	if camera_3d != null and protagonist != null and _camera_follow_enabled:
-		var target := protagonist.global_position + Vector3(0, 4.0, 7.5)
-		camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
-		camera_3d.look_at(protagonist.global_position + Vector3(0, 0.9, 0), Vector3(0, 1, 0))
+		if not (camera_3d is ExploratoryCameraScript):
+			var target := protagonist.global_position + Vector3(0, 4.0, 7.5)
+			camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
+			camera_3d.look_at(protagonist.global_position + Vector3(0, 0.9, 0), Vector3(0, 1, 0))
 
 	_check_interactions()
 

@@ -17,4 +17,3 @@
 - Transparent background — the element backdrop shows through
 - Until final art is produced, CardPortraitGenerator creates procedural
   256×256 placeholders automatically
-

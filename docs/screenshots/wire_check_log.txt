@@ -1,0 +1,27 @@
+===== hub wire check (headless _hub_capture.tscn, 2026-08-13) =====
+HUB scene wiring report: kit placements + interactables in the running hub.
+HUB_CAPTURE: scene = res://scenes/world/stonewarren_hub.tscn
+HUB_CAPTURE: env meshes = 1892
+  env: GroundTiles    pos=(0.0, 0.0, 0.0)
+  env: Boundary    pos=(0.0, 0.0, 0.0)
+  env: Gates    pos=(0.0, 0.0, 0.0)
+  env: GateArches    pos=(0.0, 0.0, 0.0)
+  env: WallLights    pos=(0.0, 0.0, 0.0)
+  env: Village    pos=(0.0, 0.0, 0.0)
+  env: Props    pos=(0.0, 0.0, 0.0)
+  env: Establishments    pos=(0.0, 0.0, 0.0)
+  env: Backdrop    pos=(0.0, 0.0, 0.0)
+  env: Water    pos=(0.0, 0.0, 0.0)
+  env: Vents    pos=(0.0, 0.0, 0.0)
+  env: Interactables    pos=(0.0, 0.0, 0.0)
+  env: Collision    pos=(0.0, 0.0, 0.0)
+  env: ClimbZones    pos=(0.0, 0.0, 0.0)
+HUB_CAPTURE: protagonist pos=(0.0, 0.599643, 6.0) height=1.1
+HUB_CAPTURE: node ShardBeacon present at (7.0, 0.0, -3.0)
+HUB_CAPTURE: node GuildPortal present at (-7.0, 0.0, -6.0)
+HUB_CAPTURE: node HubGround present at (0.0, -0.2, 0.0)
+HUB_CAPTURE: node HeroAltar present at (0.0, 0.0, -8.0)
+HUB_CAPTURE: node SupplyCrate present at (0.0, 0.0, 0.0)
+HUB_CAPTURE: node BurrowPatches present at (0.0, 0.0, 0.0)
+HUB_CAPTURE: node StonewarrenEnv present at (0.0, 0.0, 0.0)
+HUB_CAPTURE: headless — skipping frame capture (black viewport by design)

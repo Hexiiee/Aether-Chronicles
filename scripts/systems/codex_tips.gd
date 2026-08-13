@@ -567,6 +567,30 @@ static func _build() -> void:
 		"The map view draws beacons, hunt grounds and dungeons. It is the data-driven render of MapSystem.",
 		"first_map_opened", TipData.Category.PROGRESSION, "MapView")
 
+	# ---- §14.6 DELVE VERBS (player actions on the Delve Stance) ----------------
+	# All five cover the AetherlingProtagonist25D system; each fires on first use
+	# via TutorialManager.notify so the coverage audit's trigger-wiring gate passes.
+	TIPS["delve_verb_periscope"] = _mk(
+		"delve_verb_periscope", "Periscope Peek",
+		"Press P to surface just your head: scout landmarks and read the danger tint. Zero movement, zero encounter fill — safe scouting.",
+		"first_periscope_peek", TipData.Category.PROGRESSION, "AetherlingProtagonist25D")
+	TIPS["delve_verb_dive_dash"] = _mk(
+		"delve_verb_dive_dash", "Dive-Dash",
+		"Press F for a short speed burst — the panic button. It spikes the Encounter Meter (loud = risky) and spends Vigor.",
+		"first_dive_dash", TipData.Category.PROGRESSION, "AetherlingProtagonist25D")
+	TIPS["delve_verb_burrow_ambush"] = _mk(
+		"delve_verb_burrow_ambush", "Burrow Ambush",
+		"Press G when the Encounter Meter is nearly full (you spotted the feral first) to erupt beneath it — your team strikes first in the fight.",
+		"first_burrow_ambush", TipData.Category.PROGRESSION, "AetherlingProtagonist25D")
+	TIPS["delve_verb_hold_breath"] = _mk(
+		"delve_verb_hold_breath", "Hold Breath",
+		"Press H to freeze and let a hunting feral pass. Drains Courage; if a feral is right on top of you, it slips by instead of erupting.",
+		"first_hold_breath", TipData.Category.PROGRESSION, "AetherlingProtagonist25D")
+	TIPS["delve_verb_mound_bait"] = _mk(
+		"delve_verb_mound_bait", "Mound Bait",
+		"Press V to drop a decoy trail that pulls a patrol off your route, making the delve quieter for a while. A consumable (mid-game item).",
+		"first_mound_bait", TipData.Category.PROGRESSION, "AetherlingProtagonist25D")
+
 	# Note: scripts with NO class_name that are internal test/debug tooling
 	# (signal_counter) are excluded — they are not player-facing systems.
 	# The coverage audit only flags class_named systems. signal_counter has no

@@ -22,4 +22,3 @@ Examples:
 - T1/T2 frames: Opaque metallic borders, element-tinted
 - T3 frames: Semi-transparent glassmorphic edges for holographic foil shader
 - T4 frames: Dual-gradient gold filigree with unison emblem slot
-

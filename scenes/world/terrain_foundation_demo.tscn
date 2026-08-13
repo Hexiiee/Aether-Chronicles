@@ -1,0 +1,193 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_rock_shale_cluster_a.glb" id="sil_25"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_rock_shale_cluster_b.glb" id="sil_26"]
+
+[sub_resource type="BoxMesh" id="m_1"]
+size = Vector3(40, 0.5, 30)
+
+[sub_resource type="StandardMaterial3D" id="mat_2"]
+albedo_color = Color(0.45, 0.4, 0.32, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="shape_3"]
+size = Vector3(40, 0.5, 30)
+
+[sub_resource type="BoxMesh" id="m_4"]
+size = Vector3(12, 1, 12)
+
+[sub_resource type="StandardMaterial3D" id="mat_5"]
+albedo_color = Color(0.45, 0.4, 0.32, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="shape_6"]
+size = Vector3(12, 1, 12)
+
+[sub_resource type="BoxMesh" id="m_7"]
+size = Vector3(5.656854249492381, 0.3, 3.0)
+
+[sub_resource type="StandardMaterial3D" id="mat_8"]
+albedo_color = Color(0.5, 0.44, 0.36, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="shape_9"]
+size = Vector3(5.656854249492381, 0.3, 3.0)
+
+[sub_resource type="BoxMesh" id="m_10"]
+size = Vector3(0.6, 1.0, 3.0)
+
+[sub_resource type="StandardMaterial3D" id="mat_11"]
+albedo_color = Color(0.38, 0.33, 0.27, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="shape_12"]
+size = Vector3(0.6, 1.0, 3.0)
+
+[sub_resource type="BoxMesh" id="m_13"]
+size = Vector3(0.6, 1.0, 3.0)
+
+[sub_resource type="StandardMaterial3D" id="mat_14"]
+albedo_color = Color(0.38, 0.33, 0.27, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="shape_15"]
+size = Vector3(0.6, 1.0, 3.0)
+
+[sub_resource type="BoxMesh" id="m_16"]
+size = Vector3(0.6, 1.0, 3.0)
+
+[sub_resource type="StandardMaterial3D" id="mat_17"]
+albedo_color = Color(0.38, 0.33, 0.27, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="shape_18"]
+size = Vector3(0.6, 1.0, 3.0)
+
+[sub_resource type="BoxMesh" id="m_19"]
+size = Vector3(0.6, 1.0, 3.0)
+
+[sub_resource type="StandardMaterial3D" id="mat_20"]
+albedo_color = Color(0.38, 0.33, 0.27, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="shape_21"]
+size = Vector3(0.6, 1.0, 3.0)
+
+[sub_resource type="BoxMesh" id="m_22"]
+size = Vector3(40, 5, 2)
+
+[sub_resource type="StandardMaterial3D" id="mat_23"]
+albedo_color = Color(0.3, 0.26, 0.21, 1)
+roughness = 0.9
+
+[sub_resource type="BoxShape3D" id="shape_24"]
+size = Vector3(40, 5, 2)
+
+[sub_resource type="BoxMesh" id="m_27"]
+size = Vector3(12, 0.5, 2)
+
+[sub_resource type="StandardMaterial3D" id="mat_28"]
+albedo_color = Color(0.5, 0.44, 0.36, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="shape_29"]
+size = Vector3(12, 0.5, 2)
+[node name="TerrainFoundationDemo" type="Node3D"]
+[node name="World3DStage" type="Node3D" parent="."]
+
+[node name="BaseGround" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -0.25, 2)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/BaseGround"]
+mesh = SubResource("m_1")
+surface_material_override/0 = SubResource("mat_2")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/BaseGround"]
+shape = SubResource("shape_3")
+
+[node name="Plateau" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 3.5, -4)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/Plateau"]
+mesh = SubResource("m_4")
+surface_material_override/0 = SubResource("mat_5")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/Plateau"]
+shape = SubResource("shape_6")
+
+[node name="RampUp" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 2.0, -4)
+rotation_degrees = Vector3(0, 0, 45.0)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/RampUp"]
+mesh = SubResource("m_7")
+surface_material_override/0 = SubResource("mat_8")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/RampUp"]
+shape = SubResource("shape_9")
+
+[node name="Step1" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.0, 0.5, -8)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/Step1"]
+mesh = SubResource("m_10")
+surface_material_override/0 = SubResource("mat_11")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/Step1"]
+shape = SubResource("shape_12")
+
+[node name="Step2" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 1.5, -8)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/Step2"]
+mesh = SubResource("m_13")
+surface_material_override/0 = SubResource("mat_14")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/Step2"]
+shape = SubResource("shape_15")
+
+[node name="Step3" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 2.5, -8)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/Step3"]
+mesh = SubResource("m_16")
+surface_material_override/0 = SubResource("mat_17")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/Step3"]
+shape = SubResource("shape_18")
+
+[node name="Step4" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 3.5, -8)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/Step4"]
+mesh = SubResource("m_19")
+surface_material_override/0 = SubResource("mat_20")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/Step4"]
+shape = SubResource("shape_21")
+
+[node name="ValleyWall" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.5, 15)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/ValleyWall"]
+mesh = SubResource("m_22")
+surface_material_override/0 = SubResource("mat_23")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/ValleyWall"]
+shape = SubResource("shape_24")
+
+[node name="MountBackA" parent="World3DStage" instance=ExtResource("sil_25")]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 2, 0, 30)
+
+[node name="MountBackB" parent="World3DStage" instance=ExtResource("sil_26")]
+transform = Transform3D(7, 0, 0, 0, 7, 0, 0, 0, 7, 18, 0, 34)
+
+[node name="PathStrip" type="StaticBody3D" parent="World3DStage"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.25, 8)
+
+[node name="Mesh" type="MeshInstance3D" parent="World3DStage/PathStrip"]
+mesh = SubResource("m_27")
+surface_material_override/0 = SubResource("mat_28")
+
+[node name="Collision" type="CollisionShape3D" parent="World3DStage/PathStrip"]
+shape = SubResource("shape_29")

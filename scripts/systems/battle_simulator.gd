@@ -69,6 +69,12 @@ const SPLASH_FRACTION := 0.4
 
 # --- configuration -----------------------------------------------------------
 var level: int = 1
+## Per-team levels (team 0 = A / player, team 1 = B / feral). -1 means "use
+## `level`". Lets a siege express a REAL level gap (player lvl 40 vs feral lvl 5)
+## without abusing the star_mult multipliers, which overflow at large ratios.
+## Set via configure({"level_a":..,"level_b":..}) or directly.
+var level_a: int = -1
+var level_b: int = -1
 ## Action cap. -1 (default) means "auto": CombatManager.MAX_ROUNDS * unit_count,
 ## mirroring the live round-based stalemate cap. A positive value pins the cap
 ## to an exact action count (used by the cap-tuning probes).
@@ -171,6 +177,8 @@ func configure(cfg: Dictionary) -> void:
 	gear_stats = cfg.get("gear_stats", gear_stats)
 	gear_a = cfg.get("gear_a", gear_stats)
 	gear_b = cfg.get("gear_b", gear_stats)
+	level_a = cfg.get("level_a", -1)
+	level_b = cfg.get("level_b", -1)
 	rng.seed = cfg.get("seed", 20260804)
 	_stat_cache.clear()   # clear cache when configuration changes
 
@@ -257,7 +265,15 @@ func _get_stats(element: int, lvl: int) -> Dictionary:
 
 
 func _make_unit(element: int, team_idx: int) -> Dictionary:
-	var s := _get_stats(element, level)
+	# Per-team level: a siege (and any per-side level comparison) can set
+	# level_a / level_b so team A and team B fight at their real, different
+	# levels. -1 falls back to the shared `level`.
+	var lvl := level
+	if team_idx == 0 and level_a >= 1:
+		lvl = level_a
+	elif team_idx == 1 and level_b >= 1:
+		lvl = level_b
+	var s := _get_stats(element, lvl)
 	# Item 2 star-rank probe: uniform multiplier on every stat + HP.
 	var sm: float = star_mult
 	if team_idx == 0 and star_mult_a >= 0.0:

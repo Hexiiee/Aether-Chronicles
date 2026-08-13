@@ -265,26 +265,18 @@ func resolve_next_wave(seed: int = 0) -> Dictionary:
 	wave_started.emit(_wave_index, wave["elements"])
 
 	var sim := BattleSimulator.new()
-	# BattleSimulator simulates BOTH teams at a single `level`, so we anchor the
-	# BattleSimulator simulates BOTH teams at a single shared level and its
-	# per-team stat multipliers (star_mult_a/b) overflow at the level ratios a real
-	# siege produces, so it cannot directly express a player-vs-feral level gap.
-	# We therefore resolve each wave in two parts:
-	#   1. ELEMENT MATCHUP — run both teams at a shared reference level through the
-	#      real combat math (BattleCalculator/ElementMatrix/ReactionSystem) for a
-	#      best-of-5 series. This captures how the two element compositions fare.
-	#   2. LEVEL ADVANTAGE — a clearly higher-level tower lineup is decisive. We
-	#      fold the (robust, overflow-free) level ratio in as the final arbiter:
-	#      the player wins if they take the matchup OR out-level the wave enough.
+	# §15 — resolve at REAL level ratios. BattleSimulator now supports per-team
+	# levels (level_a / level_b), so the player's deployed-tower level faces the
+	# wave's feral level head-on through the real combat math — no best-of-5
+	# element-only matchup and no overflow-prone level-ratio override. The element
+	# composition AND the level gap both flow through naturally; a best-of-5 series
+	# keeps the outcome stable against the simulator's RNG.
 	var feral_level := maxi(1, int(wave["level"]))
-	var ref_level := maxi(player_level, feral_level)
-	sim.level = ref_level
+	sim.level_a = player_level
+	sim.level_b = feral_level
 	sim.rng.seed = int(seed) + _wave_index * 7919
 	var agg := sim.run_series(player_elements, wave["elements"], 5)
-	var matchup_win: bool = agg["a_wins"] > agg["b_wins"]
-	var level_ratio := float(player_level) / float(feral_level)
-	# Outnumbering still matters: a small level edge does not auto-win a 7v8.
-	var player_won: bool = matchup_win or level_ratio >= 1.5
+	var player_won: bool = agg["a_wins"] > agg["b_wins"]
 	# ferals_remaining is modelled as the losing side's surviving count; with a
 	# series we approximate: 0 if won, wave count if lost.
 	var ferals_remaining: int = 0 if player_won else int(wave["count"])

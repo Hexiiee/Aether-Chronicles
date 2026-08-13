@@ -35,6 +35,10 @@ const BASE_MAX := 100.0
 var base_max: float = BASE_MAX
 var current: float = BASE_MAX
 var is_brave_walk: bool = false
+## §14.6 Hold Breath — a second Courage-draining stance (freeze to let a feral
+## pass). Drains at the same rate as Brave Walk; emptying stands the Aetherling
+## down via the same forced_delve reaction.
+var is_hold_breath: bool = false
 
 
 func _init() -> void:
@@ -75,13 +79,14 @@ func exit_brave_walk() -> void:
 ## On depletion it emits `depleted` + `forced_delve` and drops the stance so the
 ## caller's forced-delve reaction can stand the Aetherling down.
 func tick(delta: float) -> void:
-	if is_brave_walk:
+	if is_brave_walk or is_hold_breath:
 		var before := current
 		current = maxf(0.0, current - BRAVE_DRAIN_PER_SEC * delta)
 		if current <= 0.0 and before > 0.0:
 			depleted.emit()
 			forced_delve.emit()
 			is_brave_walk = false
+			is_hold_breath = false
 		changed.emit(current, effective_max())
 		return
 

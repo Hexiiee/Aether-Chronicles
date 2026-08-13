@@ -46,6 +46,7 @@ const TERRAIN_MEDIUM_BY_REGION: Dictionary = {
 	"shadow_abyss": "root_weave", "frozen_peaks": "snow", "sona_valley": "loam",
 	"aether_gateway": "stone", "hollow_wilds": "ash", "ash_reaches": "ash",
 	"root_fen": "root_weave",
+	"aetherfall": "loam",
 	"wardens_hold_interior": "stone",
 	# Dungeons.
 	"gate_verge_warrens": "loam", "whispering_catacombs": "stone",
@@ -135,6 +136,16 @@ static var REGIONS: Dictionary = {
 		"hidden_dungeon": false,
 		"calamity_dungeon": false,
 		"base_hazards": ["blizzard_chill"]
+	},
+	"aetherfall": {
+		"display_name": "Aetherfall Valley",
+		"kind": Kind.WILDS,
+		"native_element": ElementData.Element.AETHER,
+		"safe_zone": false,
+		"danger_tier": 2,
+		"hidden_dungeon": false,
+		"calamity_dungeon": false,
+		"base_hazards": []
 	},
 	"sona_valley": {
 		"display_name": "Resonant Sona Valley",
@@ -307,6 +318,7 @@ const MAP_POSITIONS: Dictionary = {
 	"sona_valley": Vector2(24, 40),
 	"aether_gateway": Vector2(640, 300),
 	"wardens_hold_interior": Vector2(256, 360),
+	"aetherfall": Vector2(330, 260),   # the valley east of the hub (SE gate)
 	# Dungeons sit near their region.
 	"gate_verge_warrens": Vector2(256, 420),
 	"whispering_catacombs": Vector2(64, 560),
@@ -323,6 +335,7 @@ const ENTRY_SPAWNS: Dictionary = {
 	"ash_reaches": Vector3(0, 0, 48),    # from the wilds' scar (south fringe)
 	"root_fen": Vector3(48, 0, 0),       # from the wilds' west wall (east fringe)
 	"wardens_hold_interior": Vector3(0, 0, 4),
+	"aetherfall": Vector3(0, 0, 52),   # south meadow entry (the forest path head)
 }
 
 ## World-map coordinates for a region (authored layout; Vector2.ZERO when

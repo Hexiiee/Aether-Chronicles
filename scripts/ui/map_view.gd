@@ -51,6 +51,7 @@ const REGION_TINTS: Dictionary = {
 	"frozen_peaks": Color("#E0FFFF"),
 	"sona_valley": Color("#DA70D6"),
 	"aether_gateway": Color("#9400D3"),
+	"aetherfall": Color("#B44AE3"),  # Aetherfall Valley (Aether wild, SE of the hub)
 	# Dungeons.
 	"wardens_hold_interior": Color("#6E5A45"),  # safe stone stronghold hall (Warden's Hold)
 	"gate_verge_warrens": Color("#3A2A1C"),

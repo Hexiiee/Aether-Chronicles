@@ -301,6 +301,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 21.3)
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 21.3, 0, 4)
 [node name="GateArchW" parent="GateArches" instance=ExtResource("13_sw_root_weave_arch")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -21.3, 0, 4)
+[node name="GateArchAe" parent="GateArches" instance=ExtResource("13_sw_root_weave_arch")]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 19, 0, 13)
 
 [node name="WallLights" type="Node3D" parent="."]
 [node name="WallLampN1" parent="WallLights" instance=ExtResource("9_sw_lamp_post")]
@@ -618,6 +620,14 @@ script = ExtResource("wilds_gate")
 prompt_text = "[E] Enter the Stone Stronghold"
 target_region = "wardens_hold_interior"
 spawn_point = Vector3(0, 0, 5)
+interact_radius = 3.5
+
+[node name="AetherfallGate" type="Node3D" parent="Interactables" groups=["interactable"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 13)
+script = ExtResource("wilds_gate")
+prompt_text = "[E] Descend into Aetherfall Valley"
+target_region = "aetherfall"
+spawn_point = Vector3(0, 0, 52)
 interact_radius = 3.5
 
 

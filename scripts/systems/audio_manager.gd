@@ -51,6 +51,7 @@ const KEY_SAFE_DAWNVAULT := "safe_dawnvault"
 const KEY_WILDS := "wilds"
 const KEY_ASH := "ash"
 const KEY_FEN := "fen"
+const KEY_AETHERFALL := "aetherfall"
 const KEY_RAIN := "rain"
 
 const SAFE_NATION_KEYS := [
@@ -58,7 +59,7 @@ const SAFE_NATION_KEYS := [
 	KEY_SAFE_KITEHOLLOW, KEY_SAFE_VOLTSPIRE, KEY_SAFE_DAWNVAULT,
 ]
 ## The wilds keys that get the distant-call layer.
-const WILDS_KEYS := [KEY_WILDS, KEY_ASH, KEY_FEN]
+const WILDS_KEYS := [KEY_WILDS, KEY_ASH, KEY_FEN, KEY_AETHERFALL]
 
 var _beds: Dictionary = {}               # bed key -> AudioStreamWAV
 var _call_layers: Dictionary = {}        # wilds key -> AudioStreamWAV
@@ -77,7 +78,7 @@ var _rain_active: bool = false
 
 
 func _ready() -> void:
-	for key in SAFE_NATION_KEYS + [KEY_SAFE, KEY_WILDS, KEY_ASH, KEY_FEN]:
+	for key in SAFE_NATION_KEYS + [KEY_SAFE, KEY_WILDS, KEY_ASH, KEY_FEN, KEY_AETHERFALL]:
 		_beds[key] = _build_bed(key)
 	for key in WILDS_KEYS:
 		_call_layers[key] = _build_call_layer(key)
@@ -207,6 +208,8 @@ func _bed_key_for(region_id: String) -> String:
 			return KEY_ASH
 		"root_fen":
 			return KEY_FEN
+		"aetherfall":
+			return KEY_AETHERFALL
 		_:
 			return KEY_WILDS
 
@@ -217,6 +220,8 @@ func _db_for(key: String) -> float:
 			return BED_ASH_DB
 		KEY_FEN:
 			return BED_FEN_DB
+		KEY_AETHERFALL:
+			return BED_WILDS_DB
 		KEY_WILDS:
 			return BED_WILDS_DB
 		_:
@@ -293,6 +298,18 @@ func _build_bed(key: String) -> AudioStreamWAV:
 			lfo_rate = 0.3
 			beat_rate = 3.1
 			beat_depth = 0.08
+		KEY_AETHERFALL:
+			# Bright pastoral valley: airy A-major with a high shimmer and a
+			# slow breeze lap — reads open and explorable, unlike the ash/fen.
+			partials = [
+				{"f": 110.0,  "a": 0.30},   # A2 — root
+				{"f": 164.81, "a": 0.20},   # E3 — fifth
+				{"f": 220.0,  "a": 0.12},   # A3 — octave
+				{"f": 440.0,  "a": 0.05},   # A4 — airy shimmer
+				{"f": 659.26, "a": 0.03},   # E5 — faint sparkle
+			]
+			lfo_rate = 0.55
+			lap_rate = 0.12
 		KEY_SAFE_MIRRORFEN:
 			# Watery: low lapping drone, no muffle (calm surface, not the mire).
 			partials = [
@@ -424,8 +441,14 @@ func _build_call_layer(key: String) -> AudioStreamWAV:
 				# Farthest, sunk in the water: low gurgles, no high content.
 				sample += _call_event(t, 0.5, 0.6, 95.0, 70.0, 0.8)
 				sample += _call_event(t, 1.35, 0.5, 80.0, 92.0, 0.6)
+			KEY_AETHERFALL:
+				# Musical distant birdsong - sparse, bright trills on a falling
+				# interval. The valley is wild but NOT hostile: no howls here.
+				sample += _call_event(t, 0.4, 0.25, 880.0, 740.0, 0.35)
+				sample += _call_event(t, 0.9, 0.2, 1046.0, 880.0, 0.28)
+				sample += _call_event(t, 1.4, 0.3, 740.0, 660.0, 0.3)
 			_:
-				# Wind howls — drifting pitch, mid-distance.
+				# Wind howls - drifting pitch, mid-distance.
 				sample += _call_event(t, 0.45, 0.7, 180.0, 260.0, 0.9)
 				sample += _call_event(t, 1.2, 0.55, 220.0, 300.0, 0.6)
 		# Lowpass everything so the calls read as DISTANT, never foreground.

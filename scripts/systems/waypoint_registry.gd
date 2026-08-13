@@ -68,6 +68,12 @@ static var WAYPOINTS: Dictionary = {
 		"position": Vector2(60, 300),
 		"world_position": Vector3(47, 0, 0),
 	},
+	"aetherfall_beacon": {
+		"display_name": "Aetherfall Valley Beacon",
+		"region_id": "aetherfall",
+		"position": Vector2(330, 260),
+		"world_position": Vector3(0, 0, 44),
+	},
 	# --- Section 22 - MOVEMENT ABILITIES (Glide, Stamina & Fast Travel): glide-gated waypoints (Metroidvania gates) -------------
 	# Both are only reachable once the glide ability is unlocked. Discovering or
 	# teleporting to them is blocked in FastTravel until "unlocked_glide" is set.

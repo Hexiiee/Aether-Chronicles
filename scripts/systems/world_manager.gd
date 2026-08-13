@@ -40,6 +40,10 @@ const REGION_SCENES: Dictionary = {
 	# via the stronghold door (StrongholdGate -> enter_region). Safe-zone interior,
 	# reuse of the exact wilds-zone region pattern (spawn-override handoff).
 	"wardens_hold_interior": "res://scenes/world/wardens_hold_interior.tscn",
+	# Aetherfall Valley: the first explorable "Aetherfall" slice — a walkable
+	# hunting-ground valley east of the hub (entered via the hub's SE gate, the
+	# world-map hunt POI, or the Aetherfall Shard Beacon fast-travel point).
+	"aetherfall": "res://scenes/world/aetherfall.tscn",
 }
 
 var current_region_id: String = DEFAULT_REGION

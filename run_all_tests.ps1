@@ -104,7 +104,7 @@ foreach ($t in Get-ChildItem "$project\tests\test_*.gd" | Sort-Object Name) {
 	# run_all_tests(); dispatched through the scene harness it is never awaited and
 	# trips the 45s watchdog, so run it via --script where its _init drives the
 	# coroutine to completion.
-	$scriptStyleExceptions = @("test_stonewarren_hub", "test_moplet_feet_slot", "test_codex_coverage", "test_protagonist_gear", "test_wall_delve_climb", "test_unified_save_load")
+	$scriptStyleExceptions = @("test_stonewarren_hub", "test_moplet_feet_slot", "test_codex_coverage", "test_protagonist_gear", "test_wall_delve_climb", "test_unified_save_load", "test_aetherfall")
 	$useScript = (-not $hasRunAll) -or ($scriptStyleExceptions -contains $base)
 	$out = Join-Path $logdir ($base + ".txt")
 

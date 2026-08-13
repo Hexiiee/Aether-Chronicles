@@ -305,7 +305,7 @@ static func test_env_gate_arches() -> void:
 	var names := {}
 	for child in arches.get_children():
 		names[child.name] = child.global_position
-	_assert(names.size() == 4, "exactly 4 gate arches (found %d)" % names.size())
+	_assert(names.size() == 5, "exactly 5 gate arches (found %d)" % names.size())
 	# Each arch sits at the matching WildsGate position.
 	var gates := env.get_node_or_null("Interactables")
 	var expected := {
@@ -313,14 +313,22 @@ static func test_env_gate_arches() -> void:
 		"GateArchS": Vector3(0, 0, 21.3),
 		"GateArchE": Vector3(21.3, 0, 4),
 		"GateArchW": Vector3(-21.3, 0, 4),
+		"GateArchAe": Vector3(19, 0, 13),   # Aetherfall Gate (SE, towards the valley)
 	}
 	for arch_name in expected:
 		_assert(names.has(arch_name), "gate arch %s placed" % arch_name)
 		if names.has(arch_name) and gates != null:
-			var gate := gates.get_node_or_null(arch_name.replace("GateArch", "WildsGate"))
+			# GateArchN/S/E/W pair with the WildsGate of the same direction;
+			# GateArchAe pairs with the AetherfallGate (a differently-named node).
+			var gate_name: String = arch_name
+			if gate_name == "GateArchAe":
+				gate_name = "AetherfallGate"
+			else:
+				gate_name = gate_name.replace("GateArch", "WildsGate")
+			var gate := gates.get_node_or_null(gate_name)
 			if gate != null:
 				var d: float = names[arch_name].distance_to(gate.global_position)
-				_assert(d < 0.5, "%s arch is at the WildsGate position (dist %.2f)" % [arch_name, d])
+				_assert(d < 0.5, "%s arch is at the %s position (dist %.2f)" % [arch_name, gate_name, d])
 
 
 static func test_env_wall_lamps() -> void:

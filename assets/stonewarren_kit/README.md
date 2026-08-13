@@ -123,11 +123,18 @@ the same soft chibi Aetherling that walks the Stonewarren loam tiles.
 - Decimated from the Meshy sculpt to 55,000 tris; 1.10 m tall, feet on Y = 0
   (glTF Y-up), so it drops onto the kit tiles like any kit asset.
 - Rigged with the game's cutout bone names (body/head/eyes/ear_l+r/arm_l+r/
-  leg_l+r/foot_l+r/tail); ships **4 loopable clips** — idle (its own loop) plus
-  walk/delve/scared adapted from the Moplet presets with the ear-curl tracks
-  dropped (the Aetherling rig has no curl bones). The Godot-side controller
-  (`aetherling_protagonist_25d.gd`, `use_3d_model` toggle) drives the same
-  idle/walk/delve/scared names the 2D billboard path uses.
+  leg_l+r/foot_l+r/tail); ships **13 clips** covering the protagonist's full
+  action set. **Loops:** `idle` (its own loop), `walk`, `run`, `delve`, `climb`
+  (hand-over-hand wall-delve), `scared`, `emote_happy` (bounce + wave).
+  **One-shots (auto-return to idle via `play_action()`):** `jump`, `attack`
+  (a defensive swat/ward — Aetherlings can't fight directly), `skill_cast`
+  (Reliquary Lantern summon raise), `hurt` (recoil), `death` (crumple),
+  `emote_surprised` (back-jump shock). walk/delve/scared are adapted from the
+  Moplet presets with the ear-curl tracks dropped (the Aetherling rig has no
+  curl bones). The Godot-side controller (`aetherling_protagonist_25d.gd`,
+  `use_3d_model` toggle) drives the same clip names the 2D billboard path uses,
+  re-authoring the per-bone tracks at load because the glTF export only keeps
+  body/arm tracks.
 - TF2-style paint zones named after the 2D rig's wardrobe pieces — body, head,
   ear_l/r, arm_l/r, eyes, tail — plus the forehead sigil and cheek blush, each
   an independent material slot (`Mat_Ae_*`). Face zones are probed at build
@@ -138,8 +145,9 @@ the same soft chibi Aetherling that walks the Stonewarren loam tiles.
   the GLB here.
 - In-engine: the Aetherling controller (`aetherling_protagonist_25d.gd`) has a
   **`use_3d_model` toggle (default off)** that swaps the 2D billboard/Skeleton2D
-  rig for this GLB at runtime — same idle/walk/delve/scared clip names,
-  rotation-based left/right facing (never negative scale), and wardrobe colours
+  rig for this GLB at runtime — same idle/walk/run/delve/scared/climb/
+  emote_happy clip names plus the `play_action()` one-shots, rotation-based
+  left/right facing (never negative scale), and wardrobe colours
   routed via `set_part_modulate()` → `Mat_Ae_*` with per-instance material
   duplication so tints never bleed between Aetherlings. Verified by
   `res://tests/test_aetherling_3d_model.gd`.

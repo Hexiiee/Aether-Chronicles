@@ -6,7 +6,9 @@ extends SceneTree
 ## Guards the `use_3d_model` toggle on AetherlingProtagonist25D (default OFF):
 ##   * default path keeps the 2D billboard/Skeleton2D rig fully intact,
 ##   * the GLB (data/assets/aetherling/aetherling.glb) spawns under "Model3D"
-##     with its 4 clips (idle/walk/delve/scared) marked loopable,
+##     with all 13 clips: idle/walk/run/delve/climb/scared/emote_happy loops
+##     + jump/attack/skill_cast/hurt/death/emote_surprised one-shots (loops
+##     marked LOOP_LINEAR, one-shots LOOP_NONE with play_action() auto-return),
 ##   * facing is ROTATION-based (never negative scale),
 ##   * set_part_modulate() -> Mat_Ae_* tint adapter tints the RIGHT zones and
 ##     duplicates every zone material PER INSTANCE (no cross-instance bleed).
@@ -24,12 +26,22 @@ var _ran := false
 
 func _process(_delta: float) -> bool:
 	if _ran:
-		return true
+		return false  # keep iterating while the async one-shot test awaits
 	_ran = true
+	_run_all()
+	return false
+
+
+func _run_all() -> void:
 	_run_tests()
+	await _test_3d_one_shot_actions()
+	await _test_gameplay_wiring()
+	_finish()
+
+
+func _finish() -> void:
 	print("\nPassed: %d | Failed: %d" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
-	return true
 
 
 func _assert(cond: bool, msg: String) -> void:
@@ -91,7 +103,9 @@ func _test_3d_model_spawns() -> void:
 	_assert(vp is SubViewport and (vp as SubViewport).render_target_update_mode == SubViewport.UPDATE_DISABLED,
 		"RigViewport rendering stopped in 3D mode")
 	if p.model_player != null:
-		for anim in [&"idle", &"walk", &"delve", &"scared"]:
+		for anim in [&"idle", &"walk", &"run", &"delve", &"climb", &"scared",
+				&"emote_happy", &"jump", &"attack", &"skill_cast", &"hurt",
+				&"death", &"emote_surprised"]:
 			_assert(p.model_player.has_animation(anim), "GLB clip '%s' present" % anim)
 	_assert(p.model != null and p.model.find_children("*", "MeshInstance3D", true, false).size() == 11,
 		"all 11 Mat_Ae_* zone meshes present")
@@ -99,19 +113,125 @@ func _test_3d_model_spawns() -> void:
 
 
 func _test_3d_animations_loopable() -> void:
-	print("--- 3D clips play and are marked loopable ---")
+	print("--- 3D clips play; loops LOOP_LINEAR, one-shots LOOP_NONE ---")
 	var p := _make_protagonist(true)
 	if p.model_player == null:
 		_assert(false, "model_player resolved (aborts animation checks)")
 		_free(p)
 		return
-	for anim in [&"idle", &"walk", &"delve", &"scared"]:
+	for anim in [&"idle", &"walk", &"run", &"delve", &"climb", &"scared", &"emote_happy"]:
 		_assert(p.play_animation(anim), "play_animation(%s) succeeds" % anim)
 		_assert(p.model_player.current_animation == anim, "player switched to '%s'" % anim)
 		var clip: Animation = p.model_player.get_animation(anim)
 		_assert(clip.loop_mode == Animation.LOOP_LINEAR,
 			"'%s' loopable (glTF import defaults to LOOP_NONE)" % anim)
+	for anim in [&"jump", &"attack", &"skill_cast", &"hurt", &"death", &"emote_surprised"]:
+		var clip: Animation = p.model_player.get_animation(anim)
+		_assert(clip != null and clip.loop_mode == Animation.LOOP_NONE,
+			"'%s' is a one-shot (LOOP_NONE)" % anim)
 	_assert(p.play_animation(&"bogus") == false, "unknown clip name falls back safely")
+	_free(p)
+
+
+func _test_3d_one_shot_actions() -> void:
+	print("--- play_action plays one-shots and auto-returns to idle ---")
+	var p := _make_protagonist(true)
+	if p.model_player == null:
+		_assert(false, "model_player resolved (aborts play_action checks)")
+		_free(p)
+		return
+	_assert(p.play_action(&"jump"), "play_action(jump) starts the one-shot")
+	_assert(p.model_player.current_animation == &"jump", "player switched to 'jump'")
+	_assert(p.play_action(&"bogus") == false, "play_action(unknown) fails")
+	_assert(p.model_player.current_animation == &"idle", "unknown action falls back to idle")
+	# Let the 0.75 s jump finish and confirm the auto-return to idle fires.
+	p.model_player.play(&"jump")
+	await _wait(0.9)
+	if p.model_player.current_animation == &"idle":
+		_assert(true, "one-shot auto-returned to idle on finish")
+	else:
+		_assert(false, "one-shot auto-returned to idle on finish (saw '%s')" % p.model_player.current_animation)
+	# A loop passed to play_action plays through without being auto-stopped.
+	_assert(p.play_action(&"emote_happy"), "play_action(loop) plays the loop")
+	_assert(p.model_player.current_animation == &"emote_happy", "loop action stays on its clip")
+	_free(p)
+
+
+func _wait(seconds: float) -> void:
+	await create_timer(seconds).timeout
+
+
+## GAMEPLAY WIRING: the loop clips are driven by real movement/climb states and
+## the one-shots by their gameplay triggers (all no-ops on the 2D path, so only
+## the 3D path is exercised here):
+##   * run          -> char_sprint while moving (3D only; 2D rig has no run)
+##   * climb        -> is_climbing (wall-delve)
+##   * jump         -> char_jump on the floor
+##   * skill_cast   -> summon_hero() (Reliquary Lantern bloom)
+func _test_gameplay_wiring() -> void:
+	print("--- gameplay clips are wired to their triggers (3D path) ---")
+
+	# Sprint -> run. No GameManager in headless tests means vigor stays null and
+	# _can_sprint() is open, so holding char_sprint + a direction is enough.
+	var p := _make_protagonist(true)
+	if p.model_player == null:
+		_assert(false, "model_player resolved (aborts wiring checks)")
+		_free(p)
+		return
+	Input.action_press("char_sprint")
+	Input.action_press("char_right")
+	await _wait(0.2)
+	_assert(p.is_sprinting, "sprint engaged from char_sprint + move input")
+	_assert(p.model_player.current_animation == &"run",
+		"sprinting plays the 'run' clip (saw '%s')" % p.model_player.current_animation)
+	Input.action_release("char_sprint")
+	await _wait(0.2)
+	_assert(p.model_player.current_animation == &"walk",
+		"releasing sprint drops back to 'walk' (saw '%s')" % p.model_player.current_animation)
+	Input.action_release("char_right")
+	await _wait(0.2)
+	_assert(p.model_player.current_animation == &"idle",
+		"stopping returns to 'idle' (saw '%s')" % p.model_player.current_animation)
+
+	# Climb -> dedicated climb clip on the 3D path.
+	p.is_climbing = true
+	p.update_visuals()
+	_assert(p.model_player.current_animation == &"climb",
+		"wall-delve plays the 'climb' clip (saw '%s')" % p.model_player.current_animation)
+	p.is_climbing = false
+	p.update_visuals()
+
+	# skill_cast -> summon_hero() (Lantern raise leads the bloom; the lantern
+	# may be null in the headless scene, which only skips the bloom itself).
+	p.summon_hero()
+	_assert(p.model_player.current_animation == &"skill_cast",
+		"summon_hero() plays the 'skill_cast' clip (saw '%s')" % p.model_player.current_animation)
+	# Let the 1.25 s skill_cast one-shot finish; it auto-returns to idle.
+	await _wait(1.4)
+	_assert(p.model_player.current_animation == &"idle",
+		"skill_cast auto-returned to idle (saw '%s')" % p.model_player.current_animation)
+
+	# Jump -> char_jump while grounded. Needs a real floor for is_on_floor();
+	# spawn above it and wait for the protagonist to settle before pressing.
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "WiringFloor"
+	var floor_shape := CollisionShape3D.new()
+	floor_shape.shape = BoxShape3D.new()
+	(floor_shape.shape as BoxShape3D).size = Vector3(8, 0.5, 8)
+	floor_body.add_child(floor_shape)
+	floor_body.global_position = Vector3(0, -0.26, 0)
+	root.add_child(floor_body)
+	p.global_position = Vector3(0, 1.0, 0)
+	await _wait(0.5)
+	Input.action_press("char_jump")
+	await _wait(0.05)
+	Input.action_release("char_jump")
+	_assert(p.model_player.current_animation == &"jump",
+		"char_jump plays the 'jump' one-shot (saw '%s')" % p.model_player.current_animation)
+	await _wait(1.0)
+	_assert(p.model_player.current_animation == &"idle",
+		"jump auto-returned to idle after landing (saw '%s')" % p.model_player.current_animation)
+	_free(floor_body)
 	_free(p)
 
 

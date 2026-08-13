@@ -23,7 +23,17 @@ extends Character25DSkeleton
 ## `use_3d_model` (default OFF) swaps the RENDERER at runtime, leaving every
 ## gameplay path (movement, delve, climb, vigor, wardrobe) untouched:
 ##   * the GLB is instantiated under "Model3D" and its AnimationPlayer drives
-##     the SAME idle / walk / delve / scared clip names as the 2D path,
+##     the SAME idle / walk / delve / scared clip names as the 2D path, plus the
+##     full 13-clip action set: idle/walk/run/delve/climb/scared/emote_happy
+##     loops and jump/attack/skill_cast/hurt/death/emote_surprised one-shots
+##     (play_action() plays a one-shot and auto-returns to idle on finish;
+##     "attack" is a defensive swat/ward and "skill_cast" the Reliquary Lantern
+##     raise, since the Aetherling can't fight directly),
+##   * GAMEPLAY WIRING: run fires while sprinting (char_sprint), climb on
+##     wall-delve (is_climbing), jump on char_jump, and skill_cast in
+##     summon_hero() ahead of the Lantern bloom. attack/hurt/death and the two
+##     emote clips have no gameplay trigger yet — they are reachable through
+##     play_action() for cutscenes/emotes/scripts (2D path: no-ops).
 ##   * left/right facing is a ROTATION (yaw) on the model — never negative
 ##     scale — so the glTF skin/lighting stay well-formed,
 ##   * wardrobe colours route through set_part_modulate() -> the GLB's Mat_Ae_*
@@ -86,7 +96,10 @@ const MALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet_m
 const FEMALE_FRAMES: SpriteFrames = preload("res://data/assets/aetherling/moplet_female_frames.tres")
 
 ## The sculpt-derived true-3D protagonist (1.10 m, feet on Y = 0, skinned,
-## 4 loopable clips: idle/walk/delve/scared, Mat_Ae_* zone materials).
+## 13 clips: idle/walk/run/delve/scared/climb/emote_happy loops +
+## jump/attack/skill_cast/hurt/death/emote_surprised one-shots,
+## Mat_Ae_* zone materials). Full set authored in build_aetherling.py and
+## re-authorized per-bone in _rebuild_glb_clips().
 const MODEL3D_SCENE: PackedScene = preload("res://data/assets/aetherling/aetherling.glb")
 
 ## RENDERER SWAP TOGGLE (default OFF). When ON, the 2D billboard / Skeleton2D
@@ -97,8 +110,16 @@ const MODEL3D_SCENE: PackedScene = preload("res://data/assets/aetherling/aetherl
 
 ## Live instance of MODEL3D_SCENE (null while use_3d_model is off).
 var model: Node3D = null
-## The GLB's AnimationPlayer (idle / walk / delve / scared).
+## The GLB's AnimationPlayer (13 clips: idle/walk/run/delve/scared/climb/
+## emote_happy loops + jump/attack/skill_cast/hurt/death/emote_surprised
+## one-shots).
 var model_player: AnimationPlayer = null
+## Clip names authored to loop; every other authored clip is a one-shot that
+## returns to idle when it finishes (play_action). Kept in one place so the
+## rebuild loop-mode and _on_action_finished agree.
+const _LOOP_CLIPS: Array[StringName] = [
+	&"idle", &"walk", &"run", &"delve", &"climb", &"scared", &"emote_happy",
+]
 ## Per-instance duplicated Mat_Ae_* materials, keyed by material name, so
 ## tinting one Aetherling can never mutate the shared glTF materials (or any
 ## other instance). Built once in _setup_3d_model().
@@ -543,8 +564,10 @@ func _setup_3d_model() -> void:
 ## tail tracks were dropped, so the walk/delve clips animated nothing below the
 ## arms and the model read as gliding. We re-author those tracks here from the
 ## bone rest poses (identical keyframe math to build_aetherling.py), appending
-## to a parallel "__rebuilt" AnimationLibrary and remapping the idle/walk/
-## delve/scared clips to it. The 2D path is untouched.
+## to a parallel "__rebuilt" AnimationLibrary and remapping the clips to it.
+## Every authored clip in build_aetherling.py must appear in the spec below and
+## in _clip_curve() — the GLB is the single source of timing (len/frames), the
+## in-engine rebuild reproduces the per-bone curves. The 2D path is untouched.
 func _rebuild_glb_clips() -> void:
 	if model_player == null or _skel3d == null:
 		return
@@ -552,19 +575,29 @@ func _rebuild_glb_clips() -> void:
 	# play_animation(&"walk") still resolves by the plain name). The glTF export
 	# only carried body(pos)+arm_l/r(rot) tracks; we append the dropped
 	# leg/foot/head/ear/tail tracks from each bone's rest pose, and mark the
-	# clip loopable (the export defaulted every clip to LOOP_NONE).
+	# clip's loop mode (the export defaulted every clip to LOOP_NONE). Loops
+	# play continuously; one-shots return to idle on finish (play_action).
 	var spec := {
 		"idle": {"len": 2.583, "frames": 63},
 		"walk": {"len": 0.583, "frames": 15},
+		"run": {"len": 0.5, "frames": 13},
 		"delve": {"len": 1.0, "frames": 25},
+		"climb": {"len": 2.0, "frames": 49},
 		"scared": {"len": 0.5, "frames": 13},
+		"emote_happy": {"len": 1.0, "frames": 25},
+		"jump": {"len": 0.75, "frames": 19},
+		"attack": {"len": 0.625, "frames": 16},
+		"skill_cast": {"len": 1.25, "frames": 31},
+		"hurt": {"len": 0.5, "frames": 13},
+		"death": {"len": 1.5, "frames": 37},
+		"emote_surprised": {"len": 0.7, "frames": 18},
 	}
 	for clip in spec.keys():
 		var s: Dictionary = spec[clip]
 		var anim := model_player.get_animation(clip)
 		if anim == null:
 			continue
-		anim.loop_mode = Animation.LOOP_LINEAR
+		anim.loop_mode = Animation.LOOP_LINEAR if _is_loop_clip(clip) else Animation.LOOP_NONE
 		var data: Dictionary = _clip_curve(clip, 0.0)
 		var n: int = s.frames
 		for bname in data.keys():
@@ -643,6 +676,241 @@ static func _clip_curve(clip: String, t: float) -> Dictionary:
 				"arm_l_bone": {"rot": [Vector3(1, 0, 0), 0.4 * sin(w)]},
 				"arm_r_bone": {"rot": [Vector3(1, 0, 0), -0.4 * sin(w)]},
 			}
+		"run":
+			return {
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), 0.55 * sin(w)]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), -0.55 * sin(w)]},
+				"leg_l_bone": {"rot": [Vector3(1, 0, 0), -0.55 * sin(w)]},
+				"leg_r_bone": {"rot": [Vector3(1, 0, 0), 0.55 * sin(w)]},
+				"foot_l_bone": {"rot": [Vector3(1, 0, 0), -0.15 * sin(w)]},
+				"foot_r_bone": {"rot": [Vector3(1, 0, 0), 0.15 * sin(w)]},
+				"body_bone": {"pos": 0.050 * abs(sin(w2)) - 0.025, "rot": [Vector3(0, 1, 0), 0.07 * sin(w)]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), -0.04 * sin(w)]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.16 * sin(w)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.16 * sin(w)]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.22 * sin(w2)]},
+			}
+		"climb":
+			return {
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), 0.55 + 0.55 * sin(w)]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), 0.55 - 0.55 * sin(w)]},
+				"leg_l_bone": {"rot": [Vector3(1, 0, 0), 0.30 + 0.22 * sin(w + 0.8)]},
+				"leg_r_bone": {"rot": [Vector3(1, 0, 0), 0.30 - 0.22 * sin(w + 0.8)]},
+				"body_bone": {"pos": 0.07 * sin(w + 0.5), "rot": [Vector3(0, 1, 0), 0.05 * sin(w + 0.5)]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), 0.08 * sin(w + 0.3)]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.10 * sin(w)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.10 * sin(w)]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.20 * sin(w + 0.6)]},
+			}
+		"emote_happy":
+			return {
+				"body_bone": {"pos": 0.06 * abs(sin(w)), "rot": [Vector3(0, 1, 0), 0.04 * sin(w)]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), -0.05 * sin(w + 0.5)]},
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), 0.15 * sin(w + 0.5)]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), 0.80 * sin(w)]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.20 * sin(w)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.20 * sin(w)]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.30 * sin(w)]},
+			}
+		"jump":
+			var body_z: float
+			var arm: float
+			var leg: float
+			var rot_y: float
+			if t < 0.25:
+				var u := t / 0.25
+				body_z = -0.10 * u
+				arm = 0.45 * u
+				leg = 0.35 * u
+				rot_y = -0.06 * u
+			elif t < 0.60:
+				var u := (t - 0.25) / 0.35
+				var arc := sin(PI * u)
+				body_z = -0.10 + 0.34 * arc
+				arm = 0.45 - 0.85 * arc
+				leg = 0.35 - 0.60 * arc
+				rot_y = -0.06 + 0.12 * arc
+			elif t < 0.80:
+				var u := (t - 0.60) / 0.20
+				body_z = 0.24 - 0.26 * u
+				arm = -0.40 + 0.35 * u
+				leg = -0.25 + 0.45 * u
+				rot_y = 0.06 * (1.0 - u)
+			else:
+				var u := (t - 0.80) / 0.20
+				body_z = -0.02 * (1.0 - u)
+				arm = -0.05 * (1.0 - u)
+				leg = 0.20 * (1.0 - u)
+				rot_y = 0.0
+			return {
+				"body_bone": {"pos": body_z, "rot": [Vector3(0, 1, 0), rot_y]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), -0.10 * sin(PI * t)]},
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), arm]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), -arm]},
+				"leg_l_bone": {"rot": [Vector3(1, 0, 0), leg]},
+				"leg_r_bone": {"rot": [Vector3(1, 0, 0), -leg]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.15 * sin(PI * t)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.15 * sin(PI * t)]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.25 * sin(PI * t)]},
+			}
+		"attack":
+			var arm_r: float
+			var arm_l: float
+			var body_y: float
+			var rot_y: float
+			if t < 0.12:
+				var u := t / 0.12
+				arm_r = -0.5 * u
+				arm_l = 0.20 * u
+				body_y = 0.10 * u
+				rot_y = -0.08 * u
+			elif t < 0.45:
+				var u := (t - 0.12) / 0.33
+				var sw := sin(PI * u / 2.0)
+				arm_r = -0.5 + 1.4 * sw
+				arm_l = 0.20 - 0.15 * sw
+				body_y = 0.10 - 0.05 * sw
+				rot_y = -0.08 + 0.16 * sw
+			else:
+				var u := (t - 0.45) / 0.55
+				arm_r = 0.90 * (1.0 - u)
+				arm_l = 0.05 * (1.0 - u)
+				body_y = 0.05 * (1.0 - u)
+				rot_y = 0.08 * (1.0 - u)
+			return {
+				"body_bone": {"pos": 0.0, "rot": [Vector3(0, 1, 0), rot_y]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), 0.06 * sin(PI * t)]},
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), arm_l]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), arm_r]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.12 * sin(PI * t)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.12 * sin(PI * t)]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.40 * sin(PI * t)]},
+			}
+		"skill_cast":
+			var arm: float
+			var body_z: float
+			var head_x: float
+			var shimmer: float
+			if t < 0.30:
+				var u := t / 0.30
+				arm = 0.9 * u
+				body_z = -0.02 * u
+				head_x = -0.12 * u
+				shimmer = 0.0
+			elif t < 0.70:
+				var u := (t - 0.30) / 0.40
+				arm = 0.90 + 0.05 * sin(2.0 * w)
+				body_z = -0.02 + 0.03 * sin(2.0 * w)
+				head_x = -0.12 + 0.02 * sin(2.0 * w)
+				shimmer = 1.0
+			else:
+				var u := (t - 0.70) / 0.30
+				arm = 0.95 * (1.0 - u)
+				body_z = 0.01 * (1.0 - u)
+				head_x = -0.10 * (1.0 - u)
+				shimmer = 1.0 - u
+			return {
+				"body_bone": {"pos": body_z, "rot": [Vector3(0, 1, 0), 0.03 * sin(w)]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), head_x]},
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), arm]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), -arm]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.20 * shimmer * sin(2.0 * w)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.20 * shimmer * sin(2.0 * w)]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.30 * sin(w)]},
+			}
+		"hurt":
+			var body_z: float
+			var lean: float
+			var arm: float
+			if t < 0.30:
+				var u := t / 0.30
+				body_z = 0.06 * sin(PI * u / 2.0)
+				lean = -0.15 * u
+				arm = 0.60 * u
+			else:
+				var u := (t - 0.30) / 0.70
+				body_z = 0.06 * (1.0 - u)
+				lean = -0.15 * (1.0 - u)
+				arm = 0.60 * (1.0 - u)
+			return {
+				"body_bone": {"pos": body_z, "rot": [Vector3(0, 1, 0), lean]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), 0.10 * sin(PI * t)]},
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), arm]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), -arm]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.25 * sin(w)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.25 * sin(w)]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), -0.25 * sin(PI * t)]},
+			}
+		"death":
+			var body_z: float
+			var rot_y: float
+			var arm: float
+			var head_x: float
+			var tail: float
+			if t < 0.40:
+				var u := t / 0.40
+				body_z = 0.05 * sin(PI * u)
+				rot_y = -0.25 * u
+				arm = 0.40 * u
+				head_x = 0.30 * u
+				tail = -0.3 * u
+			elif t < 0.75:
+				var u := (t - 0.40) / 0.35
+				body_z = 0.05 * (1.0 - u) - 0.55 * u
+				rot_y = -0.25 - 0.15 * u
+				arm = 0.40 * (1.0 - u) + 0.20 * u
+				head_x = 0.30 + 0.40 * u
+				tail = -0.3 - 0.2 * u
+			else:
+				var u := (t - 0.75) / 0.25
+				body_z = -0.50 * (1.0 - u)
+				rot_y = -0.40 * (1.0 - u)
+				arm = 0.20 * (1.0 - u)
+				head_x = 0.70 * (1.0 - u)
+				tail = -0.5 * (1.0 - u)
+			return {
+				"body_bone": {"pos": body_z, "rot": [Vector3(0, 1, 0), rot_y]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), head_x]},
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), arm]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), -arm]},
+				"leg_l_bone": {"rot": [Vector3(1, 0, 0), 0.20 * sin(PI * t)]},
+				"leg_r_bone": {"rot": [Vector3(1, 0, 0), 0.20 * sin(PI * t)]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), 0.10 * sin(PI * t)]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -0.10 * sin(PI * t)]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), tail]},
+			}
+		"emote_surprised":
+			var body_z: float
+			var arm: float
+			var ear: float
+			var rot_y: float
+			if t < 0.15:
+				var u := t / 0.15
+				body_z = 0.10 * u
+				arm = 0.50 * u
+				ear = 0.40 * u
+				rot_y = -0.08 * u
+			elif t < 0.55:
+				var u := (t - 0.15) / 0.40
+				body_z = 0.10 * abs(cos(PI * u))
+				arm = 0.50 + 0.20 * sin(PI * u)
+				ear = 0.40
+				rot_y = -0.08 + 0.04 * sin(PI * u)
+			else:
+				var u := (t - 0.55) / 0.45
+				body_z = 0.10 * (1.0 - u)
+				arm = 0.70 * (1.0 - u)
+				ear = 0.40 * (1.0 - u)
+				rot_y = -0.04 * (1.0 - u)
+			return {
+				"body_bone": {"pos": body_z, "rot": [Vector3(0, 1, 0), rot_y]},
+				"head_bone": {"rot": [Vector3(1, 0, 0), 0.10 * sin(PI * t)]},
+				"arm_l_bone": {"rot": [Vector3(1, 0, 0), arm]},
+				"arm_r_bone": {"rot": [Vector3(1, 0, 0), -arm]},
+				"ear_l_bone": {"rot": [Vector3(0, 1, 0), ear]},
+				"ear_r_bone": {"rot": [Vector3(0, 1, 0), -ear]},
+				"tail_bone": {"rot": [Vector3(0, 1, 0), 0.35 * sin(PI * t)]},
+			}
 	return {}
 
 
@@ -719,6 +987,38 @@ func play_animation(anim: StringName, restart: bool = false) -> bool:
 			model_player.play(anim)
 		return true
 	return super.play_animation(anim, restart)
+
+
+## True if the clip is authored to loop (idle/walk/run/delve/climb/scared/
+## emote_happy). One-shots return to idle on finish.
+func _is_loop_clip(clip: StringName) -> bool:
+	return clip in _LOOP_CLIPS
+
+
+## One-shot action playback (3D path): plays a non-looping clip (jump/attack/
+## skill_cast/hurt/death/emote_surprised) and automatically returns to idle
+## when it finishes. Returns false — and falls back to idle — if the model path
+## is off or the clip doesn't exist. Loops passed in here just play as-is.
+func play_action(anim: StringName) -> bool:
+	if not use_3d_model or model_player == null:
+		return false
+	if not model_player.has_animation(anim):
+		play_animation(&"idle")
+		return false
+	if not model_player.is_connected("animation_finished", _on_action_finished):
+		model_player.animation_finished.connect(_on_action_finished)
+	if _is_loop_clip(anim):
+		play_animation(anim)
+	else:
+		model_player.play(anim)
+	return true
+
+
+## Auto-return to idle after a one-shot clip finishes (loops never fire
+## animation_finished, so this only triggers for one-shots).
+func _on_action_finished(anim_name: StringName) -> void:
+	if use_3d_model and not _is_loop_clip(anim_name):
+		play_animation(&"idle")
 
 
 ## Rotation-based facing for the 3D path: a 180° yaw flips the model left/
@@ -872,6 +1172,9 @@ func apply_part_color(slot_key: String, color: Color) -> void:
 
 
 func summon_hero(hero_data = null) -> void:
+	# 3D path: the Lantern-raise one-shot accompanies the bloom (no-op on the
+	# 2D path). Played before summon_bloom() so the raise leads the petals.
+	play_action(&"skill_cast")
 	if reliquary_lantern != null:
 		reliquary_lantern.summon_bloom()
 
@@ -1148,8 +1451,10 @@ func update_visuals() -> void:
 		gear_visual.set_delving(is_delving)
 
 	# Wall-Delve: cling pose (the delve crouch reads as gripping the face).
+	# 3D path uses the dedicated climb clip (2D rig has no climb clip; the
+	# delve crouch reads as the cling there).
 	if is_climbing:
-		play_animation(&"delve")
+		play_animation(&"climb" if use_3d_model else &"delve")
 		ground_offset = 0.0
 		if shadow_mesh:
 			shadow_mesh.visible = true
@@ -1330,6 +1635,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = _air_vy
 		is_jumping = true
 		_jump_cooldown_left = jump_cooldown
+		play_action(&"jump")  # 3D one-shot; no-op (false) on the 2D path
 		jump_started.emit()
 	if _jump_cooldown_left > 0.0:
 		_jump_cooldown_left -= delta
@@ -1373,11 +1679,18 @@ func _physics_process(delta: float) -> void:
 		courage.tick(delta)
 
 	# Skeleton-rig path: walk/idle only, flip_h for left/right via the rig.
-	# Delve stays single-facing (its animation is authored that way).
-	if not is_delving and not is_climbing:
+	# Delve stays single-facing (its animation is authored that way). The 3D
+	# path swaps to the run clip while sprinting (is_sprinting); the 2D rig
+	# has no run clip, so it keeps walking. The is_jumping gate keeps the jump
+	# one-shot visible through the arc (it only plays via play_action on the
+	# 3D path; is_jumping is false on the 2D path).
+	if not is_delving and not is_climbing and not is_jumping:
 		if move_dir.length() > 0.1:
 			if _current_state != MoveState.WALK:
 				_current_state = MoveState.WALK
+			if use_3d_model and is_sprinting:
+				play_animation(&"run")
+			else:
 				play_animation(&"walk")
 			face_direction(move_dir.x)
 		elif _current_state == MoveState.WALK:

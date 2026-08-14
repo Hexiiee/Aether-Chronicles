@@ -29,6 +29,14 @@ var base_position_3d: Vector3 = Vector3.ZERO
 var is_animating: bool = false
 var gear_visual = null
 
+## Section: idle life. A tiny vertical sine bob so a waiting combatant reads as
+## alive rather than a frozen billboard. Paused whenever an action tween owns the
+## node's global_position (attack/hit/defeat all set is_animating), and resumes
+## from base_position_3d afterwards, so it never fights the combat animations.
+const IDLE_BOB_AMPLITUDE: float = 0.05
+const IDLE_BOB_SPEED: float = 2.2
+var _bob_phase: float = 0.0
+
 
 func _ready() -> void:
 	world_height = 2.1 if is_enemy else 1.8
@@ -54,6 +62,15 @@ func _ready() -> void:
 		add_child(gear_visual)
 	if gear_visual != null:
 		gear_visual.set_gear_tier(gear_tier)
+
+	_bob_phase = randf() * TAU
+
+
+func _process(_delta: float) -> void:
+	if is_animating or not is_inside_tree():
+		return
+	_bob_phase += _delta * IDLE_BOB_SPEED
+	global_position.y = base_position_3d.y + sin(_bob_phase) * IDLE_BOB_AMPLITUDE
 
 
 func update_hp_display() -> void:
@@ -104,10 +121,12 @@ func _spawn_damage_number(amount: int) -> void:
 
 ## Hit reaction without the white/red flash (used when juice is disabled).
 func play_hit_animation_no_flash() -> void:
+	is_animating = true
 	var kick_dir := Vector3(1, 0, 0) if is_enemy else Vector3(-1, 0, 0)
 	var tw := create_tween()
 	tw.tween_property(self, "global_position", base_position_3d + kick_dir * 0.15, 0.1)
 	tw.tween_property(self, "global_position", base_position_3d, 0.15)
+	tw.finished.connect(func(): is_animating = false)
 
 
 func heal(amount: int) -> void:
@@ -135,11 +154,13 @@ func play_attack_animation(target_pos: Vector3) -> void:
 
 
 func play_hit_animation(_is_crit: bool = false) -> void:
+	is_animating = true
 	flash(Color(2.0, 0.3, 0.3), 0.1, 0.15)
 	var kick_dir := Vector3(1, 0, 0) if is_enemy else Vector3(-1, 0, 0)
 	var tw := create_tween()
 	tw.tween_property(self, "global_position", base_position_3d + kick_dir * 0.3, 0.1)
 	tw.tween_property(self, "global_position", base_position_3d, 0.15)
+	tw.finished.connect(func(): is_animating = false)
 
 
 func play_defeat_animation() -> void:

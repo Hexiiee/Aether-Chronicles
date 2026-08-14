@@ -42,7 +42,7 @@ tint it in-engine. Recommended: generate **10 element-tinted clips** for max fid
 cinematic macro shot, three glowing <ELEMENT> shards flying inward and orbiting into a
 spinning <ELEMENT_COLOR> vortex, collapsing into a blank hero card that cracks open to
 reveal a humanoid fantasy champion rising from the card, element aura flare, dark
-background, volumetric light, 2 seconds, seamless loop-friendly, game key art, no text.
+background, volumetric light, 2 seconds, seamless loop-friendly, game key art, no text. (use the attached hero image at the end and animated it.)(add a short voice line base on a image features)
 ```
 
 ---
@@ -61,7 +61,7 @@ into the collection, then plays the reveal.
 **Video-AI prompt (reference):**
 ```
 a single fantasy hero card bursting from a point of light and arcing toward the viewer,
-element glow trail, dark background, 1 second, game ui key art, no text, no border.
+element glow trail, dark background, 4 second, game ui key art, no text, no number, no border.(use the attached hero image at the end)
 ```
 
 ---
@@ -87,7 +87,7 @@ Replaces bespoke 300 skill clips. Fired on `CombatManager` signals `attack_start
 **Video-AI prompt (reference):**
 ```
 short seamless loop, <ELEMENT> elemental burst effect, <ELEMENT_COLOR> particles on
-transparent background, fantasy game vfx, 0.6 seconds, no text, no character.
+transparent background, fantasy game vfx, 4 seconds, no text, no character.
 ```
 
 ---

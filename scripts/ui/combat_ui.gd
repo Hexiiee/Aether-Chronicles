@@ -10,6 +10,13 @@ class_name CombatUI
 @onready var log_label: Label = $"../BottomPanel/LogLabel"
 @onready var auto_fight_button: Button = $"../BottomPanel/AutoFightButton"
 @onready var end_turn_button: Button = $"../BottomPanel/EndTurnButton"
+# Player-turn prompt banner (added under HUD in combat_arena_25d.tscn). Shown
+# only while the player must pick an attacker + target, so the turn-in-progress
+# state reads clearly instead of looking frozen. Resolve defensively: the D3
+# arena (combat_arena.tscn) reuses this same script but has no TurnBanner node,
+# so a bare $"../TurnBanner" would spam "Node not found" every combat there.
+@onready var turn_banner: Control = get_node_or_null("../TurnBanner")
+@onready var banner_label: Label = get_node_or_null("../TurnBanner/BannerLabel")
 
 var combat_manager: CombatManager
 var selected_attacker: Variant = null
@@ -31,6 +38,11 @@ func initialize(manager: CombatManager) -> void:
 	combat_manager.damage_dealt.connect(_on_damage_dealt)
 	combat_manager.hero_summoned.connect(_on_hero_summoned)
 	_render_units()
+	# The opening turn fires synchronously inside start_combat() — BEFORE these
+	# signal connections exist — so paint the turn-order strip and prompt here to
+	# cover the first unit (otherwise the player's first turn shows no indicator).
+	_render_turn_order()
+	_refresh_turn_prompt()
 
 func _render_units() -> void:
 	if not player_grid or not enemy_grid:
@@ -87,11 +99,13 @@ func _clear_highlights() -> void:
 func _on_turn_started(unit: Dictionary) -> void:
 	_add_log("%s's turn" % unit.hero_data.display_name)
 	_render_turn_order()
+	_refresh_turn_prompt()
 
 func _on_turn_ended(_unit: Dictionary) -> void:
 	pass
 
 func _on_combat_ended(result: String) -> void:
+	_hide_banner()
 	_add_log("Combat ended: %s" % result)
 	if end_turn_button:
 		end_turn_button.disabled = true
@@ -122,13 +136,47 @@ func _render_turn_order() -> void:
 		return
 	for child in turn_order_container.get_children():
 		child.queue_free()
+	var active_unit: Dictionary = combat_manager.get_current_unit()
 	for unit in combat_manager.turn_order:
 		if not unit.alive:
 			continue
 		var icon = preload("res://scenes/ui/turn_icon.tscn").instantiate()
 		if icon.has_method("set_unit"):
 			icon.set_unit(unit)
+		if icon.has_method("set_active"):
+			# Light up the unit whose turn is currently pending.
+			icon.set_active(unit == active_unit)
 		turn_order_container.add_child(icon)
+
+## Shows the "YOUR TURN" banner only while the player must choose an attacker +
+## target; otherwise the on-screen combat reads as frozen. Driven from
+## turn_started / initialize / combat_ended.
+func _refresh_turn_prompt() -> void:
+	if combat_manager == null or turn_banner == null:
+		return
+	var cur: Dictionary = combat_manager.get_current_unit()
+	if cur.is_empty():
+		_hide_banner()
+		return
+	if cur.team == CombatManager.Team.PLAYER and combat_manager.state == CombatManager.State.SELECT_TARGET:
+		_show_banner("YOUR TURN — tap a hero, then an enemy")
+	else:
+		_hide_banner()
+
+func _show_banner(text: String) -> void:
+	if turn_banner == null:
+		return
+	if banner_label != null:
+		banner_label.text = text
+	turn_banner.visible = true
+	# Quick fade-in so a new player turn is noticeable without being flashy.
+	turn_banner.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(turn_banner, "modulate:a", 1.0, 0.18)
+
+func _hide_banner() -> void:
+	if turn_banner != null:
+		turn_banner.visible = false
 
 func _add_log(message: String) -> void:
 	if log_label:

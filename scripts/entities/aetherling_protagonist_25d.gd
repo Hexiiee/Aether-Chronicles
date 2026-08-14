@@ -919,6 +919,12 @@ static func _clip_curve(clip: String, t: float) -> Dictionary:
 func _q_world_skel(bone_name: String, axis: Vector3, angle: float) -> Quaternion:
 	var bi := _skel3d.find_bone(bone_name)
 	var rest := _skel3d.get_bone_rest(bi)
+	# Guard degenerate rest bases (a bone with a zero/non-uniform-scale rest has a
+	# zero-determinant basis; get_rotation_quaternion() would print "det == 0" and
+	# yield a garbage rotation). Skip the rest inversion for those bones so the
+	# authored rotation still applies without the error spam.
+	if rest.basis.determinant() < 0.0001:
+		return Quaternion(axis, angle)
 	var rest_q := rest.basis.get_rotation_quaternion()
 	return rest_q.inverse() * Quaternion(axis, angle)
 

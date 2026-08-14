@@ -87,7 +87,12 @@ func _snap_to_pose() -> void:
 		_distance = clampf(off.length(), min_zoom, max_zoom)
 		_pitch = atan2(off.y, maxf(horiz, 0.001))
 		_yaw = atan2(off.x, maxf(off.z, 0.001)) if absf(off.z) > 0.001 else (PI / 2.0 if off.x > 0.0 else -PI / 2.0)
-	_has_pose = true
+		# Clamp the derived pitch into the allowed range. Without this, a camera
+		# that starts (nearly) coincident with the target yields _pitch = ±90°,
+		# sitting directly above it; look_at() then builds a zero-determinant
+		# basis and Godot prints "Condition det == 0 is true" every frame.
+		_pitch = clampf(_pitch, deg_to_rad(min_pitch_deg), deg_to_rad(max_pitch_deg))
+		_has_pose = true
 
 
 func _process(delta: float) -> void:
@@ -98,7 +103,13 @@ func _process(delta: float) -> void:
 	# Exponential smoothing: frame-rate independent, converges without snap.
 	var w := 1.0 - exp(-follow_smoothing * delta)
 	global_position = global_position.lerp(desired, w)
-	look_at(target.global_position + Vector3(0, aim_height, 0), Vector3.UP)
+	# Guard against a degenerate look basis: skip the frame where the camera is
+	# (nearly) directly above/below the aim point, which would yield a
+	# zero-determinant basis ("det == 0"). The previous orientation persists.
+	var aim := target.global_position + Vector3(0, aim_height, 0)
+	var to_aim := aim - global_position
+	if absf(to_aim.x) > 0.01 or absf(to_aim.z) > 0.01:
+		look_at(aim, Vector3.UP)
 
 
 func _read_input(delta: float) -> void:

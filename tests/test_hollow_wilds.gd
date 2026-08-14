@@ -60,6 +60,8 @@ func run_all_tests() -> void:
 
 	test_env_scene_structure()
 	print()
+	test_forest_pass_biomes()
+	print()
 	test_gradient_darkens_deep_band()
 	print()
 	test_region_wiring()
@@ -91,6 +93,56 @@ func run_all_tests() -> void:
 # -----------------------------------------------------------------------------
 # A. Env scene + gradient
 # -----------------------------------------------------------------------------
+
+static func test_forest_pass_biomes() -> void:
+	print("--- Test A0: Wilds forest pass — each biome carries its own ecology ---")
+	# Task 1 pins: all three zones emit biome-specific trees/undergrowth,
+	# relief mounds, atmosphere, and a landmark. Guards against regressing
+	# back to the 28-prop empty fields.
+	var zones = {
+		"hollow_wilds": ["sw_wi_tree_tall", "sw_wi_tree_broad", "sw_wi_tree_twisted"],
+		"ash_reaches": ["sw_wi_tree_charred", "sw_wi_tree_dead"],
+		"root_fen": ["sw_wi_tree_swamp", "sw_wi_tree_root"],
+	}
+	for z in zones:
+		var scene = load("res://scenes/world/%s_env.tscn" % z)
+		assert_true(scene is PackedScene, "%s_env loads as a PackedScene" % z)
+		var env = scene.instantiate()
+		_tree.root.add_child(env)
+		var tree_count := 0
+		var under_count := 0
+		var mound_count := 0
+		var landmark_count := 0
+		for band in ["FringeN", "FringeS", "FringeE", "FringeW", "Mid", "Deep", "BreachScar"]:
+			var g = env.get_node_or_null(band)
+			if g == null:
+				continue
+			for c in g.get_children():
+				if c.name.begins_with("WiTree"):
+					tree_count += 1
+				elif c.name.begins_with("WiUnder"):
+					under_count += 1
+				elif c.name.begins_with("WiMound"):
+					mound_count += 1
+				elif c.name.begins_with("WiLandmark"):
+					landmark_count += 1
+		assert_true(tree_count >= 6, "%s has real tree variety (%d trees)" % [z, tree_count])
+		assert_true(under_count >= 8, "%s has undergrowth clusters (%d)" % [z, under_count])
+		assert_true(mound_count >= 3, "%s has terrain relief (%d mounds)" % [z, mound_count])
+		assert_true(landmark_count >= 1, "%s has a landmark (%d)" % [z, landmark_count])
+		for asset in zones[z]:
+			assert_true(_scene_text_has(scene, asset), "%s references %s" % [z, asset])
+		assert_true(env.get_node_or_null("WildsAtmosphere") != null, "%s has an atmosphere layer" % z)
+		_tree.root.remove_child(env)
+		env.free()
+	print("forest pass: all three wilds carry biome-specific ecology")
+
+static func _scene_text_has(scene: PackedScene, needle: String) -> bool:
+	# .tscn is plain text — check the resource path is referenced before load.
+	var path = "res://scenes/world/" + scene.resource_path.get_file()
+	if FileAccess.file_exists(path):
+		return FileAccess.get_file_as_string(path).contains(needle)
+	return false
 
 static func test_env_scene_structure() -> void:
 	print("--- Test A1: hollow_wilds_env loads with radial bands + boundary collision ---")

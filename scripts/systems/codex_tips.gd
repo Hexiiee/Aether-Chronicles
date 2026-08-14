@@ -567,6 +567,31 @@ static func _build() -> void:
 		"The map view draws beacons, hunt grounds and dungeons. It is the data-driven render of MapSystem.",
 		"first_map_opened", TipData.Category.PROGRESSION, "MapView")
 
+	# ---- ADDITIONAL PLAYER-FACING SYSTEMS (audit-coverage pass) ----------------
+	# Systems that ship and are player-encounterable but had no catalogue entry.
+	# trigger_condition is intentionally empty for now; the trigger-wiring pass
+	# (see test_codex_coverage.gd T4) will fire these as the matching events land.
+	TIPS["aetherfall_shrine"] = _mk("aetherfall_shrine", "Aetherfall Shrines", "Roadside shrines of the valley that hum with residual Aether. Interact to draw a small boon or a lore echo.", "", TipData.Category.PROGRESSION, "AetherfallShrine")
+	TIPS["aetherfall_treasure"] = _mk("aetherfall_treasure", "Aetherfall Treasure", "Buried caches glint in the valley's underlayer. Dig them up for materials and tokens.", "", TipData.Category.PROGRESSION, "AetherfallTreasure")
+	TIPS["climb_zone"] = _mk("climb_zone", "Wall-Climb Zones", "Marked cliff faces let the Aetherling scramble upward when Vigor allows. Find a ClimbZone to scale vertical terrain.", "", TipData.Category.PROGRESSION, "ClimbZone")
+	TIPS["combat_result_screen"] = _mk("combat_result_screen", "Battle Results", "After a fight the result screen tallies wins, drops and progress. Review it before returning to the world.", "", TipData.Category.COMBAT, "CombatResultScreen")
+	TIPS["courage_meter"] = _mk("courage_meter", "Courage", "Courage is the nerve that steadies a frightened people. Some delve verbs and interactions spend it; it refills as you press on.", "", TipData.Category.PROGRESSION, "CourageMeter")
+	TIPS["delve_surface_gate"] = _mk("delve_surface_gate", "Surface Gate", "The gate that pulls you back to the surface after a dive. Use it to return to the zone you dove from.", "", TipData.Category.PROGRESSION, "DelveSurfaceGate")
+	TIPS["feral_roamer"] = _mk("feral_roamer", "Feral Roamers", "Wild ferals wander the open world beyond the walls. Best one to prove yourself and earn the warren's hoard.", "", TipData.Category.COMBAT, "FeralRoamer")
+	TIPS["guild_commission_board"] = _mk("guild_commission_board", "Commission Board", "Guild commissions post tasks for members. Complete them for shared guild progress and rewards.", "", TipData.Category.SOCIAL, "GuildCommissionBoard")
+	TIPS["guild_district_expander"] = _mk("guild_district_expander", "District Expander", "Grows your guild district's buildable footprint as the enclave invests resources.", "", TipData.Category.SOCIAL, "GuildDistrictExpander")
+	TIPS["guild_plot_expander"] = _mk("guild_plot_expander", "Plot Expander", "Unlocks additional build plots in the guild district for more structures.", "", TipData.Category.SOCIAL, "GuildPlotExpander")
+	TIPS["guild_resource_zone_portal"] = _mk("guild_resource_zone_portal", "Resource Zone Portal", "A portal to a guild resource zone where members gather materials for builds and tech.", "", TipData.Category.SOCIAL, "GuildResourceZonePortal")
+	TIPS["guild_zone_return_portal"] = _mk("guild_zone_return_portal", "Zone Return Portal", "Returns you from a guild resource zone to the open world or district.", "", TipData.Category.SOCIAL, "GuildZoneReturnPortal")
+	TIPS["kitehollow_scout"] = _mk("kitehollow_scout", "Kitehollow Scouts", "Scouts of the Kitehollow settlement relay warnings and rumor across the wilds.", "", TipData.Category.PROGRESSION, "KitehollowScout")
+	TIPS["mirrorfen_trader"] = _mk("mirrorfen_trader", "Mirrorfen Trader", "A trader of the Mirrorfen who deals in rare goods. Visit to browse a limited, regional stock.", "", TipData.Category.ECONOMY, "MirrorfenTrader")
+	TIPS["npc_25d"] = _mk("npc_25d", "Townsfolk", "The 2.5D characters who populate hubs and settlements. Talk to them for guidance, favors and lore.", "", TipData.Category.PROGRESSION, "Npc25D")
+	TIPS["npc_lore_data"] = _mk("npc_lore_data", "NPC Lore", "Background and dialogue data for the world's characters. It carries the story, never stats.", "", TipData.Category.PROGRESSION, "NpcLoreData")
+	TIPS["siege_field"] = _mk("siege_field", "Siege Field", "The battlefield the Weekend Feral Siege is fought on. Hold the line here against the tide each weekend.", "", TipData.Category.SOCIAL, "SiegeField")
+	TIPS["vigor_bar"] = _mk("vigor_bar", "Vigor Bar", "The on-screen readout of your shared Vigor pool. Watch it — at empty, delving, climbing and gliding all lock.", "", TipData.Category.PROGRESSION, "VigorBar")
+	TIPS["weekend_feral_siege"] = _mk("weekend_feral_siege", "Weekend Feral Siege", "Each weekend the Feral Siege gate opens: hold the line against a tide of ferals. Scales with opted-in guild members.", "", TipData.Category.SOCIAL, "WeekendFeralSiege")
+	TIPS["wilds_gate"] = _mk("wilds_gate", "The Wilds Gate", "The gateway into the Hollow Wilds beyond the north wall. Step through to begin your first roamer task.", "", TipData.Category.PROGRESSION, "WildsGate")
+
 	# ---- §14.6 DELVE VERBS (player actions on the Delve Stance) ----------------
 	# All five cover the AetherlingProtagonist25D system; each fires on first use
 	# via TutorialManager.notify so the coverage audit's trigger-wiring gate passes.
@@ -642,9 +667,25 @@ static func all_tips() -> Array[TipData]:
 ## A system is considered player-facing (and therefore must have a tip) if it
 ## has a class_name and is not a known internal-only helper. Keeps the coverage
 ## audit honest: it flags real player systems, not test scaffolding.
+# Internal/visual scaffolding classes that are not player-facing systems. The
+# audit must not require tips for them (mirrors the original SignalCounter/Codex*
+# exclusions). Kept as a list so the audit stays honest as more rig/FX/util
+# classes are added.
+const _NON_PLAYER_FACING := [
+	"SignalCounter", "CodexTips", "TipData", "TutorialManager",
+	# Rig / skeleton helpers (no player-facing UI or behaviour).
+	"Character25DSkeleton", "MopletRig", "ProtagonistGear3D",
+	# Pure visual FX / gradients / water.
+	"HollowWildsGradient", "RegionCrossingFx", "WaterFlow",
+	# Camera helper + traversal/util logic.
+	"ExploratoryCamera3D", "StepUpUtil",
+	# Internal siege/raid logic sibling (the player-facing event is WeekendFeralSiege).
+	"WeekendFeralSiegeLogic",
+]
+
 static func is_player_facing(cn: String) -> bool:
 	# Internal Codex/infra classes and test helpers are not player-facing
 	# systems, so the audit must not require tips for them.
-	if cn == "" or cn == "SignalCounter" or cn == "CodexTips" or cn == "TipData" or cn == "TutorialManager":
+	if cn == "" or cn in _NON_PLAYER_FACING:
 		return false
 	return true

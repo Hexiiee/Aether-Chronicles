@@ -95,3 +95,39 @@ offset_top = 10.0
 offset_right = 1600.0
 offset_bottom = 50.0
 text = "End Turn"
+
+[node name="TurnBanner" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.0
+anchor_right = 0.5
+anchor_bottom = 0.0
+offset_left = -360.0
+offset_top = 92.0
+offset_right = 360.0
+offset_bottom = 150.0
+mouse_filter = 2
+
+[node name="Backdrop" type="ColorRect" parent="TurnBanner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.06, 0.09, 0.15, 0.82)
+
+[node name="BannerLabel" type="Label" parent="TurnBanner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 4.0
+offset_right = -12.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "YOUR TURN — tap a hero, then an enemy"
+horizontal_alignment = 1
+vertical_alignment = 1

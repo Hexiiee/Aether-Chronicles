@@ -38,9 +38,13 @@ const ZONE_SHOTS := {
 		{"name": "w3_deep_ring", "pos": Vector3(16, 0, -16)},
 		{"name": "w4_breach_scar", "pos": Vector3(0, 0, -4)},
 		{"name": "w5_roamer_encounter", "pos": Vector3(20, 0, -10)},
-		{"name": "w6_scale_moplet", "pos": Vector3(10, 0, -44)},
+		{"name": "w6_forest_vista", "pos": Vector3(24, 0, 10)},
 		{"name": "w7_pool_ford", "pos": Vector3(16, 0, 12)},
 		{"name": "w8_stream_spring", "pos": Vector3(-20, 0, 46)},
+		{"name": "w9_forest_heart", "pos": Vector3(-28, 0, 26)},
+		{"name": "w10_mushroom_grove", "pos": Vector3(-18, 0, -8)},
+		{"name": "w11_mushroom_circle", "pos": Vector3(18, 0, -2)},
+		{"name": "w12_relief_hillock", "pos": Vector3(12, 0, 30)},
 	],
 	"ash_reaches": [
 		{"name": "a1_entry_north", "pos": Vector3(0, 0, -46)},
@@ -48,7 +52,10 @@ const ZONE_SHOTS := {
 		{"name": "a3_deep_ring", "pos": Vector3(16, 0, -16)},
 		{"name": "a4_breach_scar", "pos": Vector3(0, 0, -4)},
 		{"name": "a5_roamer_encounter", "pos": Vector3(20, 0, -10)},
-		{"name": "a6_scale_moplet", "pos": Vector3(10, 0, -44)},
+		{"name": "a6_ash_field_west", "pos": Vector3(-20, 0, 18)},
+		{"name": "a7_charred_heart", "pos": Vector3(-26, 0, -10)},
+		{"name": "a8_ash_field", "pos": Vector3(0, 0, 30)},
+		{"name": "a9_dead_grass_circle", "pos": Vector3(14, 0, 22)},
 	],
 	"root_fen": [
 		{"name": "f1_entry_south", "pos": Vector3(0, 0, 46)},
@@ -56,7 +63,10 @@ const ZONE_SHOTS := {
 		{"name": "f3_deep_ring", "pos": Vector3(16, 0, -16)},
 		{"name": "f4_breach_scar", "pos": Vector3(0, 0, -4)},
 		{"name": "f5_roamer_encounter", "pos": Vector3(20, 0, -10)},
-		{"name": "f6_scale_moplet", "pos": Vector3(10, 0, -44)},
+		{"name": "f6_fen_root_grove", "pos": Vector3(-14, 0, 24)},
+		{"name": "f7_root_cathedral", "pos": Vector3(26, 0, 26)},
+		{"name": "f8_reed_ring", "pos": Vector3(13, 0, 11)},
+		{"name": "f9_swamp_edge", "pos": Vector3(-24, 0, 8)},
 	],
 }
 
@@ -129,19 +139,46 @@ func _call() -> void:
 		get_tree().quit(1)
 		return
 
-	# Suppress combat for the capture: roamers chase but never touch-fight.
+	# Suppress combat AND movement for the capture: roamers are parked out of
+	# sight (far corners) so they never photobomb a frame or chase the shot.
+	# patrol_points are ABSOLUTE world positions, so clearing them stops the
+	# walk-back that would otherwise drag a feral into the camera mid-shot.
 	var roamers := wilds.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/Roamers")
 	if roamers != null:
-		for r in roamers.get_children():
+		for i in roamers.get_child_count():
+			var r: Node3D = roamers.get_child(i)
 			r.set("contact_radius", 0.0)
-			r.set("aggro_radius", 8.0)
+			r.set("aggro_radius", 0.0)
+			r.set("patrol_points", [])
+			r.set("world_height", 0.0)
+			r.global_position = Vector3(-40.0 - i * 4.0, r.global_position.y, 40.0 + i * 4.0)
 
 	await get_tree().create_timer(0.6).timeout  # let the spawn camera settle
+	var cam: Camera3D = wilds.get_node_or_null("SubViewportContainer/SubViewport/World3DStage/Camera3D") as Camera3D
 	for shot in ZONE_SHOTS[_zone]:
 		prot.global_position = shot["pos"]
 		prot.set_physics_process(false)
 		(prot as CharacterBody3D).velocity = Vector3.ZERO
-		await get_tree().create_timer(1.2).timeout
+		# Snap the follow camera to its SETTLED rig pose instead of capturing
+		# mid-lerp (the lerp swing can point the lens at the north wall and
+		# produce timing-dependent dark frames). The rig pose is static between
+		# shots (no input in capture), so the settled pose is deterministic.
+		if cam != null and cam.has_method("get_yaw"):
+			var yaw: float = cam.get_yaw()
+			var pitch: float = cam.get_pitch()
+			var dist: float = cam.get_distance()
+			var aim: float = cam.get("aim_height") if cam.get("aim_height") != null else 0.9
+			var horiz := cos(pitch) * dist
+			var desired := prot.global_position + Vector3(sin(yaw) * horiz, sin(pitch) * dist, cos(yaw) * horiz)
+			cam.global_position = desired
+			cam.look_at(prot.global_position + Vector3(0, aim, 0), Vector3.UP)
+			# Freeze the follow rig so it cannot drift back into a mid-lerp
+			# pose before the capture (deterministic settled framing).
+			cam.set_process(false)
+			cam.set_physics_process(false)
+		await get_tree().create_timer(0.25).timeout
+		if cam != null:
+			print("WILDS_CAPTURE: cam for " + str(shot["name"]) + " at " + str(cam.global_position))
 		await RenderingServer.frame_post_draw
 		var img: Image = sub.get_texture().get_image()
 		if img.is_empty():

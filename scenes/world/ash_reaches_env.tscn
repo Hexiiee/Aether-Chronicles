@@ -1,4 +1,4 @@
-[gd_scene load_steps=97 format=3]
+[gd_scene load_steps=111 format=3]
 
 [ext_resource type="PackedScene" uid="uid://dj7gwujsj102c" path="res://assets/stonewarren_kit/sw_ember_vent.glb" id="1_sw_ember_vent"]
 [ext_resource type="PackedScene" uid="uid://dnv44hce1kuvv" path="res://assets/stonewarren_kit/sw_flora_fallen_leaf.glb" id="2_sw_flora_fallen_leaf"]
@@ -11,6 +11,11 @@
 [ext_resource type="PackedScene" uid="uid://d0buxplqdhje8" path="res://assets/stonewarren_kit/sw_terrain_loam_6x6.glb" id="9_sw_terrain_loam_6x6"]
 [ext_resource type="PackedScene" uid="uid://clvs40xmlus08" path="res://assets/stonewarren_kit/sw_vertical_cliff_climbable.glb" id="10_sw_vertical_cliff_climbable"]
 [ext_resource type="PackedScene" uid="uid://byubooftgcaex" path="res://assets/stonewarren_kit/sw_vertical_root_wall.glb" id="11_sw_vertical_root_wall"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_grass_dead.glb" id="12_sw_wi_grass_dead"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_rock_ash.glb" id="13_sw_wi_rock_ash"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_shrub_ash.glb" id="14_sw_wi_shrub_ash"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_tree_charred.glb" id="15_sw_wi_tree_charred"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_tree_dead.glb" id="16_sw_wi_tree_dead"]
 [ext_resource type="Script" path="res://scripts/world/wilds_gradient.gd" id="wilds_gradient"]
 [ext_resource type="Script" path="res://scripts/world/water_flow.gd" id="water_flow"]
 
@@ -174,6 +179,27 @@ size = Vector3(2.2, 0.6, 2.2)
 size = Vector3(1, 0.5, 1)
 [sub_resource type="BoxShape3D" id="BoxShape_DPool"]
 size = Vector3(7, 0.4, 2.45)
+[sub_resource type="BoxMesh" id="MoundMesh_1"]
+size = Vector3(4.5, 1.1, 4.5)
+[sub_resource type="StandardMaterial3D" id="MoundMat_1"]
+albedo_color = Color(0.45, 0.4, 0.32, 1)
+roughness = 0.95
+[sub_resource type="BoxShape3D" id="MoundShape_1"]
+size = Vector3(4.5, 1.1, 4.5)
+[sub_resource type="BoxMesh" id="MoundMesh_2"]
+size = Vector3(4.95, 1.21, 4.95)
+[sub_resource type="StandardMaterial3D" id="MoundMat_2"]
+albedo_color = Color(0.45, 0.4, 0.32, 1)
+roughness = 0.95
+[sub_resource type="BoxShape3D" id="MoundShape_2"]
+size = Vector3(4.95, 1.21, 4.95)
+[sub_resource type="BoxMesh" id="MoundMesh_3"]
+size = Vector3(4.05, 0.99, 4.05)
+[sub_resource type="StandardMaterial3D" id="MoundMat_3"]
+albedo_color = Color(0.45, 0.4, 0.32, 1)
+roughness = 0.95
+[sub_resource type="BoxShape3D" id="MoundShape_3"]
+size = Vector3(4.05, 0.99, 4.05)
 
 [sub_resource type="StandardMaterial3D" id="WaterMat_Pool"]
 albedo_color = Color(0.1, 0.16, 0.13, 1)
@@ -1158,6 +1184,71 @@ transform = Transform3D(-1.5975, 0, 0.5814, 0, 1.7, 0, -0.5814, 0, -1.5975, 0, 0
 [node name="Shape" type="CollisionShape3D" parent="Mid/Boulder2"]
 transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, 0, 0.4, 0)
 shape = SubResource("BoxShape_Boulder")
+[node name="WiTree1" parent="Mid" instance=ExtResource("15_sw_wi_tree_charred")]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 32, 0, -16)
+[node name="WiTree2" parent="Mid" instance=ExtResource("16_sw_wi_tree_dead")]
+transform = Transform3D(-0.9526, 0, -0.55, 0, 1.1, 0, 0.55, 0, -0.9526, -34, 0, -20)
+[node name="WiTree3" parent="Mid" instance=ExtResource("15_sw_wi_tree_charred")]
+transform = Transform3D(-0.7794, 0, 0.45, 0, 0.9, 0, -0.45, 0, -0.7794, 36, 0, 18)
+[node name="WiTree4" parent="Mid" instance=ExtResource("16_sw_wi_tree_dead")]
+transform = Transform3D(0.766, 0, 0.6428, 0, 1, 0, -0.6428, 0, 0.766, -38, 0, 22)
+[node name="WiTree5" parent="Mid" instance=ExtResource("15_sw_wi_tree_charred")]
+transform = Transform3D(0.425, 0, -0.7361, 0, 0.85, 0, 0.7361, 0, 0.425, -30, 0, -38)
+[node name="WiTree6" parent="Mid" instance=ExtResource("16_sw_wi_tree_dead")]
+transform = Transform3D(-0.9, 0, 0, 0, 0.9, 0, 0, 0, -0.9, 26, 0, 26)
+[node name="WiUnder1" parent="Mid" instance=ExtResource("14_sw_wi_shrub_ash")]
+transform = Transform3D(0.45, 0, -0.7794, 0, 0.9, 0, 0.7794, 0, 0.45, 33.5, 0, -17.5)
+[node name="WiUnder2" parent="Mid" instance=ExtResource("14_sw_wi_shrub_ash")]
+transform = Transform3D(-0.85, 0, 0, 0, 0.85, 0, 0, 0, -0.85, -35.5, 0, -21.5)
+[node name="WiUnder3" parent="Mid" instance=ExtResource("14_sw_wi_shrub_ash")]
+transform = Transform3D(-0.3249, 0, 0.8927, 0, 0.95, 0, -0.8927, 0, -0.3249, 37.5, 0, 16.5)
+[node name="WiUnder4" parent="Mid" instance=ExtResource("14_sw_wi_shrub_ash")]
+transform = Transform3D(0.8457, 0, -0.3078, 0, 0.9, 0, 0.3078, 0, 0.8457, -39.5, 0, 20.5)
+[node name="WiUnder5" parent="Mid" instance=ExtResource("14_sw_wi_shrub_ash")]
+transform = Transform3D(-0.5464, 0, -0.6511, 0, 0.85, 0, 0.6511, 0, -0.5464, 27.5, 0, 24.5)
+[node name="WiUnder6" parent="Mid" instance=ExtResource("12_sw_wi_grass_dead")]
+transform = Transform3D(0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, 0.766, 30.5, 0, -14.5)
+[node name="WiUnder7" parent="Mid" instance=ExtResource("12_sw_wi_grass_dead")]
+transform = Transform3D(-0.7794, 0, -0.45, 0, 0.9, 0, 0.45, 0, -0.7794, -32.5, 0, -18.5)
+[node name="WiUnder8" parent="Mid" instance=ExtResource("12_sw_wi_grass_dead")]
+transform = Transform3D(-0.1736, 0, 0.9848, 0, 1, 0, -0.9848, 0, -0.1736, 34.5, 0, 16.5)
+[node name="WiUnder9" parent="Mid" instance=ExtResource("12_sw_wi_grass_dead")]
+transform = Transform3D(0.7794, 0, -0.45, 0, 0.9, 0, 0.45, 0, 0.7794, -36.5, 0, 20.5)
+[node name="WiUnder10" parent="Mid" instance=ExtResource("12_sw_wi_grass_dead")]
+transform = Transform3D(-0.7277, 0, -0.6106, 0, 0.95, 0, 0.6106, 0, -0.7277, 24.5, 0, -22.5)
+[node name="WiUnder11" parent="Mid" instance=ExtResource("13_sw_wi_rock_ash")]
+transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, 28, 0, -28)
+[node name="WiUnder12" parent="Mid" instance=ExtResource("13_sw_wi_rock_ash")]
+transform = Transform3D(-0.6894, 0, 0.5785, 0, 0.9, 0, -0.5785, 0, -0.6894, -30, 0, 28)
+[node name="WiLandmark1" parent="Mid" instance=ExtResource("15_sw_wi_tree_charred")]
+transform = Transform3D(0, 0, -2.4, 0, 2.4, 0, 2.4, 0, 0, -26, 0, -10)
+[node name="WiMound1" type="StaticBody3D" parent="Mid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 30)
+[node name="Mesh" type="MeshInstance3D" parent="Mid/WiMound1"]
+mesh = SubResource("MoundMesh_1")
+surface_material_override/0 = SubResource("MoundMat_1")
+position = Vector3(0, 0.55, 0)
+[node name="Shape" type="CollisionShape3D" parent="Mid/WiMound1"]
+shape = SubResource("MoundShape_1")
+position = Vector3(0, 0.55, 0)
+[node name="WiMound2" type="StaticBody3D" parent="Mid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -34)
+[node name="Mesh" type="MeshInstance3D" parent="Mid/WiMound2"]
+mesh = SubResource("MoundMesh_2")
+surface_material_override/0 = SubResource("MoundMat_2")
+position = Vector3(0, 0.605, 0)
+[node name="Shape" type="CollisionShape3D" parent="Mid/WiMound2"]
+shape = SubResource("MoundShape_2")
+position = Vector3(0, 0.605, 0)
+[node name="WiMound3" type="StaticBody3D" parent="Mid"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0, -6)
+[node name="Mesh" type="MeshInstance3D" parent="Mid/WiMound3"]
+mesh = SubResource("MoundMesh_3")
+surface_material_override/0 = SubResource("MoundMat_3")
+position = Vector3(0, 0.495, 0)
+[node name="Shape" type="CollisionShape3D" parent="Mid/WiMound3"]
+shape = SubResource("MoundShape_3")
+position = Vector3(0, 0.495, 0)
 
 [node name="Deep" type="Node3D" parent="."]
 [node name="Loam_6_5" parent="Deep" instance=ExtResource("9_sw_terrain_loam_6x6")]
@@ -1403,6 +1494,20 @@ shape = SubResource("BoxShape_DPool")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0.1, 14.025)
 [node name="Shape" type="CollisionShape3D" parent="Deep/DPoolColS"]
 shape = SubResource("BoxShape_DPool")
+[node name="WiTree7" parent="Deep" instance=ExtResource("15_sw_wi_tree_charred")]
+transform = Transform3D(-0.2907, 0, 0.7987, 0, 0.85, 0, -0.7987, 0, -0.2907, 22, 0, -24)
+[node name="WiTree8" parent="Deep" instance=ExtResource("16_sw_wi_tree_dead")]
+transform = Transform3D(0.6894, 0, -0.5785, 0, 0.9, 0, 0.5785, 0, 0.6894, -24, 0, 24)
+[node name="WiUnder13" parent="Deep" instance=ExtResource("13_sw_wi_rock_ash")]
+transform = Transform3D(0.4, 0, 0.6928, 0, 0.8, 0, -0.6928, 0, 0.4, 16, 0, -4)
+[node name="WiUnder14" parent="Deep" instance=ExtResource("13_sw_wi_rock_ash")]
+transform = Transform3D(0, 0, -0.85, 0, 0.85, 0, 0.85, 0, 0, -18, 0, 4)
+[node name="WiMicro1" parent="Deep" instance=ExtResource("12_sw_wi_grass_dead")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 22)
+[node name="WiMicro2" parent="Deep" instance=ExtResource("12_sw_wi_grass_dead")]
+transform = Transform3D(0, 0, -0.9, 0, 0.9, 0, 0.9, 0, 0, 15.2, 0, 23)
+[node name="WiMicro3" parent="Deep" instance=ExtResource("12_sw_wi_grass_dead")]
+transform = Transform3D(-0.95, 0, 0, 0, 0.95, 0, 0, 0, -0.95, 13.4, 0, 23.4)
 
 [node name="BreachScar" type="Node3D" parent="."]
 [node name="Loam_9_8" parent="BreachScar" instance=ExtResource("9_sw_terrain_loam_6x6")]
@@ -1445,6 +1550,21 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 8.5, 0, 2)
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -8.5, 0, -2)
 [node name="STwist" parent="BreachScar" instance=ExtResource("8_sw_root_weave_cluster")]
 transform = Transform3D(-0.9397, 0, 0.342, 0, 1, 0, -0.342, 0, -0.9397, 0, 0, -5.5)
+[node name="WiMicro4" parent="BreachScar" instance=ExtResource("13_sw_wi_rock_ash")]
+transform = Transform3D(1.2728, 0, -1.2728, 0, 1.8, 0, 1.2728, 0, 1.2728, 8, 0, 7)
+
+[node name="WildsAtmosphere" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+emitting = true
+amount = 36
+lifetime = 6.0
+spread = 85.0
+gravity = Vector3(0, -0.15, 0)
+initial_velocity_min = 0.2
+initial_velocity_max = 0.6
+scale_amount_min = 0.04
+scale_amount_max = 0.1
+color = Color(0.6, 0.58, 0.55, 0.4)
 
 [node name="Collision" type="Node3D" parent="."]
 [node name="ColWallN_0" type="StaticBody3D" parent="Collision"]

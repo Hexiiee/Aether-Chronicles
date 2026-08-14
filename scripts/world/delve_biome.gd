@@ -187,7 +187,15 @@ func _process(delta: float) -> void:
 	if camera_3d != null and protagonist != null:
 		var target := protagonist.global_position + HEAD_CAM_OFFSET
 		camera_3d.global_position = camera_3d.global_position.lerp(target, 6.0 * delta)
-		camera_3d.look_at(protagonist.global_position + Vector3(0, HEAD_AIM_HEIGHT, 0), Vector3(0, 1, 0))
+		# Guard against a degenerate basis: before the camera lerps off the
+		# protagonist's column, the look direction is near-vertical and parallel to
+		# `up`, so look_at() yields a zero-determinant basis (Godot prints
+		# "det == 0"). Skip those few frames; the previous orientation persists,
+		# which is strictly better than a garbage basis.
+		var aim := protagonist.global_position + Vector3(0, HEAD_AIM_HEIGHT, 0)
+		var to_aim := aim - camera_3d.global_position
+		if absf(to_aim.x) > 0.01 or absf(to_aim.z) > 0.01:
+			camera_3d.look_at(aim, Vector3(0, 1, 0))
 
 	if not _in_combat:
 		_check_interactions()

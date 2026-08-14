@@ -90,7 +90,13 @@ func _process(delta: float) -> void:
 	if camera_3d != null and protagonist != null:
 		var target := protagonist.global_position + Vector3(0, 4.0, 7.5)
 		camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
-		camera_3d.look_at(protagonist.global_position + Vector3(0, 0.9, 0), Vector3(0, 1, 0))
+		# Guard the look basis (see guild_district_world.gd): skip look_at when
+		# the camera is (near) directly above the aim to avoid a zero-determinant
+		# basis / "det == 0" engine assertion.
+		var _cam_aim := protagonist.global_position + Vector3(0, 0.9, 0)
+		var _cam_to := _cam_aim - camera_3d.global_position
+		if absf(_cam_to.x) > 0.01 or absf(_cam_to.z) > 0.01:
+			camera_3d.look_at(_cam_aim, Vector3(0, 1, 0))
 	_poll_interactables()
 	_refresh_dig_hud()
 	if _dialogue_timer > 0.0:

@@ -114,7 +114,13 @@ func _process(delta: float) -> void:
 		# Re-aim every frame so the camera pitches to the actual +Y4/+Z7.5
 		# offset (~28 deg) instead of keeping the stage's baked 18 deg basis.
 		# Without this the protagonist drifts toward the bottom of frame.
-		camera_3d.look_at(protagonist.global_position + Vector3(0, 0.9, 0), Vector3(0, 1, 0))
+		# Guard the look basis (see guild_district_world.gd): skip look_at when
+		# the camera is (near) directly above the aim to avoid a zero-determinant
+		# basis / "det == 0" engine assertion.
+		var _cam_aim := protagonist.global_position + Vector3(0, 0.9, 0)
+		var _cam_to := _cam_aim - camera_3d.global_position
+		if absf(_cam_to.x) > 0.01 or absf(_cam_to.z) > 0.01:
+			camera_3d.look_at(_cam_aim, Vector3(0, 1, 0))
 	_poll_interactables()
 	_tick_defense()
 	if _builder != null and _builder.is_in_build_mode():
@@ -380,7 +386,13 @@ func _begin_defense_camera() -> void:
 		protagonist.global_position = Vector3(4.0, 0.0, 6.0)
 	if camera_3d != null:
 		camera_3d.global_position = Vector3(10.0, 9.0, 16.0)
-		camera_3d.look_at(Vector3(0, 0.8, 6.0), Vector3(0, 1, 0))
+		# Guard the look basis (see guild_district_world.gd): skip look_at when
+		# the aim is (near) directly below the camera to avoid a zero-determinant
+		# basis / "det == 0" engine assertion.
+		var _cam_aim := Vector3(0, 0.8, 6.0)
+		var _cam_to := _cam_aim - camera_3d.global_position
+		if absf(_cam_to.x) > 0.01 or absf(_cam_to.z) > 0.01:
+			camera_3d.look_at(_cam_aim, Vector3(0, 1, 0))
 	if _defense_hud != null:
 		_defense_hud.visible = true
 		_sync_defense_visuals()

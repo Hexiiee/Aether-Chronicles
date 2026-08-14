@@ -672,6 +672,10 @@ func _update_tether(shoulder_pos: Vector3) -> void:
 	var dir := lantern_pos - shoulder_pos
 	var dist := dir.length()
 	if dist > 0.001:
-		tether_line.look_at(lantern_pos, Vector3.UP)
+		# Guard the look basis: a tether pointing straight up/down is parallel to
+		# up and look_at() builds a zero-determinant basis (Godot "det == 0").
+		# Skip the re-aim for those frames; the line keeps its prior orientation.
+		if absf(dir.x) > 0.01 or absf(dir.z) > 0.01:
+			tether_line.look_at(lantern_pos, Vector3.UP)
 		tether_line.rotation_degrees.x += 90.0 # Align cylinder height along dir
 		tether_line.scale = Vector3(1.0, dist, 1.0)

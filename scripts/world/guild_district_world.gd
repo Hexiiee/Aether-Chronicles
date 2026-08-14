@@ -72,7 +72,14 @@ func _process(delta: float) -> void:
 	if camera_3d != null and protagonist != null and _camera_follow_enabled:
 		var target := protagonist.global_position + Vector3(0, 4.0, 7.5)
 		camera_3d.global_position = camera_3d.global_position.lerp(target, 5.0 * delta)
-		camera_3d.look_at(protagonist.global_position + Vector3(0, 0.9, 0), Vector3(0, 1, 0))
+		# Guard the look basis: when the camera ends up (nearly) directly above
+		# the aim point the look direction is parallel to up and look_at() builds
+		# a zero-determinant basis (Godot prints "det == 0"). Skip those frames;
+		# the previous orientation persists (benign, no visual break).
+		var _cam_aim := protagonist.global_position + Vector3(0, 0.9, 0)
+		var _cam_to := _cam_aim - camera_3d.global_position
+		if absf(_cam_to.x) > 0.01 or absf(_cam_to.z) > 0.01:
+			camera_3d.look_at(_cam_aim, Vector3(0, 1, 0))
 	_poll_interactables()
 
 

@@ -10,11 +10,13 @@ class_name CombatUI
 @onready var log_label: Label = $"../BottomPanel/LogLabel"
 @onready var auto_fight_button: Button = $"../BottomPanel/AutoFightButton"
 @onready var end_turn_button: Button = $"../BottomPanel/EndTurnButton"
-# Player-turn prompt banner (added under HUD in combat_arena_25d.tscn). Shown
-# only while the player must pick an attacker + target, so the turn-in-progress
-# state reads clearly instead of looking frozen. Resolve defensively: the D3
-# arena (combat_arena.tscn) reuses this same script but has no TurnBanner node,
-# so a bare $"../TurnBanner" would spam "Node not found" every combat there.
+# Player-turn prompt banner (TurnBanner + BannerLabel) added under the shared
+# HUD in BOTH combat hosts — combat_arena_25d.tscn (HUD parent) and
+# combat_arena.tscn (D3/delve arena, parented at root). Shown only while the
+# player must pick an attacker + target, so the turn-in-progress state reads
+# clearly instead of looking frozen. Still resolved defensively: any host scene
+# that omits the node simply skips the banner instead of spamming "Node not
+# found" every combat.
 @onready var turn_banner: Control = get_node_or_null("../TurnBanner")
 @onready var banner_label: Label = get_node_or_null("../TurnBanner/BannerLabel")
 

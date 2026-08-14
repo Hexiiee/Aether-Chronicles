@@ -40,6 +40,12 @@ layout_mode = 2
 text = "Element"
 horizontal_alignment = 1
 
+[node name="StarsLabel" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "★"
+horizontal_alignment = 1
+visible = false
+
 [node name="GearRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
 alignment = 1

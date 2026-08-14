@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://cu7cl1h0ipbrl" path="res://scripts/ui/element_grid.gd" id="2_grid"]
 [ext_resource type="PackedScene" path="res://scenes/ui/featured_hero_card.tscn" id="3_fhc"]
 [ext_resource type="Script" uid="uid://cuqemq8ggpm4t" path="res://scripts/ui/menu_showcase.gd" id="4_show"]
+[ext_resource type="Texture2D" uid="uid://cskygrad0001" path="res://assets/ui/sky_gradient.tres" id="5_sky"]
 
 [node name="Main" type="Control" unique_id=1044890910]
 layout_mode = 3
@@ -14,14 +15,16 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="." unique_id=646422460]
+[node name="Background" type="TextureRect" parent="." unique_id=646422460]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.05, 0.04, 0.1, 1)
+texture = ExtResource("5_sky")
+expand_mode = 1
+stretch_mode = 4
 
 [node name="BgGradient" type="ColorRect" parent="." unique_id=1563343920]
 layout_mode = 1
@@ -39,6 +42,10 @@ offset_right = 1920.0
 offset_bottom = 96.0
 text = "AETHERIAL CHRONICLES"
 horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.95, 0.8, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.03, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 60
 
 [node name="SubtitleLabel" type="Label" parent="." unique_id=1646285964]
 layout_mode = 0
@@ -232,3 +239,4 @@ horizontal_alignment = 0
 autowrap_mode = 2
 theme_override_colors/font_color = Color(0.6, 1, 0.6, 1)
 theme_override_font_sizes/font_size = 14
+

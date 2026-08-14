@@ -21,6 +21,10 @@ class_name ElementDiscoveryNotification
 @onready var stats_label: Label = $Panel/Margin/VBox/StatsLabel
 @onready var panel: PanelContainer = $Panel
 @onready var animation: AnimationPlayer = $AnimationPlayer
+# Full-screen key-art backdrop shown behind the popup during a discovery. The
+# reveal animation fades Banner + Scrim in (see element_discovery_notification.tscn).
+@onready var banner: TextureRect = $Banner
+@onready var scrim: ColorRect = $Scrim
 
 ## Fallback glyph size when an element has no icon PNG on disk. Keeps the panel
 ## from collapsing to a text-only strip.
@@ -53,6 +57,18 @@ func show_notification(element: ElementData.Element) -> void:
 		stats_label.text = _format_stats(element)
 		stats_label.add_theme_font_size_override("font_size", 16)
 		stats_label.add_theme_color_override("font_color", Color(0.72, 0.68, 0.62))
+
+	if banner:
+		# Full-screen element key-art behind the popup. KEEP_ASPECT_CENTERED
+		# letterboxes the 16:9 banner so it is never cropped; alpha is driven 0->1
+		# by the reveal animation. Loaded via Image so it works without a cached
+		# import (headless / first run); falls back silently if the art is missing.
+		var banner_path: String = ElementData.get_banner_path(element)
+		if banner_path != "" and FileAccess.file_exists(banner_path):
+			var img := Image.load_from_file(banner_path)
+			if img != null:
+				banner.texture = ImageTexture.create_from_image(img)
+		banner.modulate = Color(1, 1, 1, 0)
 
 	if panel:
 		# Give the popup a real backing plate instead of the default theme panel,

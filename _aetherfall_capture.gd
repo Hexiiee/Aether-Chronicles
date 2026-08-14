@@ -39,6 +39,10 @@ const SHOTS := [
 	{"name": "ae11_abandoned_camp", "pos": Vector3(-30, 0, -2), "cam": Vector3(-24, 3.2, 4), "look": Vector3(-34, 0.8, -3)},
 	# 12. Great oak + standing stones — the density landmarks south of the falls.
 	{"name": "ae12_great_oak", "pos": Vector3(5, 0, -12), "cam": Vector3(-4, 3.0, -4), "look": Vector3(7, 4, -15)},
+	# 13. Forest core (Checkpoint 4) — the dense east grove with undergrowth.
+	{"name": "ae13_forest_core", "pos": Vector3(15, 0, 40), "cam": Vector3(9, 2.6, 46), "look": Vector3(18, 3, 36)},
+	# 14. Ridge lookout (Checkpoint 4) — the new viewpoint rock over the valley.
+	{"name": "ae14_ridge_viewpoint", "pos": Vector3(46.5, 8, -23), "cam": Vector3(42, 10.2, -28), "look": Vector3(-4, 2, -14)},
 ]
 
 var _outdir := "C:/Users/joshu/3D Blending/aetherfall_capture"

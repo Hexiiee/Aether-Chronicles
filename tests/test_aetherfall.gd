@@ -290,6 +290,31 @@ func _scene_content(root: Node) -> void:
 			mtn_kinds[sil.scene_file_path] = true
 	_assert(mtn_kinds.size() >= 4,
 		"mountain horizon uses >= 4 distinct real forms (got %d)" % mtn_kinds.size())
+
+	# COMPOSITION (Checkpoint 4): ecological zones, framing, viewpoints,
+	# storytelling depth and delve-relationship hints are all present — the
+	# valley is composed, not merely filled.
+	_assert(env.get_node_or_null("EntryTreeL") != null, "entry composition frames the falls")
+	_assert(env.get_node_or_null("CoreOak1") != null
+		and env.get_node_or_null("CoreBush1") != null, "forest core densified (tree + undergrowth)")
+	_assert(env.get_node_or_null("EdgeTree1") != null, "forest edge thins toward the meadow")
+	_assert(env.get_node_or_null("RiverTree1") != null
+		and env.get_node_or_null("BankRock1") != null, "river ecology: river trees + bank rocks")
+	_assert(env.get_node_or_null("RiverLog") != null, "fallen log at the river bend")
+	_assert(env.get_node_or_null("ApproachRock1") != null, "mountain approach rock transition")
+	_assert(env.get_node_or_null("FallFrameRock1") != null, "waterfall basin framed in the foreground")
+	_assert(env.get_node_or_null("CascadeSide") != null, "secondary rock cascade beside the falls")
+	_assert(env.get_node_or_null("OakFlower1") != null
+		and env.get_node_or_null("OakRestStone") != null, "Great Oak scenic setting (flowers + rest stone)")
+	_assert(env.get_node_or_null("RidgeLookoutRock") != null, "ridge lookout viewpoint present")
+	_assert(env.get_node_or_null("AetherRoot1") != null, "aether-root hint ties surface to the Delve layer")
+	_assert(env.get_node_or_null("AetherFlower1") != null, "strange aether flowers at the shrine path")
+	_assert(env.get_node_or_null("FrameTree1") != null, "path framing pair present")
+	_assert(env.get_node_or_null("MushCircle1") != null
+		and env.get_node_or_null("CarvedRock") != null, "micro-discoveries: mushroom circle + carved rock")
+	_assert(env.get_node_or_null("Ruin/RuinVine1") != null, "ruin overgrowth story deepened")
+	_assert(env.get_node_or_null("AbandonedCamp/FallenLamp") != null, "camp story: fallen lamp detail")
+	_assert(env.get_node_or_null("Cave/CaveSpoil1") != null, "cave entrance reads as used (spoil piles)")
 	env.free()
 
 

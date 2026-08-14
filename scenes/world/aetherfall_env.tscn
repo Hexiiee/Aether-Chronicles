@@ -1,4 +1,4 @@
-[gd_scene load_steps=85 format=3]
+[gd_scene load_steps=89 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_rock_shale_cluster_a.glb" id="kit_5001"]
 [ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_rock_shale_cluster_b.glb" id="kit_5002"]
@@ -373,12 +373,40 @@ emission_enabled = true
 emission = Color(0.91, 0.64, 0.24, 1)
 emission_energy_multiplier = 1.2
 
-[sub_resource type="CylinderMesh" id="glow_5039"]
+[sub_resource type="StandardMaterial3D" id="wmat_1016"]
+albedo_color = Color(0.25, 0.42, 0.42, 0.75)
+roughness = 0.35
+emission_enabled = true
+emission = Color(0.08, 0.16, 0.14, 1)
+emission_energy_multiplier = 0.6
+transparency = 1
+
+[sub_resource type="QuadMesh" id="wf_1015"]
+size = Vector2(1.6, 2.4)
+material = SubResource("wmat_1016")
+
+[sub_resource type="TorusMesh" id="glow2_5039"]
+inner_radius = 0.10
+outer_radius = 0.30
+
+[sub_resource type="StandardMaterial3D" id="glow2mat_5040"]
+albedo_color = Color(0.55, 0.75, 0.95, 1)
+emission_enabled = true
+emission = Color(0.55, 0.75, 0.95, 1)
+emission_energy_multiplier = 1.4
+
+[sub_resource type="StandardMaterial3D" id="headmatc_5041"]
+albedo_color = Color(0.55, 0.75, 0.95, 1)
+emission_enabled = true
+emission = Color(0.55, 0.75, 0.95, 1)
+emission_energy_multiplier = 1.3
+
+[sub_resource type="CylinderMesh" id="glow_5042"]
 top_radius = 3.4
 bottom_radius = 3.4
 height = 0.12
 
-[sub_resource type="StandardMaterial3D" id="glowmat_5040"]
+[sub_resource type="StandardMaterial3D" id="glowmat_5043"]
 albedo_color = Color(0.55, 0.75, 0.95, 1)
 emission_enabled = true
 emission = Color(0.55, 0.75, 0.95, 1)
@@ -1522,6 +1550,576 @@ transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -25, 0, -30.5)
 [node name="CaveMush" parent="Cave" instance=ExtResource("kit_5006")]
 transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -14.5, 0, -30)
 
+[node name="CoreOak1" parent="." instance=ExtResource("kit_5018")]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, 15.0, 0, 42.0)
+rotation_degrees = Vector3(0, 10, 0)
+
+[node name="CoreBush1" parent="." instance=ExtResource("kit_5014")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 16.7, 0, 43.4)
+rotation_degrees = Vector3(0, 50, 0)
+
+[node name="CoreGrass1" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 13.5, 0, 43.0)
+rotation_degrees = Vector3(0, 140, 0)
+
+[node name="CoreMush1" parent="." instance=ExtResource("kit_5006")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 15.9, 0, 40.3)
+rotation_degrees = Vector3(0, 220, 0)
+
+[node name="CoreOak2" parent="." instance=ExtResource("kit_5019")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -16.0, 0, 43.0)
+rotation_degrees = Vector3(0, 70, 0)
+
+[node name="CoreBush2" parent="." instance=ExtResource("kit_5014")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -14.3, 0, 44.4)
+rotation_degrees = Vector3(0, 110, 0)
+
+[node name="CoreGrass2" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -17.5, 0, 44.0)
+rotation_degrees = Vector3(0, 200, 0)
+
+[node name="CoreMush2" parent="." instance=ExtResource("kit_5006")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -15.1, 0, 41.3)
+rotation_degrees = Vector3(0, 280, 0)
+
+[node name="CoreRoot2" parent="." instance=ExtResource("kit_5003")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -17.9, 0, 41.7)
+rotation_degrees = Vector3(0, 370, 0)
+
+[node name="CoreOak3" parent="." instance=ExtResource("kit_5020")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 20.0, 0, 38.0)
+rotation_degrees = Vector3(0, 120, 0)
+
+[node name="CoreBush3" parent="." instance=ExtResource("kit_5014")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 21.7, 0, 39.4)
+rotation_degrees = Vector3(0, 160, 0)
+
+[node name="CoreGrass3" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 18.5, 0, 39.0)
+rotation_degrees = Vector3(0, 250, 0)
+
+[node name="CoreMush3" parent="." instance=ExtResource("kit_5006")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 20.9, 0, 36.3)
+rotation_degrees = Vector3(0, 330, 0)
+
+[node name="CoreOak4" parent="." instance=ExtResource("kit_5018")]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -20.0, 0, 36.0)
+rotation_degrees = Vector3(0, 160, 0)
+
+[node name="CoreBush4" parent="." instance=ExtResource("kit_5014")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -18.3, 0, 37.4)
+rotation_degrees = Vector3(0, 200, 0)
+
+[node name="CoreGrass4" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -21.5, 0, 37.0)
+rotation_degrees = Vector3(0, 290, 0)
+
+[node name="CoreMush4" parent="." instance=ExtResource("kit_5006")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -19.1, 0, 34.3)
+rotation_degrees = Vector3(0, 370, 0)
+
+[node name="CoreRoot4" parent="." instance=ExtResource("kit_5003")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -21.9, 0, 34.7)
+rotation_degrees = Vector3(0, 460, 0)
+
+[node name="CoreOak5" parent="." instance=ExtResource("kit_5021")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 17.0, 0, 33.0)
+rotation_degrees = Vector3(0, 210, 0)
+
+[node name="CoreBush5" parent="." instance=ExtResource("kit_5014")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 18.7, 0, 34.4)
+rotation_degrees = Vector3(0, 250, 0)
+
+[node name="CoreGrass5" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 15.5, 0, 34.0)
+rotation_degrees = Vector3(0, 340, 0)
+
+[node name="CoreMush5" parent="." instance=ExtResource("kit_5006")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 17.9, 0, 31.3)
+rotation_degrees = Vector3(0, 420, 0)
+
+[node name="CoreOak6" parent="." instance=ExtResource("kit_5022")]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, -14.0, 0, 32.0)
+rotation_degrees = Vector3(0, 260, 0)
+
+[node name="CoreBush6" parent="." instance=ExtResource("kit_5014")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -12.3, 0, 33.4)
+rotation_degrees = Vector3(0, 300, 0)
+
+[node name="CoreGrass6" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -15.5, 0, 33.0)
+rotation_degrees = Vector3(0, 390, 0)
+
+[node name="CoreMush6" parent="." instance=ExtResource("kit_5006")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -13.1, 0, 30.3)
+rotation_degrees = Vector3(0, 470, 0)
+
+[node name="CoreRoot6" parent="." instance=ExtResource("kit_5003")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -15.9, 0, 30.7)
+rotation_degrees = Vector3(0, 560, 0)
+
+[node name="EdgeTree1" parent="." instance=ExtResource("kit_5021")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 11.0, 0, 36.0)
+rotation_degrees = Vector3(0, 45, 0)
+
+[node name="EdgeTree2" parent="." instance=ExtResource("kit_5021")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, -11.0, 0, 37.0)
+rotation_degrees = Vector3(0, 100, 0)
+
+[node name="EntryTreeL" parent="." instance=ExtResource("kit_5021")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -6.5, 0, 50.0)
+rotation_degrees = Vector3(0, 30, 0)
+
+[node name="EntryTreeR" parent="." instance=ExtResource("kit_5021")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 7.0, 0, 50.0)
+rotation_degrees = Vector3(0, -20, 0)
+
+[node name="EntryRockL" parent="." instance=ExtResource("kit_5025")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -3.5, 0, 47.5)
+rotation_degrees = Vector3(0, 10, 0)
+
+[node name="EntryRockR" parent="." instance=ExtResource("kit_5023")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 4.0, 0, 47.8)
+rotation_degrees = Vector3(0, 140, 0)
+
+[node name="EntryGrass1" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 1.5, 0, 48.5)
+
+[node name="EntryGrass2" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -1.8, 0, 49.0)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="FrameTree1" parent="." instance=ExtResource("kit_5021")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 2.8, 0, 33.5)
+rotation_degrees = Vector3(0, 10, 0)
+
+[node name="FrameRock1" parent="." instance=ExtResource("kit_5025")]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, -2.6, 0, 31.5)
+rotation_degrees = Vector3(0, 60, 0)
+
+[node name="FrameTree2" parent="." instance=ExtResource("kit_5021")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -2.8, 0, 21.5)
+rotation_degrees = Vector3(0, 170, 0)
+
+[node name="FrameRock2" parent="." instance=ExtResource("kit_5023")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 2.7, 0, 19.5)
+rotation_degrees = Vector3(0, 250, 0)
+
+[node name="FrameRock3" parent="." instance=ExtResource("kit_5024")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 3.1, 0, -27.5)
+rotation_degrees = Vector3(0, 15, 0)
+
+[node name="FrameRock4" parent="." instance=ExtResource("kit_5025")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, -3.1, 0, -29.5)
+rotation_degrees = Vector3(0, 195, 0)
+
+[node name="RiverTree1" parent="." instance=ExtResource("kit_5022")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 16.0, 0, -10.0)
+rotation_degrees = Vector3(0, 25, 0)
+
+[node name="RiverTree2" parent="." instance=ExtResource("kit_5022")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -16.0, 0, -10.0)
+rotation_degrees = Vector3(0, 155, 0)
+
+[node name="RiverTree3" parent="." instance=ExtResource("kit_5022")]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 24.0, 0, -8.0)
+rotation_degrees = Vector3(0, 15, 0)
+
+[node name="RiverTree4" parent="." instance=ExtResource("kit_5022")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -24.0, 0, -8.0)
+rotation_degrees = Vector3(0, 165, 0)
+
+[node name="BankRock1" parent="." instance=ExtResource("kit_5023")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 12.0, 0, -4.5)
+
+[node name="BankRock2" parent="." instance=ExtResource("kit_5025")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -12.0, 0, -7.5)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="BankRock3" parent="." instance=ExtResource("kit_5023")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 20.0, 0, -5.5)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="BankRock4" parent="." instance=ExtResource("kit_5025")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -20.0, 0, -7.0)
+rotation_degrees = Vector3(0, 270, 0)
+
+[node name="BankRock5" parent="." instance=ExtResource("kit_5023")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 28.0, 0, -4.0)
+rotation_degrees = Vector3(0, 45, 0)
+
+[node name="BankRock6" parent="." instance=ExtResource("kit_5025")]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -28.0, 0, -8.0)
+rotation_degrees = Vector3(0, 225, 0)
+
+[node name="BankReed1" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 14.0, 0, -8.5)
+
+[node name="BankReed2" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -14.0, 0, -4.5)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="BankReed3" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 22.0, 0, -10.5)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="BankReed4" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -22.0, 0, -5.0)
+rotation_degrees = Vector3(0, 270, 0)
+
+[node name="BankReed5" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 31.0, 0, -7.0)
+rotation_degrees = Vector3(0, 45, 0)
+
+[node name="BankReed6" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -31.0, 0, -6.0)
+rotation_degrees = Vector3(0, 225, 0)
+
+[node name="RiverLog" parent="." instance=ExtResource("kit_5033")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 26.0, 0, -3.5)
+rotation_degrees = Vector3(0, 10, 0)
+
+[node name="ApproachRock1" parent="." instance=ExtResource("kit_5001")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 6.0, 0, -22.0)
+rotation_degrees = Vector3(0, 20, 0)
+
+[node name="ApproachRock2" parent="." instance=ExtResource("kit_5001")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -7.0, 0, -23.0)
+rotation_degrees = Vector3(0, 110, 0)
+
+[node name="ApproachRock3" parent="." instance=ExtResource("kit_5024")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 12.0, 0, -26.0)
+rotation_degrees = Vector3(0, 210, 0)
+
+[node name="ApproachRock4" parent="." instance=ExtResource("kit_5001")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -12.0, 0, -27.0)
+rotation_degrees = Vector3(0, 300, 0)
+
+[node name="ApproachRock5" parent="." instance=ExtResource("kit_5001")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 3.0, 0, -29.0)
+rotation_degrees = Vector3(0, 40, 0)
+
+[node name="ApproachRock6" parent="." instance=ExtResource("kit_5024")]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -4.0, 0, -30.0)
+rotation_degrees = Vector3(0, 150, 0)
+
+[node name="ApproachRock7" parent="." instance=ExtResource("kit_5001")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 8.0, 0, -34.0)
+rotation_degrees = Vector3(0, 60, 0)
+
+[node name="ApproachRock8" parent="." instance=ExtResource("kit_5001")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -9.0, 0, -34.0)
+rotation_degrees = Vector3(0, 170, 0)
+
+[node name="ApproachTree1" parent="." instance=ExtResource("kit_5020")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 10.0, 0, -25.0)
+rotation_degrees = Vector3(0, 30, 0)
+
+[node name="ApproachTree2" parent="." instance=ExtResource("kit_5021")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -10.0, 0, -26.0)
+rotation_degrees = Vector3(0, 150, 0)
+
+[node name="ApproachTree3" parent="." instance=ExtResource("kit_5020")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 20.0, 0, -31.0)
+rotation_degrees = Vector3(0, 80, 0)
+
+[node name="ApproachTree4" parent="." instance=ExtResource("kit_5021")]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -20.0, 0, -32.0)
+rotation_degrees = Vector3(0, 260, 0)
+
+[node name="ApproachGrass1" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 5.0, 0, -24.0)
+
+[node name="ApproachGrass2" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -5.0, 0, -25.0)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="ApproachGrass3" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 13.0, 0, -28.0)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="ApproachGrass4" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -13.0, 0, -29.0)
+rotation_degrees = Vector3(0, 270, 0)
+
+[node name="FallFrameRock1" parent="." instance=ExtResource("kit_5002")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -10.0, 0, -33.5)
+rotation_degrees = Vector3(0, 20, 0)
+
+[node name="FallFrameRock2" parent="." instance=ExtResource("kit_5001")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 10.0, 0, -33.8)
+rotation_degrees = Vector3(0, -15, 0)
+
+[node name="FallFrameRoot1" parent="." instance=ExtResource("kit_5003")]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.0, 0, -32.5)
+rotation_degrees = Vector3(0, 40, 0)
+
+[node name="FallFrameRoot2" parent="." instance=ExtResource("kit_5003")]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 12.0, 0, -32.8)
+rotation_degrees = Vector3(0, -40, 0)
+
+[node name="FallTreeL" parent="." instance=ExtResource("kit_5022")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -14.0, 0, -36.0)
+rotation_degrees = Vector3(0, 25, 0)
+
+[node name="FallTreeR" parent="." instance=ExtResource("kit_5022")]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 14.0, 0, -36.5)
+rotation_degrees = Vector3(0, -25, 0)
+
+[node name="CascadeSide" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.0, 1.2, -36.5)
+mesh = SubResource("wf_1015")
+script = ExtResource("water_flow")
+flow_direction = Vector3(0.0, -1.0, 0)
+flow_speed = 0.2
+
+[node name="CascadeSideMist" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.0, 0.5, -36.5)
+emitting = true
+amount = 10
+lifetime = 1.4
+spread = 70.0
+gravity = Vector3(0, -1.2, 0)
+initial_velocity_min = 0.4
+initial_velocity_max = 1.1
+scale_amount_min = 0.4
+scale_amount_max = 1.1
+color = Color(0.8, 0.85, 0.9, 0.3)
+
+[node name="CascadeRock" parent="." instance=ExtResource("kit_5002")]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 9.0, 0, -36.3)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="OakFlower1" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0, -13.0)
+[node name="Stem" type="MeshInstance3D" parent="./OakFlower1"]
+mesh = SubResource("stem_5035")
+surface_material_override/0 = SubResource("stemmat_5037")
+position = Vector3(0, 0.17, 0)
+[node name="Head" type="MeshInstance3D" parent="./OakFlower1"]
+mesh = SubResource("head_5036")
+surface_material_override/0 = SubResource("headmat_5038")
+position = Vector3(0, 0.36, 0)
+
+[node name="OakFlower2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -14.2)
+[node name="Stem" type="MeshInstance3D" parent="./OakFlower2"]
+mesh = SubResource("stem_5035")
+surface_material_override/0 = SubResource("stemmat_5037")
+position = Vector3(0, 0.17, 0)
+[node name="Head" type="MeshInstance3D" parent="./OakFlower2"]
+mesh = SubResource("head_5036")
+surface_material_override/0 = SubResource("headmat_5038")
+position = Vector3(0, 0.36, 0)
+
+[node name="OakFlower3" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0, -15.2)
+[node name="Stem" type="MeshInstance3D" parent="./OakFlower3"]
+mesh = SubResource("stem_5035")
+surface_material_override/0 = SubResource("stemmat_5037")
+position = Vector3(0, 0.17, 0)
+[node name="Head" type="MeshInstance3D" parent="./OakFlower3"]
+mesh = SubResource("head_5036")
+surface_material_override/0 = SubResource("headmat_5038")
+position = Vector3(0, 0.36, 0)
+
+[node name="OakFlower4" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0, -15.6)
+[node name="Stem" type="MeshInstance3D" parent="./OakFlower4"]
+mesh = SubResource("stem_5035")
+surface_material_override/0 = SubResource("stemmat_5037")
+position = Vector3(0, 0.17, 0)
+[node name="Head" type="MeshInstance3D" parent="./OakFlower4"]
+mesh = SubResource("head_5036")
+surface_material_override/0 = SubResource("headmat_5038")
+position = Vector3(0, 0.36, 0)
+
+[node name="OakFlower5" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.0, 0, -15.2)
+[node name="Stem" type="MeshInstance3D" parent="./OakFlower5"]
+mesh = SubResource("stem_5035")
+surface_material_override/0 = SubResource("stemmat_5037")
+position = Vector3(0, 0.17, 0)
+[node name="Head" type="MeshInstance3D" parent="./OakFlower5"]
+mesh = SubResource("head_5036")
+surface_material_override/0 = SubResource("headmat_5038")
+position = Vector3(0, 0.36, 0)
+
+[node name="OakFlower6" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 0, -14.2)
+[node name="Stem" type="MeshInstance3D" parent="./OakFlower6"]
+mesh = SubResource("stem_5035")
+surface_material_override/0 = SubResource("stemmat_5037")
+position = Vector3(0, 0.17, 0)
+[node name="Head" type="MeshInstance3D" parent="./OakFlower6"]
+mesh = SubResource("head_5036")
+surface_material_override/0 = SubResource("headmat_5038")
+position = Vector3(0, 0.36, 0)
+
+[node name="OakRestStone" parent="." instance=ExtResource("kit_5024")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 7.6, 0, -13.2)
+rotation_degrees = Vector3(0, 30, 0)
+
+[node name="OakStone1" parent="." instance=ExtResource("kit_5026")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 8.0, 0, -15.5)
+rotation_degrees = Vector3(0, 20, 0)
+
+[node name="OakStone2" parent="." instance=ExtResource("kit_5026")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 3.0, 0, -15.8)
+rotation_degrees = Vector3(0, 160, 0)
+
+[node name="AetherRoot1" type="MeshInstance3D" parent="."]
+mesh = SubResource("glow2_5039")
+surface_material_override/0 = SubResource("glow2mat_5040")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 0.06, -12.8)
+
+[node name="AetherRoot2" type="MeshInstance3D" parent="."]
+mesh = SubResource("glow2_5039")
+surface_material_override/0 = SubResource("glow2mat_5040")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0.06, -15.0)
+
+[node name="AetherRoot3" type="MeshInstance3D" parent="."]
+mesh = SubResource("glow2_5039")
+surface_material_override/0 = SubResource("glow2mat_5040")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.5, 0.06, -0.5)
+
+[node name="RidgeLookoutRock" parent="." instance=ExtResource("kit_5024")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 46.5, 8, -23.0)
+rotation_degrees = Vector3(0, 25, 0)
+
+[node name="RidgeLookoutStone" parent="." instance=ExtResource("kit_5026")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 45.0, 8, -25.0)
+rotation_degrees = Vector3(0, 120, 0)
+
+[node name="RidgeLamp" parent="." instance=ExtResource("kit_5008")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 48.0, 8, -20.0)
+
+[node name="AetherFlower1" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.5, 8, -6.5)
+[node name="Stem" type="MeshInstance3D" parent="./AetherFlower1"]
+mesh = SubResource("stem_5035")
+surface_material_override/0 = SubResource("stemmat_5037")
+position = Vector3(0, 0.17, 0)
+[node name="Head" type="MeshInstance3D" parent="./AetherFlower1"]
+mesh = SubResource("head_5036")
+surface_material_override/0 = SubResource("headmatc_5041")
+position = Vector3(0, 0.36, 0)
+
+[node name="AetherFlower2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.8, 8, -5.0)
+[node name="Stem" type="MeshInstance3D" parent="./AetherFlower2"]
+mesh = SubResource("stem_5035")
+surface_material_override/0 = SubResource("stemmat_5037")
+position = Vector3(0, 0.17, 0)
+[node name="Head" type="MeshInstance3D" parent="./AetherFlower2"]
+mesh = SubResource("head_5036")
+surface_material_override/0 = SubResource("headmatc_5041")
+position = Vector3(0, 0.36, 0)
+
+[node name="AetherFlower3" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.6, 8, -7.2)
+[node name="Stem" type="MeshInstance3D" parent="./AetherFlower3"]
+mesh = SubResource("stem_5035")
+surface_material_override/0 = SubResource("stemmat_5037")
+position = Vector3(0, 0.17, 0)
+[node name="Head" type="MeshInstance3D" parent="./AetherFlower3"]
+mesh = SubResource("head_5036")
+surface_material_override/0 = SubResource("headmatc_5041")
+position = Vector3(0, 0.36, 0)
+
+[node name="RuinVine1" parent="Ruin" instance=ExtResource("kit_5003")]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 20.5, 0, -16.5)
+rotation_degrees = Vector3(0, 25, 0)
+
+[node name="RuinVine2" parent="Ruin" instance=ExtResource("kit_5003")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 25.5, 0, -14.5)
+rotation_degrees = Vector3(0, 140, 0)
+
+[node name="RuinMossRock" parent="Ruin" instance=ExtResource("kit_5025")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 23.5, 0, -12.5)
+rotation_degrees = Vector3(0, 60, 0)
+
+[node name="RuinRubble" parent="Ruin" instance=ExtResource("kit_5034")]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 27.5, 0, -17.5)
+rotation_degrees = Vector3(0, 20, 0)
+
+[node name="RuinMush2" parent="Ruin" instance=ExtResource("kit_5006")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 26.5, 0, -19.5)
+rotation_degrees = Vector3(0, 120, 0)
+
+[node name="RuinGrass3" parent="Ruin" instance=ExtResource("kit_5005")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 21.5, 0, -22.5)
+rotation_degrees = Vector3(0, 200, 0)
+
+[node name="CampLogs3" parent="AbandonedCamp" instance=ExtResource("kit_5033")]
+transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, -35.5, 0, -4.0)
+rotation_degrees = Vector3(0, 60, 0)
+
+[node name="FallenLamp" parent="AbandonedCamp" instance=ExtResource("kit_5008")]
+transform = Transform3D(1, 0, 0, 0, 0.17, 0.98, 0, -0.98, 0.17, -31.5, 0.3, -5.5)
+
+[node name="CampLeaf4" parent="AbandonedCamp" instance=ExtResource("kit_5007")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -36.5, 0, -5.0)
+rotation_degrees = Vector3(0, 100, 0)
+
+[node name="CampGrass" parent="AbandonedCamp" instance=ExtResource("kit_5005")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -33.0, 0, -6.0)
+rotation_degrees = Vector3(0, 40, 0)
+
+[node name="VillageCart" parent="VillageEdge" instance=ExtResource("kit_5033")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -29.5, 0, -10.5)
+rotation_degrees = Vector3(0, 75, 0)
+
+[node name="VillageBush2" parent="VillageEdge" instance=ExtResource("kit_5014")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -30.5, 0, -12.5)
+rotation_degrees = Vector3(0, 120, 0)
+
+[node name="VillageRoot" parent="VillageEdge" instance=ExtResource("kit_5003")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -24.0, 0, -6.5)
+rotation_degrees = Vector3(0, 30, 0)
+
+[node name="CaveSpoil1" parent="Cave" instance=ExtResource("kit_5001")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -16.0, 0, -31.5)
+rotation_degrees = Vector3(0, 40, 0)
+
+[node name="CaveSpoil2" parent="Cave" instance=ExtResource("kit_5002")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -20.0, 0, -32.0)
+rotation_degrees = Vector3(0, 200, 0)
+
+[node name="CaveTrail1" parent="Cave" instance=ExtResource("kit_5007")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -13.5, 0, -29.5)
+rotation_degrees = Vector3(0, 60, 0)
+
+[node name="CaveTrail2" parent="Cave" instance=ExtResource("kit_5007")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -18.0, 0, -31.0)
+rotation_degrees = Vector3(0, 240, 0)
+
+[node name="CaveMush2" parent="Cave" instance=ExtResource("kit_5006")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -22.0, 0, -28.5)
+rotation_degrees = Vector3(0, 30, 0)
+
+[node name="CaveRoot2" parent="Cave" instance=ExtResource("kit_5003")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -21.5, 0, -32.8)
+
+[node name="MushCircle1" parent="." instance=ExtResource("kit_5006")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 22.0, 0, -26.0)
+
+[node name="MushCircle2" parent="." instance=ExtResource("kit_5006")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 23.2, 0, -27.0)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="MushCircle3" parent="." instance=ExtResource("kit_5006")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 21.4, 0, -27.4)
+rotation_degrees = Vector3(0, 180, 0)
+
+[node name="CarvedRock" parent="." instance=ExtResource("kit_5034")]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 14.5, 0, -24.5)
+rotation_degrees = Vector3(0, 40, 0)
+
+[node name="CarvedGrass" parent="." instance=ExtResource("kit_5005")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 15.8, 0, -25.5)
+rotation_degrees = Vector3(0, 120, 0)
+
 [node name="ShrineRock" parent="." instance=ExtResource("kit_5002")]
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 48, 8, 4)
 
@@ -1548,8 +2146,8 @@ rotation_degrees = Vector3(0, 25, 0)
 transform = Transform3D(0.7, 0, 0, 0, 0.7, 0, 0, 0, 0.7, 0, 2.2, 0)
 
 [node name="Glow" type="MeshInstance3D" parent="./FloatingIsland"]
-mesh = SubResource("glow_5039")
-surface_material_override/0 = SubResource("glowmat_5040")
+mesh = SubResource("glow_5042")
+surface_material_override/0 = SubResource("glowmat_5043")
 position = Vector3(0, -1.1, 0)
 
 [node name="Sparkles" type="CPUParticles3D" parent="./FloatingIsland"]

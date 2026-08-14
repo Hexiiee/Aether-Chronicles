@@ -1,4 +1,4 @@
-[gd_scene load_steps=115 format=3]
+[gd_scene load_steps=118 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_ae_rock_moss.glb" id="1_sw_ae_rock_moss"]
 [ext_resource type="PackedScene" uid="uid://dj7gwujsj102c" path="res://assets/stonewarren_kit/sw_ember_vent.glb" id="2_sw_ember_vent"]
@@ -11,12 +11,15 @@
 [ext_resource type="PackedScene" uid="uid://ckt6oj1f532tj" path="res://assets/stonewarren_kit/sw_root_weave_cluster.glb" id="9_sw_root_weave_cluster"]
 [ext_resource type="PackedScene" uid="uid://d0buxplqdhje8" path="res://assets/stonewarren_kit/sw_terrain_loam_6x6.glb" id="10_sw_terrain_loam_6x6"]
 [ext_resource type="PackedScene" uid="uid://clvs40xmlus08" path="res://assets/stonewarren_kit/sw_vertical_cliff_climbable.glb" id="11_sw_vertical_cliff_climbable"]
-[ext_resource type="PackedScene" uid="uid://byubooftgcaex" path="res://assets/stonewarren_kit/sw_vertical_root_wall.glb" id="12_sw_vertical_root_wall"]
-[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_bush_swamp.glb" id="13_sw_wi_bush_swamp"]
-[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_reed.glb" id="14_sw_wi_reed"]
-[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_rock_swamp.glb" id="15_sw_wi_rock_swamp"]
-[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_tree_root.glb" id="16_sw_wi_tree_root"]
-[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_tree_swamp.glb" id="17_sw_wi_tree_swamp"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_bush_swamp.glb" id="12_sw_wi_bush_swamp"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_reed.glb" id="13_sw_wi_reed"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_rock_swamp.glb" id="14_sw_wi_rock_swamp"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_sil_mesa.glb" id="15_sw_wi_sil_mesa"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_sil_ridge.glb" id="16_sw_wi_sil_ridge"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_tree_root.glb" id="17_sw_wi_tree_root"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_tree_swamp.glb" id="18_sw_wi_tree_swamp"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_wall_natural_a.glb" id="19_sw_wi_wall_natural_a"]
+[ext_resource type="PackedScene" path="res://assets/stonewarren_kit/sw_wi_wall_natural_b.glb" id="20_sw_wi_wall_natural_b"]
 [ext_resource type="Script" path="res://scripts/world/wilds_gradient.gd" id="wilds_gradient"]
 [ext_resource type="Script" path="res://scripts/world/water_flow.gd" id="water_flow"]
 
@@ -302,47 +305,47 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 36, 0, -48)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 0, -48)
 [node name="Loam_18_1" parent="FringeN" instance=ExtResource("10_sw_terrain_loam_6x6")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 48, 0, -48)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -56, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -50.4, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -44.8, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -39.2, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -33.6, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -28, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -22.4, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -16.8, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -11.2, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.6, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 5.6, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 11.2, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 16.8, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 22.4, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 28, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 33.6, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 39.2, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 44.8, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 50.4, 0, -54)
-[node name="WallN" parent="FringeN" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallN" parent="FringeN" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 56, 0, -54)
 [node name="FShaleN1" parent="FringeN" instance=ExtResource("6_sw_rock_shale_cluster_a")]
 transform = Transform3D(0.9397, 0, -0.342, 0, 1, 0, 0.342, 0, 0.9397, -14, 0, -48)
@@ -359,21 +362,21 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -6, 0, -45)
 [node name="FLeafN1" parent="FringeN" instance=ExtResource("3_sw_flora_fallen_leaf")]
 transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, 10, 0, -46)
 [node name="SilN1" type="Node3D" parent="FringeN"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0, -72)
-[node name="Mesh" parent="FringeN/SilN1" instance=ExtResource("12_sw_vertical_root_wall")]
-transform = Transform3D(-3.6, 0, 0, 0, 3.6, 0, 0, 0, -3.6, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 0, -74)
+[node name="Mesh" parent="FringeN/SilN1" instance=ExtResource("16_sw_wi_sil_ridge")]
+transform = Transform3D(-3, 0, 0, 0, 3, 0, 0, 0, -3, 0, 0, 0)
 [node name="SilN2" type="Node3D" parent="FringeN"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -80)
-[node name="Mesh" parent="FringeN/SilN2" instance=ExtResource("12_sw_vertical_root_wall")]
-transform = Transform3D(-4.2, 0, 0, 0, 4.2, 0, 0, 0, -4.2, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -82)
+[node name="Mesh" parent="FringeN/SilN2" instance=ExtResource("15_sw_wi_sil_mesa")]
+transform = Transform3D(-3.3, 0, 0, 0, 3.3, 0, 0, 0, -3.3, 0, 0, 0)
 [node name="SilN3" type="Node3D" parent="FringeN"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -71)
-[node name="Mesh" parent="FringeN/SilN3" instance=ExtResource("12_sw_vertical_root_wall")]
-transform = Transform3D(-3.2, 0, 0, 0, 3.2, 0, 0, 0, -3.2, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -73)
+[node name="Mesh" parent="FringeN/SilN3" instance=ExtResource("16_sw_wi_sil_ridge")]
+transform = Transform3D(-2.9, 0, 0, 0, 2.9, 0, 0, 0, -2.9, 0, 0, 0)
 [node name="SilN4" type="Node3D" parent="FringeN"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 0, -77)
-[node name="Mesh" parent="FringeN/SilN4" instance=ExtResource("12_sw_vertical_root_wall")]
-transform = Transform3D(-3.9, 0, 0, 0, 3.9, 0, 0, 0, -3.9, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 0, -79)
+[node name="Mesh" parent="FringeN/SilN4" instance=ExtResource("15_sw_wi_sil_mesa")]
+transform = Transform3D(-3.2, 0, 0, 0, 3.2, 0, 0, 0, -3.2, 0, 0, 0)
 
 [node name="FringeS" type="Node3D" parent="."]
 [node name="Loam_2_17" parent="FringeS" instance=ExtResource("10_sw_terrain_loam_6x6")]
@@ -448,47 +451,47 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 42, 0, 54)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 0, 54)
 [node name="Loam_19_18" parent="FringeS" instance=ExtResource("10_sw_terrain_loam_6x6")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 54, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50.4, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44.8, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.2, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.6, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.4, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.8, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.2, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.8, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.4, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.6, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.2, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.8, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("20_sw_wi_wall_natural_b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.4, 0, 54)
-[node name="WallS" parent="FringeS" instance=ExtResource("12_sw_vertical_root_wall")]
+[node name="WallS" parent="FringeS" instance=ExtResource("19_sw_wi_wall_natural_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 0, 54)
 [node name="FShaleS1" parent="FringeS" instance=ExtResource("6_sw_rock_shale_cluster_a")]
 transform = Transform3D(0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, 0.766, 14, 0, 48)
@@ -511,21 +514,21 @@ script = ExtResource("water_flow")
 flow_direction = Vector3(1, 0, 0)
 flow_speed = 0.06
 [node name="SilS1" type="Node3D" parent="FringeS"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0, 73)
-[node name="Mesh" parent="FringeS/SilS1" instance=ExtResource("12_sw_vertical_root_wall")]
-transform = Transform3D(3.4, 0, 0, 0, 3.4, 0, 0, 0, 3.4, 0, 0, 0)
-[node name="SilS2" type="Node3D" parent="FringeS"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 80)
-[node name="Mesh" parent="FringeS/SilS2" instance=ExtResource("12_sw_vertical_root_wall")]
-transform = Transform3D(4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0)
-[node name="SilS3" type="Node3D" parent="FringeS"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 72)
-[node name="Mesh" parent="FringeS/SilS3" instance=ExtResource("12_sw_vertical_root_wall")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 0, 75)
+[node name="Mesh" parent="FringeS/SilS1" instance=ExtResource("15_sw_wi_sil_mesa")]
 transform = Transform3D(3.1, 0, 0, 0, 3.1, 0, 0, 0, 3.1, 0, 0, 0)
+[node name="SilS2" type="Node3D" parent="FringeS"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 82)
+[node name="Mesh" parent="FringeS/SilS2" instance=ExtResource("16_sw_wi_sil_ridge")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
+[node name="SilS3" type="Node3D" parent="FringeS"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 74)
+[node name="Mesh" parent="FringeS/SilS3" instance=ExtResource("15_sw_wi_sil_mesa")]
+transform = Transform3D(3.3, 0, 0, 0, 3.3, 0, 0, 0, 3.3, 0, 0, 0)
 [node name="SilS4" type="Node3D" parent="FringeS"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 78)
-[node name="Mesh" parent="FringeS/SilS4" instance=ExtResource("12_sw_vertical_root_wall")]
-transform = Transform3D(3.7, 0, 0, 0, 3.7, 0, 0, 0, 3.7, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 80)
+[node name="Mesh" parent="FringeS/SilS4" instance=ExtResource("16_sw_wi_sil_ridge")]
+transform = Transform3D(3.2, 0, 0, 0, 3.2, 0, 0, 0, 3.2, 0, 0, 0)
 
 [node name="FringeE" type="Node3D" parent="."]
 [node name="Loam_20_0" parent="FringeE" instance=ExtResource("10_sw_terrain_loam_6x6")]
@@ -679,17 +682,17 @@ transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 45, 0, -6)
 [node name="FLeafE1" parent="FringeE" instance=ExtResource("3_sw_flora_fallen_leaf")]
 transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 48, 0, -8)
 [node name="SilE1" type="Node3D" parent="FringeE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74, 0, -30)
-[node name="Mesh" parent="FringeE/SilE1" instance=ExtResource("11_sw_vertical_cliff_climbable")]
-transform = Transform3D(0, 0, -3.5, 0, 3.5, 0, 3.5, 0, 0, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 76, 0, -30)
+[node name="Mesh" parent="FringeE/SilE1" instance=ExtResource("16_sw_wi_sil_ridge")]
+transform = Transform3D(0, 0, -3, 0, 3, 0, 3, 0, 0, 0, 0, 0)
 [node name="SilE2" type="Node3D" parent="FringeE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0, -2)
-[node name="Mesh" parent="FringeE/SilE2" instance=ExtResource("11_sw_vertical_cliff_climbable")]
-transform = Transform3D(0, 0, -4.1, 0, 4.1, 0, 4.1, 0, 0, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 82, 0, -2)
+[node name="Mesh" parent="FringeE/SilE2" instance=ExtResource("15_sw_wi_sil_mesa")]
+transform = Transform3D(0, 0, -3.4, 0, 3.4, 0, 3.4, 0, 0, 0, 0, 0)
 [node name="SilE3" type="Node3D" parent="FringeE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73, 0, 26)
-[node name="Mesh" parent="FringeE/SilE3" instance=ExtResource("11_sw_vertical_cliff_climbable")]
-transform = Transform3D(0, 0, -3.2, 0, 3.2, 0, 3.2, 0, 0, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75, 0, 26)
+[node name="Mesh" parent="FringeE/SilE3" instance=ExtResource("16_sw_wi_sil_ridge")]
+transform = Transform3D(0, 0, -2.9, 0, 2.9, 0, 2.9, 0, 0, 0, 0, 0)
 
 [node name="FringeW" type="Node3D" parent="."]
 [node name="Loam_0_0" parent="FringeW" instance=ExtResource("10_sw_terrain_loam_6x6")]
@@ -843,17 +846,17 @@ transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -45, 0, -6)
 [node name="FLeafW1" parent="FringeW" instance=ExtResource("3_sw_flora_fallen_leaf")]
 transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, -48, 0, -8)
 [node name="SilW1" type="Node3D" parent="FringeW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -74, 0, -30)
-[node name="Mesh" parent="FringeW/SilW1" instance=ExtResource("11_sw_vertical_cliff_climbable")]
-transform = Transform3D(0, 0, 3.5, 0, 3.5, 0, -3.5, 0, 0, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -76, 0, -30)
+[node name="Mesh" parent="FringeW/SilW1" instance=ExtResource("16_sw_wi_sil_ridge")]
+transform = Transform3D(0, 0, 3, 0, 3, 0, -3, 0, 0, 0, 0, 0)
 [node name="SilW2" type="Node3D" parent="FringeW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80, 0, -2)
-[node name="Mesh" parent="FringeW/SilW2" instance=ExtResource("11_sw_vertical_cliff_climbable")]
-transform = Transform3D(0, 0, 4.1, 0, 4.1, 0, -4.1, 0, 0, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -82, 0, -2)
+[node name="Mesh" parent="FringeW/SilW2" instance=ExtResource("15_sw_wi_sil_mesa")]
+transform = Transform3D(0, 0, 3.4, 0, 3.4, 0, -3.4, 0, 0, 0, 0, 0)
 [node name="SilW3" type="Node3D" parent="FringeW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -73, 0, 26)
-[node name="Mesh" parent="FringeW/SilW3" instance=ExtResource("11_sw_vertical_cliff_climbable")]
-transform = Transform3D(0, 0, 3.2, 0, 3.2, 0, -3.2, 0, 0, 0, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -75, 0, 26)
+[node name="Mesh" parent="FringeW/SilW3" instance=ExtResource("16_sw_wi_sil_ridge")]
+transform = Transform3D(0, 0, 2.9, 0, 2.9, 0, -2.9, 0, 0, 0, 0, 0)
 
 [node name="Mid" type="Node3D" parent="."]
 [node name="Loam_3_2" parent="Mid" instance=ExtResource("10_sw_terrain_loam_6x6")]
@@ -1213,47 +1216,47 @@ transform = Transform3D(-1.5588, -0.9, 0, 0, 0, -1.8, 0.9, -1.5588, 0, 0, 0, 0)
 [node name="Shape" type="CollisionShape3D" parent="Mid/FallLog3"]
 transform = Transform3D(-0.866, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866, 0, 0.3, 0)
 shape = SubResource("BoxShape_FallLog")
-[node name="WiTree1" parent="Mid" instance=ExtResource("17_sw_wi_tree_swamp")]
+[node name="WiTree1" parent="Mid" instance=ExtResource("18_sw_wi_tree_swamp")]
 transform = Transform3D(0.9526, 0, -0.55, 0, 1.1, 0, 0.55, 0, 0.9526, 26, 0, 36)
-[node name="WiTree2" parent="Mid" instance=ExtResource("16_sw_wi_tree_root")]
+[node name="WiTree2" parent="Mid" instance=ExtResource("17_sw_wi_tree_root")]
 transform = Transform3D(-0.866, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866, -28, 0, 34)
-[node name="WiTree3" parent="Mid" instance=ExtResource("17_sw_wi_tree_swamp")]
+[node name="WiTree3" parent="Mid" instance=ExtResource("18_sw_wi_tree_swamp")]
 transform = Transform3D(-0.9867, 0, 0.3591, 0, 1.05, 0, -0.3591, 0, -0.9867, -18, 0, -40)
-[node name="WiTree4" parent="Mid" instance=ExtResource("16_sw_wi_tree_root")]
+[node name="WiTree4" parent="Mid" instance=ExtResource("17_sw_wi_tree_root")]
 transform = Transform3D(0.55, 0, -0.9526, 0, 1.1, 0, 0.9526, 0, 0.55, 20, 0, -36)
-[node name="WiTree7" parent="Mid" instance=ExtResource("17_sw_wi_tree_swamp")]
+[node name="WiTree7" parent="Mid" instance=ExtResource("18_sw_wi_tree_swamp")]
 transform = Transform3D(0.6894, 0, -0.5785, 0, 0.9, 0, 0.5785, 0, 0.6894, 34, 0, -18)
-[node name="WiTree8" parent="Mid" instance=ExtResource("16_sw_wi_tree_root")]
+[node name="WiTree8" parent="Mid" instance=ExtResource("17_sw_wi_tree_root")]
 transform = Transform3D(-0.8927, 0, 0.3249, 0, 0.95, 0, -0.3249, 0, -0.8927, -36, 0, -20)
-[node name="WiTree9" parent="Mid" instance=ExtResource("17_sw_wi_tree_swamp")]
+[node name="WiTree9" parent="Mid" instance=ExtResource("18_sw_wi_tree_swamp")]
 transform = Transform3D(0.425, 0, 0.7361, 0, 0.85, 0, -0.7361, 0, 0.425, 12, 0, -26)
-[node name="WiTree10" parent="Mid" instance=ExtResource("16_sw_wi_tree_root")]
+[node name="WiTree10" parent="Mid" instance=ExtResource("17_sw_wi_tree_root")]
 transform = Transform3D(0, 0, -0.85, 0, 0.85, 0, 0.85, 0, 0, -14, 0, 26)
-[node name="WiUnder1" parent="Mid" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiUnder1" parent="Mid" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 33.5)
-[node name="WiUnder2" parent="Mid" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiUnder2" parent="Mid" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(0.45, 0, -0.7794, 0, 0.9, 0, 0.7794, 0, 0.45, -8, 0, 36.5)
-[node name="WiUnder3" parent="Mid" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiUnder3" parent="Mid" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(-0.55, 0, -0.9526, 0, 1.1, 0, 0.9526, 0, -0.55, 14, 0, 34.5)
-[node name="WiUnder4" parent="Mid" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiUnder4" parent="Mid" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(-0.475, 0, 0.8227, 0, 0.95, 0, -0.8227, 0, -0.475, -16, 0, -39)
-[node name="WiUnder5" parent="Mid" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiUnder5" parent="Mid" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, 8, 0, -36)
-[node name="WiUnder11" parent="Mid" instance=ExtResource("13_sw_wi_bush_swamp")]
+[node name="WiUnder11" parent="Mid" instance=ExtResource("12_sw_wi_bush_swamp")]
 transform = Transform3D(0.5785, 0, -0.6894, 0, 0.9, 0, 0.6894, 0, 0.5785, 27.5, 0, 37.5)
-[node name="WiUnder12" parent="Mid" instance=ExtResource("13_sw_wi_bush_swamp")]
+[node name="WiUnder12" parent="Mid" instance=ExtResource("12_sw_wi_bush_swamp")]
 transform = Transform3D(-0.8371, 0, -0.1476, 0, 0.85, 0, 0.1476, 0, -0.8371, -29.5, 0, 32.5)
-[node name="WiUnder13" parent="Mid" instance=ExtResource("13_sw_wi_bush_swamp")]
+[node name="WiUnder13" parent="Mid" instance=ExtResource("12_sw_wi_bush_swamp")]
 transform = Transform3D(-0.3249, 0, 0.8927, 0, 0.95, 0, -0.8927, 0, -0.3249, -19.5, 0, -41.5)
-[node name="WiUnder14" parent="Mid" instance=ExtResource("13_sw_wi_bush_swamp")]
+[node name="WiUnder14" parent="Mid" instance=ExtResource("12_sw_wi_bush_swamp")]
 transform = Transform3D(0.7794, 0, -0.45, 0, 0.9, 0, 0.45, 0, 0.7794, 21.5, 0, -37.5)
-[node name="WiUnder15" parent="Mid" instance=ExtResource("13_sw_wi_bush_swamp")]
+[node name="WiUnder15" parent="Mid" instance=ExtResource("12_sw_wi_bush_swamp")]
 transform = Transform3D(-0.5464, 0, -0.6511, 0, 0.85, 0, 0.6511, 0, -0.5464, 25.5, 0, 12.5)
-[node name="WiUnder16" parent="Mid" instance=ExtResource("13_sw_wi_bush_swamp")]
+[node name="WiUnder16" parent="Mid" instance=ExtResource("12_sw_wi_bush_swamp")]
 transform = Transform3D(-0.5785, 0, 0.6894, 0, 0.9, 0, -0.6894, 0, -0.5785, -25.5, 0, 6.5)
-[node name="WiUnder17" parent="Mid" instance=ExtResource("13_sw_wi_bush_swamp")]
+[node name="WiUnder17" parent="Mid" instance=ExtResource("12_sw_wi_bush_swamp")]
 transform = Transform3D(0.7518, 0, -0.2736, 0, 0.8, 0, 0.2736, 0, 0.7518, 35.5, 0, -19.5)
-[node name="WiUnder18" parent="Mid" instance=ExtResource("13_sw_wi_bush_swamp")]
+[node name="WiUnder18" parent="Mid" instance=ExtResource("12_sw_wi_bush_swamp")]
 transform = Transform3D(-0.425, 0, -0.7361, 0, 0.85, 0, 0.7361, 0, -0.425, -37.5, 0, -21.5)
 [node name="WiUnder19" parent="Mid" instance=ExtResource("1_sw_ae_rock_moss")]
 transform = Transform3D(0.5, 0, -0.866, 0, 1, 0, 0.866, 0, 0.5, 30, 0, 30)
@@ -1263,13 +1266,13 @@ transform = Transform3D(-0.8457, 0, 0.3078, 0, 0.9, 0, -0.3078, 0, -0.8457, -32,
 transform = Transform3D(0.6128, 0, -0.5142, 0, 0.8, 0, 0.5142, 0, 0.6128, 36, 0, 2)
 [node name="WiUnder24" parent="Mid" instance=ExtResource("1_sw_ae_rock_moss")]
 transform = Transform3D(-0.6511, 0, 0.5464, 0, 0.85, 0, -0.5464, 0, -0.6511, -38, 0, -2)
-[node name="WiUnder25" parent="Mid" instance=ExtResource("15_sw_wi_rock_swamp")]
+[node name="WiUnder25" parent="Mid" instance=ExtResource("14_sw_wi_rock_swamp")]
 transform = Transform3D(-0.3078, 0, -0.8457, 0, 0.9, 0, 0.8457, 0, -0.3078, 16, 0, 30.5)
-[node name="WiUnder26" parent="Mid" instance=ExtResource("15_sw_wi_rock_swamp")]
+[node name="WiUnder26" parent="Mid" instance=ExtResource("14_sw_wi_rock_swamp")]
 transform = Transform3D(-0.3249, 0, 0.8927, 0, 0.95, 0, -0.8927, 0, -0.3249, -18, 0, -31.5)
-[node name="WiUnder27" parent="Mid" instance=ExtResource("15_sw_wi_rock_swamp")]
+[node name="WiUnder27" parent="Mid" instance=ExtResource("14_sw_wi_rock_swamp")]
 transform = Transform3D(0.6128, 0, -0.5142, 0, 0.8, 0, 0.5142, 0, 0.6128, 32, 0, 8.5)
-[node name="WiUnder28" parent="Mid" instance=ExtResource("15_sw_wi_rock_swamp")]
+[node name="WiUnder28" parent="Mid" instance=ExtResource("14_sw_wi_rock_swamp")]
 transform = Transform3D(-0.7987, 0, 0.2907, 0, 0.85, 0, -0.2907, 0, -0.7987, -33, 0, -9.5)
 [node name="WiUnder30" parent="Mid" instance=ExtResource("5_sw_flora_mushroom_cluster")]
 transform = Transform3D(0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, 0.1736, 6, 0, 30)
@@ -1281,7 +1284,7 @@ transform = Transform3D(0.475, 0, 0.8227, 0, 0.95, 0, -0.8227, 0, 0.475, 28, 0, 
 transform = Transform3D(0.425, 0, -0.7361, 0, 0.85, 0, 0.7361, 0, 0.425, -28, 0, 4)
 [node name="WiMicro4" parent="Mid" instance=ExtResource("9_sw_root_weave_cluster")]
 transform = Transform3D(0.9959, 0, -0.8356, 0, 1.3, 0, 0.8356, 0, 0.9959, 28, 0, -28)
-[node name="WiLandmark1" parent="Mid" instance=ExtResource("16_sw_wi_tree_root")]
+[node name="WiLandmark1" parent="Mid" instance=ExtResource("17_sw_wi_tree_root")]
 transform = Transform3D(2.2651, 0, -0.3994, 0, 2.3, 0, 0.3994, 0, 2.2651, 26, 0, 26)
 [node name="WiMound1" type="StaticBody3D" parent="Mid"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -32)
@@ -1562,31 +1565,31 @@ shape = SubResource("BoxShape_DPool")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0.1, 14.025)
 [node name="Shape" type="CollisionShape3D" parent="Deep/DPoolColS"]
 shape = SubResource("BoxShape_DPool")
-[node name="WiTree5" parent="Deep" instance=ExtResource("17_sw_wi_tree_swamp")]
+[node name="WiTree5" parent="Deep" instance=ExtResource("18_sw_wi_tree_swamp")]
 transform = Transform3D(-0.5, 0, -0.866, 0, 1, 0, 0.866, 0, -0.5, 24, 0, 14)
-[node name="WiTree6" parent="Deep" instance=ExtResource("16_sw_wi_tree_root")]
+[node name="WiTree6" parent="Deep" instance=ExtResource("17_sw_wi_tree_root")]
 transform = Transform3D(0.165, 0, 0.9356, 0, 0.95, 0, -0.9356, 0, 0.165, -24, 0, 8)
-[node name="WiUnder6" parent="Deep" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiUnder6" parent="Deep" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(0.6894, 0, -0.5785, 0, 0.9, 0, 0.5785, 0, 0.6894, 12, 0, 14.5)
-[node name="WiUnder7" parent="Deep" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiUnder7" parent="Deep" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(-0.7987, 0, -0.2907, 0, 0.85, 0, 0.2907, 0, -0.7987, 20, 0, 13.5)
-[node name="WiUnder8" parent="Deep" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiUnder8" parent="Deep" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(0.1563, 0, 0.8863, 0, 0.9, 0, -0.8863, 0, 0.1563, 24, 0, 12.5)
-[node name="WiUnder9" parent="Deep" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiUnder9" parent="Deep" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(0, 0, -0.95, 0, 0.95, 0, 0.95, 0, 0, -12, 0, 15.5)
-[node name="WiUnder10" parent="Deep" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiUnder10" parent="Deep" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(-0.7361, 0, 0.425, 0, 0.85, 0, -0.425, 0, -0.7361, -18, 0, 14.5)
 [node name="WiUnder21" parent="Deep" instance=ExtResource("1_sw_ae_rock_moss")]
 transform = Transform3D(0.425, 0, 0.7361, 0, 0.85, 0, -0.7361, 0, 0.425, 8, 0, -12)
 [node name="WiUnder22" parent="Deep" instance=ExtResource("1_sw_ae_rock_moss")]
 transform = Transform3D(0, 0, -0.9, 0, 0.9, 0, 0.9, 0, 0, -10, 0, 12)
-[node name="WiUnder29" parent="Deep" instance=ExtResource("15_sw_wi_rock_swamp")]
+[node name="WiUnder29" parent="Deep" instance=ExtResource("14_sw_wi_rock_swamp")]
 transform = Transform3D(0.5, 0, 0.866, 0, 1, 0, -0.866, 0, 0.5, 5, 0, -14.5)
-[node name="WiMicro1" parent="Deep" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiMicro1" parent="Deep" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 13, 0, 11)
-[node name="WiMicro2" parent="Deep" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiMicro2" parent="Deep" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(0, 0, -0.85, 0, 0.85, 0, 0.85, 0, 0, 14.2, 0, 10)
-[node name="WiMicro3" parent="Deep" instance=ExtResource("14_sw_wi_reed")]
+[node name="WiMicro3" parent="Deep" instance=ExtResource("13_sw_wi_reed")]
 transform = Transform3D(-0.8, 0, 0, 0, 0.8, 0, 0, 0, -0.8, 12.2, 0, 9.8)
 
 [node name="BreachScar" type="Node3D" parent="."]

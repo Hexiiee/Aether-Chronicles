@@ -1128,5 +1128,5 @@ func _apply_element_orbs() -> void:
 	var grid := get_node_or_null("MarginContainer/HBox/Center/ScrollContainer/GridContainer")
 	if grid == null or not is_instance_valid(grid):
 		return
-	if grid.has_method("apply_burrow_style"):
-		grid.apply_burrow_style()
+	if grid.has_method("apply_genshin_element_style"):
+		grid.apply_genshin_element_style()

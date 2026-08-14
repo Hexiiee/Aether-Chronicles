@@ -6,7 +6,7 @@ class_name ElementCard
 ## VISUAL PASS: the icon slot renders a procedural glowing gem-orb
 ## (element_orb.gdshader) instead of a flat colour square, and undiscovered
 ## elements render a silhouetted, softly-glowing dormant orb instead of the old
-## magenta "???" text. Styling is applied through `apply_burrow_style()` so the
+## magenta "???" text. Styling is applied through `apply_genshin_element_style()` so the
 ## grid can opt in; without it the card falls back to its original flat look and
 ## every existing test keeps passing.
 
@@ -94,38 +94,35 @@ func _set_revealed_state(element: ElementData.Element, is_hidden: bool) -> void:
 
 # ── Burrow visual pass (additive, presentational only) ────────────────────────
 
-## Apply the glowing-orb / carved-tile look. Safe to call before or after
+## Apply the Genshin-style element tile: a translucent navy plate with a gold
+## hairline border (matching the global theme) that carries the glowing element
+## orb, instead of the old rustic soil tile. Safe to call before or after
 ## set_element; the orb is (re)built from the cached element state.
-func apply_burrow_style() -> void:
+func apply_genshin_element_style() -> void:
 	_burrow_styled = true
 
-	# Carved soil-tile plate behind each element.
+	# Translucent navy plate + gold border so the element grid reads as one
+	# cohesive Genshin-style UI alongside the navy/gold menu theme.
 	if panel != null and is_instance_valid(panel):
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.118, 0.086, 0.062, 0.82)
-		sb.border_color = Color(0.320, 0.230, 0.145, 0.90)
+		sb.bg_color = Color(0.06, 0.10, 0.19, 0.9)
+		sb.border_color = Color(0.804, 0.662, 0.361, 1)
 		sb.set_border_width_all(2)
 		sb.set_corner_radius_all(10)
-		sb.shadow_color = Color(0, 0, 0, 0.40)
+		sb.shadow_color = Color(0, 0, 0, 0.4)
 		sb.shadow_size = 7
 		panel.add_theme_stylebox_override("panel", sb)
 
-	# Rustic typography to match the rest of the menu.
-	var display := MenuBurrowTheme.display_font()
-	var body := MenuBurrowTheme.body_font()
+	# Gold/light typography so the title and the orb share one palette.
 	if name_label != null and is_instance_valid(name_label):
-		if display != null:
-			name_label.add_theme_font_override("font", display)
 		name_label.add_theme_font_size_override("font_size", 19)
-		name_label.add_theme_color_override("font_color", MenuBurrowTheme.PARCHMENT)
-		name_label.add_theme_color_override("font_outline_color", Color(0.07, 0.04, 0.02, 0.9))
+		name_label.add_theme_color_override("font_color", Color(0.95, 0.8, 0.35, 1))
+		name_label.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.03, 0.9))
 		name_label.add_theme_constant_override("outline_size", 4)
 	if type_label != null and is_instance_valid(type_label):
-		if body != null:
-			type_label.add_theme_font_override("font", body)
 		type_label.add_theme_font_size_override("font_size", 14)
 
-	# Give the orb room to breathe inside the tile.
+	# Give the orb room to breathe.
 	if icon != null and is_instance_valid(icon):
 		icon.custom_minimum_size = Vector2(0, 84)
 

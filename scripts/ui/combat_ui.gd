@@ -19,6 +19,9 @@ class_name CombatUI
 # found" every combat.
 @onready var turn_banner: Control = get_node_or_null("../TurnBanner")
 @onready var banner_label: Label = get_node_or_null("../TurnBanner/BannerLabel")
+# Optional top-right combat radar/status panel (Genshin-style corner widget);
+# present only in arenas that include a RadarPanel node.
+@onready var radar_label: Label = get_node_or_null("../RadarPanel/RadarLabel")
 
 var combat_manager: CombatManager
 var selected_attacker: Variant = null
@@ -45,6 +48,7 @@ func initialize(manager: CombatManager) -> void:
 	# cover the first unit (otherwise the player's first turn shows no indicator).
 	_render_turn_order()
 	_refresh_turn_prompt()
+	_refresh_radar()
 
 func _render_units() -> void:
 	if not player_grid or not enemy_grid:
@@ -102,6 +106,7 @@ func _on_turn_started(unit: Dictionary) -> void:
 	_add_log("%s's turn" % unit.hero_data.display_name)
 	_render_turn_order()
 	_refresh_turn_prompt()
+	_refresh_radar()
 
 func _on_turn_ended(_unit: Dictionary) -> void:
 	pass
@@ -123,6 +128,7 @@ func _on_damage_dealt(target: Dictionary, amount: int, element: ElementData.Elem
 		card.update_hp(target.hp, target.max_hp)
 	if card != null:
 		_spawn_damage_popup(card, amount, element)
+	_refresh_radar()
 
 func _on_hero_summoned(_hero: Dictionary, _slot: int, _team: String) -> void:
 	pass
@@ -150,7 +156,16 @@ func _render_turn_order() -> void:
 			icon.set_active(unit == active_unit)
 		turn_order_container.add_child(icon)
 
-## Shows the "YOUR TURN" banner only while the player must choose an attacker +
+## Live enemy count for the top-right radar/status panel. No-op when the
+## arena has no RadarPanel (guarded), so non-combat hosts are unaffected.
+func _refresh_radar() -> void:
+	if radar_label == null or combat_manager == null:
+		return
+	var alive := 0
+	for u in combat_manager.enemy_team:
+		if u.alive:
+			alive += 1
+	radar_label.text = "ENEMIES: %d" % alive
 ## target; otherwise the on-screen combat reads as frozen. Driven from
 ## turn_started / initialize / combat_ended.
 func _refresh_turn_prompt() -> void:

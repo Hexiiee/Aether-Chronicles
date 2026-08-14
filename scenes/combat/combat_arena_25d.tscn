@@ -46,29 +46,29 @@ script = ExtResource("4_ui")
 
 [node name="PlayerGrid" type="GridContainer" parent="HUD"]
 layout_mode = 1
-anchors_preset = 14
+anchors_preset = 0
 anchor_left = 0.0
-anchor_top = 0.0
+anchor_top = 0.55
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = 110.0
-offset_right = -10.0
+offset_top = -10.0
+offset_right = -20.0
 offset_bottom = -160.0
 grow_horizontal = 0
 grow_vertical = 0
 
 [node name="EnemyGrid" type="GridContainer" parent="HUD"]
 layout_mode = 1
-anchors_preset = 14
-anchor_left = 0.5
-anchor_top = 0.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = 110.0
+anchors_preset = 0
+anchor_left = 0.15
+anchor_top = 0.12
+anchor_right = 0.85
+anchor_bottom = 0.52
+offset_left = 20.0
+offset_top = -10.0
 offset_right = -20.0
-offset_bottom = -160.0
+offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
 
@@ -159,8 +159,24 @@ text = "Auto Fight"
 
 [node name="EndTurnButton" type="Button" parent="HUD/BottomPanel"]
 layout_mode = 2
-offset_left = 1400.0
+	offset_left = 1400.0
+	offset_top = 10.0
+	offset_right = 1610.0
+	offset_bottom = 50.0
+	text = "End Turn"
+
+[node name="RadarPanel" type="PanelContainer" parent="HUD"]
+layout_mode = 0
+offset_left = 1640.0
+offset_top = 100.0
+offset_right = 1880.0
+offset_bottom = 320.0
+
+[node name="RadarLabel" type="Label" parent="HUD/RadarPanel"]
+layout_mode = 2
+offset_left = 10.0
 offset_top = 10.0
-offset_right = 1610.0
+offset_right = 230.0
 offset_bottom = 50.0
-text = "End Turn"
+text = "ENEMIES: —"
+horizontal_alignment = 1

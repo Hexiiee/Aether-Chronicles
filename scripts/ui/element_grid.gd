@@ -32,19 +32,19 @@ func _render_elements() -> void:
 		add_child(card)
 		# Style before set_element so the card's locked/revealed branches pick
 		# the burrow colours on the first pass rather than flashing the old look.
-		if _burrow_styled and card.has_method("apply_burrow_style"):
-			card.apply_burrow_style()
+		if _burrow_styled and card.has_method("apply_genshin_element_style"):
+			card.apply_genshin_element_style()
 		if card.has_method("set_element"):
 			card.set_element(element)
 
 ## Opt this grid into the main-menu burrow visual pass (glowing orb icons,
 ## carved soil tiles, silhouetted locked orbs). Presentational only — card
 ## creation, ordering and discovery gating are unchanged.
-func apply_burrow_style() -> void:
+func apply_genshin_element_style() -> void:
 	_burrow_styled = true
 	# Widen the grid a little; the orbs read better with breathing room.
 	add_theme_constant_override("h_separation", 14)
 	add_theme_constant_override("v_separation", 14)
 	for child in get_children():
-		if child.has_method("apply_burrow_style"):
-			child.apply_burrow_style()
+		if child.has_method("apply_genshin_element_style"):
+			child.apply_genshin_element_style()
